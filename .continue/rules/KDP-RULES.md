@@ -284,3 +284,22 @@ Los ejecutables se generan en la carpeta dist/
 Se proporciona build_exe.py como wrapper para ejecutar el pipeline de build
 Ejecutar: python build_exe.py
 </build_exe_wrapper>
+
+---
+
+## 🔀 GIT BRANCH MANAGEMENT
+name: git-branch-management
+description: Reglas de gestión de ramas Git para mantener la rama principal actualizada.
+<regla_principal>
+La rama `main` DEBE mantenerse actualizada con los últimos cambios de desarrollo después de cada Release.
+</regla_principal>
+<procedimiento_merge>
+1. Antes de cada Release, verificar estado de ramas: `git branch -a`
+2. Mantener la rama de desarrollo (ej: v3.4.8-dev) con los cambios más recientes
+3. Hacer merge a main solo cuando los cambios estén probados y estables
+4. Ejecutar: `git checkout main && git merge v3.4.8-dev --no-ff -m "Release vX.Y.Z"`
+5. Push inmediato a origin/main: `git push origin main`
+</procedimiento_merge>
+<proteccion>
+PROHIBIDO hacer push directo a main desde feature branches. Todo merge debe pasar por la rama de desarrollo.
+</proteccion>
