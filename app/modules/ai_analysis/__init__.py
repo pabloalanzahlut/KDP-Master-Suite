@@ -133,6 +133,28 @@ from app.modules.ai_analysis.pipeline_optimizer import (
     OptimizationResult
 )
 
+# Import modules 68-70
+from app.modules.ai_analysis.smart_retention_suggester import (
+    SmartRetentionSuggester,
+    RetentionSuggestion,
+    SmartRetentionResult,
+    create_smart_retention_suggester
+)
+
+from app.modules.ai_analysis.impulsive_clear_detector import (
+    ImpulsiveClearDetector,
+    ClearAttempt,
+    ImpulsiveAnalysisResult,
+    create_impulsive_clear_detector
+)
+
+from app.modules.ai_analysis.deleted_summary_generator import (
+    DeletedSummaryGenerator,
+    LostContentItem,
+    DeletedSummaryResult,
+    create_deleted_summary_generator
+)
+
 __all__ = [
     'OllamaAIClient',
     'OllamaProvider',
@@ -194,9 +216,22 @@ __all__ = [
     'PipelineStage',
     'PipelineConfig',
     'PipelineStep',
-    'OptimizationResult'
+    'OptimizationResult',
+    # Modules 68-70
+    'SmartRetentionSuggester',
+    'RetentionSuggestion',
+    'SmartRetentionResult',
+    'create_smart_retention_suggester',
+    'ImpulsiveClearDetector',
+    'ClearAttempt',
+    'ImpulsiveAnalysisResult',
+    'create_impulsive_clear_detector',
+    'DeletedSummaryGenerator',
+    'LostContentItem',
+    'DeletedSummaryResult',
+    'create_deleted_summary_generator'
 ]
 
-__version__ = '1.0.0'
-__ai_modules__ = 20
+__version__ = '1.0.1'
+__ai_modules__ = 23
 __status__ = 'ready'

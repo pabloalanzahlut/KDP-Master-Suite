@@ -19,6 +19,7 @@ from pathlib import Path
 from app.ui.components.notifications import ToastNotification
 from app.ui.components.tooltips import ToolTip
 from app.services.download_service import DownloadService
+from app.services.queue_intelligence import QueueIntelligence, QueueItem, ClearStrategy, QueueItemStatus
 
 
 def setup_download_tab(self):
@@ -91,6 +92,14 @@ def setup_download_tab(self):
     ttk.Button(btn_container, text="⭐", command=self.manage_channels, width=4).pack(side=tk.LEFT, padx=2)
     ToolTip(btn_container.winfo_children()[-1], "Gestionar canales favoritos")
     
+    ttk.Button(btn_container, text="🔍", command=self.verify_url_quick, width=4).pack(side=tk.LEFT, padx=2)
+    ToolTip(btn_container.winfo_children()[-1], "Verificar disponibilidad y CC del video")
+    
+    self.cc_indicator_var = tk.StringVar(value="")
+    self.cc_indicator_label = ttk.Label(btn_container, textvariable=self.cc_indicator_var, 
+                                         font=("Segoe UI", 10), foreground="#94a3b8")
+    self.cc_indicator_label.pack(side=tk.LEFT, padx=(5, 0))
+    
     action_frame = ttk.Frame(drop_zone_frame)
     action_frame.pack(fill=tk.X, pady=(15, 0))
     
@@ -100,6 +109,49 @@ def setup_download_tab(self):
     ToolTip(self.btn_direct_download, "Descargar inmediatamente sin añadir a la cola")
     
     ttk.Button(action_frame, text="➕ Añadir a Cola", command=self.add_to_queue, style="Primary.TButton").pack(side=tk.LEFT)
+    
+    ttk.Label(action_frame, text="  Filtros:").pack(side=tk.LEFT, padx=(15, 5))
+    
+    self.filter_lang_var = tk.StringVar(value="Todos")
+    lang_combo = ttk.Combobox(action_frame, textvariable=self.filter_lang_var, 
+                              values=["Todos", "es", "en", "pt", "fr", "de", "it", "ja", "ko", "zh"], 
+                              width=6, state="readonly")
+    lang_combo.pack(side=tk.LEFT, padx=2)
+    ToolTip(lang_combo, "Filtrar por idioma de subtítulos")
+    
+    self.filter_quality_var = tk.StringVar(value="Std")
+    quality_combo = ttk.Combobox(action_frame, textvariable=self.filter_quality_var,
+                                 values=["Std", "Alta", "Media", "Baja"], 
+                                 width=6, state="readonly")
+    quality_combo.pack(side=tk.LEFT, padx=2)
+    ToolTip(quality_combo, "Filtrar por calidad de subtítulos")
+    
+    self.filter_duration_var = tk.StringVar(value="Any")
+    dur_combo = ttk.Combobox(action_frame, textvariable=self.filter_duration_var,
+                              values=["Any", "<5min", "5-20min", "20-60min", ">60min"], 
+                              width=7, state="readonly")
+    dur_combo.pack(side=tk.LEFT, padx=2)
+    ToolTip(dur_combo, "Filtrar por duración del video")
+    
+    scoring_inline_frame = ttk.Frame(drop_zone_frame)
+    scoring_inline_frame.pack(fill=tk.X, pady=(10, 0))
+    
+    self.quick_scoring_var = tk.BooleanVar(value=False)
+    ttk.Checkbutton(scoring_inline_frame, text="🎯 Scoring IA", 
+                   variable=self.quick_scoring_var).pack(side=tk.LEFT, padx=(0, 10))
+    ToolTip(scoring_inline_frame.winfo_children()[-1], "Activar filtrado por relevancia KDP")
+    
+    ttk.Label(scoring_inline_frame, text="Min:").pack(side=tk.LEFT, padx=(5, 2))
+    self.quick_min_score_var = tk.IntVar(value=50)
+    score_scale = ttk.Scale(scoring_inline_frame, from_=0, to=100, variable=self.quick_min_score_var,
+                            orient=tk.HORIZONTAL, length=100)
+    score_scale.pack(side=tk.LEFT, padx=2)
+    ttk.Label(scoring_inline_frame, textvariable=self.quick_min_score_var, width=3).pack(side=tk.LEFT)
+    
+    self.scoring_status_var = tk.StringVar(value="")
+    self.scoring_status_label = ttk.Label(scoring_inline_frame, textvariable=self.scoring_status_var,
+                                          font=("Segoe UI", 9), foreground="#94a3b8")
+    self.scoring_status_label.pack(side=tk.LEFT, padx=(15, 0))
     
     # ===== SECCIÓN DE COLA Y PARÁMETROS =====
     bottom_container = ttk.Frame(main_container)
@@ -143,6 +195,34 @@ def setup_download_tab(self):
     ttk.Button(queue_controls, text="📊 Límite", width=6,
               command=self.show_batch_limit_dialog).pack(side=tk.LEFT, padx=2)
     ToolTip(queue_controls.winfo_children()[-1], "Configurar límite de videos y paginación")
+
+    ttk.Separator(queue_controls, orient=tk.VERTICAL).pack(side=tk.LEFT, padx=5, fill=tk.Y)
+
+    # NUEVOS BOTONES: Gestión de Cola Inteligente v3.4.8
+    self.btn_undo = ttk.Button(queue_controls, text="↩️", width=3,
+                               command=self.undo_last_action, state='disabled')
+    self.btn_undo.pack(side=tk.LEFT, padx=1)
+    ToolTip(self.btn_undo, "Deshacer última acción (Ctrl+Z)")
+
+    self.btn_redo = ttk.Button(queue_controls, text="↪️", width=3,
+                               command=self.redo_last_action, state='disabled')
+    self.btn_redo.pack(side=tk.LEFT, padx=1)
+    ToolTip(self.btn_redo, "Rehacer última acción deshecha")
+
+    self.btn_recycle_bin = ttk.Button(queue_controls, text="🗑️", width=3,
+                                      command=self.show_recycle_bin)
+    self.btn_recycle_bin.pack(side=tk.LEFT, padx=1)
+    ToolTip(self.btn_recycle_bin, "Ver papelera de reciclaje")
+
+    self.btn_smart_clean = ttk.Button(queue_controls, text="✨", width=3,
+                                      command=self.show_smart_clean_suggestions)
+    self.btn_smart_clean.pack(side=tk.LEFT, padx=1)
+    ToolTip(self.btn_smart_clean, "Sugerencias IA de limpieza")
+
+    self.btn_queue_stats = ttk.Button(queue_controls, text="📈", width=3,
+                                      command=self.show_queue_stats)
+    self.btn_queue_stats.pack(side=tk.LEFT, padx=1)
+    ToolTip(self.btn_queue_stats, "Estadísticas de la cola")
 
     self.queue_count_label = ttk.Label(queue_controls, text="0 items",
                                       font=("Segoe UI", 9), foreground="#94a3b8")
@@ -342,11 +422,479 @@ def remove_from_queue(self):
 
 def clear_queue(self):
     if not self.download_queue: return
-    if messagebox.askyesno("Confirmar", "¿Vaciar toda la cola de descargas?"):
-        self.download_queue = []
-        self.update_queue_ui()
-        self.save_config()
-        self.log("[!] Cola vaciada.")
+    self._show_enhanced_clear_dialog()
+
+
+# ============================================================================
+# NUEVOS MÉTODOS v3.4.8 - Gestión Inteligente de Cola
+# ============================================================================
+
+def undo_last_action(self):
+    """Deshace la última acción de eliminación."""
+    try:
+        from app.modules.queue_management import get_undo_redo_manager
+        manager = get_undo_redo_manager()
+        action = manager.undo()
+
+        if action:
+            self.download_queue.append(action.video_data)
+            self._refresh_queue_listbox()
+            self._update_button_states()
+            self.log(f"↩️ Deshacer: {action.action_type} - {action.video_id}")
+    except Exception as e:
+        self.log(f"Error al deshacer: {e}")
+
+def redo_last_action(self):
+    """Rehace la última acción deshecha."""
+    try:
+        from app.modules.queue_management import get_undo_redo_manager
+        manager = get_undo_redo_manager()
+        action = manager.redo()
+
+        if action:
+            self.download_queue = [item for item in self.download_queue
+                                   if item.get("url") != action.video_data.get("url")]
+            self._refresh_queue_listbox()
+            self._update_button_states()
+            self.log(f"↪️ Rehacer: {action.action_type} - {action.video_id}")
+    except Exception as e:
+        self.log(f"Error al rehacer: {e}")
+
+def show_recycle_bin(self):
+    """Muestra la papelera de reciclaje."""
+    try:
+        from app.modules.queue_management import get_recycle_bin_manager
+        from datetime import datetime
+
+        bin_manager = get_recycle_bin_manager()
+        items = bin_manager.get_all_items()
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("🗑️ Papelera de Reciclaje")
+        dialog.geometry("700x500")
+        dialog.transient(self.root)
+
+        main_frame = ttk.Frame(dialog, padding=15)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(main_frame, text="🗑️ ELEMENTOS EN LA PAPELERA",
+                  font=("Segoe UI", 12, "bold")).pack(pady=(0, 10))
+
+        stats = bin_manager.get_stats()
+        ttk.Label(main_frame, text=f"Activos: {stats['active_items']} | Expirados: {stats['expired_items']} | "
+                                   f"Expiración: {stats['expiration_hours']}h").pack()
+
+        tree_frame = ttk.Frame(main_frame)
+        tree_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+
+        columns = ("video_id", "deleted_at", "expires_in", "reason")
+        tree = ttk.Treeview(tree_frame, columns=columns, show="headings")
+        tree.heading("video_id", text="Video ID")
+        tree.heading("deleted_at", text="Eliminado")
+        tree.heading("expires_in", text="Expira en")
+        tree.heading("reason", text="Motivo")
+
+        for item in items:
+            tree.insert("", tk.END, values=(
+                item.get("video_id", "N/A"),
+                item.get("deleted_at", "N/A")[:19],
+                item.get("time_remaining", "N/A")[:15],
+                "Eliminado"
+            ))
+
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree.yview).pack(side=tk.RIGHT, fill=tk.Y)
+
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=10)
+
+        def restore_selected():
+            selection = tree.selection()
+            if selection:
+                item_id = tree.item(selection[0])["values"][0]
+                from app.modules.queue_management import get_recycle_bin_manager
+                rb = get_recycle_bin_manager()
+                restored = rb.restore(item_id)
+                if restored:
+                    self.download_queue.append(restored)
+                    self._refresh_queue_listbox()
+                    tree.delete(selection[0])
+                    self.log(f"✅ Restaurado: {item_id}")
+
+        ttk.Button(btn_frame, text="✅ Restaurar Seleccionado", command=restore_selected).pack(side=tk.LEFT, padx=5)
+        ttk.Button(btn_frame, text="❌ Cerrar", command=dialog.destroy).pack(side=tk.LEFT, padx=5)
+
+    except Exception as e:
+        self.log(f"Error mostrando papelera: {e}")
+
+def show_smart_clean_suggestions(self):
+    """Muestra sugerencias IA de limpieza inteligente."""
+    try:
+        from app.modules.ai_removal import get_smart_remove_suggester
+
+        if not self.download_queue:
+            self.log("La cola está vacía")
+            return
+
+        suggester = get_smart_remove_suggester()
+        result = suggester.analyze(self.download_queue)
+
+        suggestions = result.metadata.get("suggestions", [])
+        total_savings = result.metadata.get("total_savings_mb", 0)
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("✨ Sugerencias de Limpieza IA")
+        dialog.geometry("700x500")
+        dialog.transient(self.root)
+
+        main_frame = ttk.Frame(dialog, padding=15)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(main_frame, text="✨ SUGERENCIAS DE LIMPIEZA INTELIGENTE",
+                  font=("Segoe UI", 12, "bold")).pack(pady=(0, 10))
+
+        fallback_note = ""
+        if result.metadata.get("fallback"):
+            fallback_note = " (modo heurístico)"
+        ttk.Label(main_frame, text=f"Encontrados: {len(suggestions)} | Ahorro estimado: {total_savings} MB{fallback_note}",
+                  foreground="green").pack()
+
+        tree_frame = ttk.Frame(main_frame)
+        tree_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+
+        columns = ("title", "reason", "priority", "savings")
+        tree = ttk.Treeview(tree_frame, columns=columns, show="headings")
+        tree.heading("title", text="Título")
+        tree.heading("reason", text="Razón")
+        tree.heading("priority", text="Prioridad")
+        tree.heading("savings", text="Ahorro (MB)")
+
+        for s in suggestions:
+            tree.insert("", tk.END, values=(
+                s.get("title", "N/A")[:40],
+                s.get("reason", "N/A")[:30],
+                s.get("priority", "low"),
+                s.get("savings_mb", 0)
+            ))
+
+        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=tree.yview).pack(side=tk.RIGHT, fill=tk.Y)
+
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=10)
+
+        ttk.Button(btn_frame, text="❌ Cerrar", command=dialog.destroy).pack(side=tk.LEFT, padx=5)
+
+    except Exception as e:
+        self.log(f"Error en sugerencias IA: {e}")
+
+def show_queue_stats(self):
+    """Muestra estadísticas de la cola."""
+    try:
+        from app.modules.queue_management import get_undo_redo_manager, get_dynamic_priority_controller
+
+        undo_mgr = get_undo_redo_manager()
+        priority_ctrl = get_dynamic_priority_controller()
+
+        dialog = tk.Toplevel(self.root)
+        dialog.title("📈 Estadísticas de la Cola")
+        dialog.geometry("500x400")
+        dialog.transient(self.root)
+
+        main_frame = ttk.Frame(dialog, padding=15)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(main_frame, text="📈 ESTADÍSTICAS DE LA COLA",
+                  font=("Segoe UI", 12, "bold")).pack(pady=(0, 15))
+
+        undo_stats = undo_mgr.get_stats()
+        priority_stats = priority_ctrl.get_stats()
+
+        stats_frame = ttk.LabelFrame(main_frame, text="📊 Deshacer/Rehacer", padding=10)
+        stats_frame.pack(fill=tk.X, pady=5)
+        ttk.Label(stats_frame, text=f"Acciones disponibles para deshacer: {undo_stats['undo_count']}").pack(anchor=tk.W)
+        ttk.Label(stats_frame, text=f"Acciones disponibles para rehacer: {undo_stats['redo_count']}").pack(anchor=tk.W)
+        ttk.Label(stats_frame, text=f"Tamaño máximo del stack: {undo_stats['max_stack_size']}").pack(anchor=tk.W)
+
+        queue_stats_frame = ttk.LabelFrame(main_frame, text="📦 Estado de la Cola", padding=10)
+        queue_stats_frame.pack(fill=tk.X, pady=5)
+        ttk.Label(queue_stats_frame, text=f"Total de elementos: {len(self.download_queue)}").pack(anchor=tk.W)
+
+        status_counts = {}
+        for item in self.download_queue:
+            status = item.get("status", "unknown")
+            status_counts[status] = status_counts.get(status, 0) + 1
+        for status, count in status_counts.items():
+            ttk.Label(queue_stats_frame, text=f"  {status}: {count}").pack(anchor=tk.W)
+
+        ttk.Button(main_frame, text="Cerrar", command=dialog.destroy).pack(pady=15)
+
+    except Exception as e:
+        self.log(f"Error mostrando estadísticas: {e}")
+
+
+def _show_enhanced_clear_dialog(self):
+        """Modal de vaciado mejorado con opciones inteligentes."""
+        if not hasattr(self, '_queue_intelligence'):
+            self._queue_intelligence = QueueIntelligence()
+        
+        if not hasattr(self, '_queue_ai_orchestrator'):
+            from app.modules.ai_analysis.queue_ai_orchestrator import create_queue_ai_orchestrator
+            self._queue_ai_orchestrator = create_queue_ai_orchestrator()
+        
+        qi = self._queue_intelligence
+        qai = self._queue_ai_orchestrator
+        
+        items = self._convert_queue_to_queue_items()
+        analysis = qi.analyze_queue(items)
+        
+        # Get AI analysis if available
+        ai_analysis = None
+        if qai.is_available():
+            try:
+                # Convert items to format expected by AI orchestrator
+                ai_items = []
+                metadata_map = {}
+                for item in items:
+                    ai_items.append(item.url)  # Simple format for now
+                    metadata_map[item.url] = {
+                        'title': item.title,
+                        'description': getattr(item, 'description', ''),
+                        'duration': item.duration_seconds,
+                        'category': getattr(item, 'category', ''),
+                        'channel': item.channel
+                    }
+                 
+                ai_analysis = qai.analyze_queue_before_clear(ai_items, metadata_map)
+            except Exception as e:
+                self.log(f"Error in AI analysis: {e}")
+                ai_analysis = None
+        dialog = tk.Toplevel(self.root)
+    dialog.title("🔥 Vaciar Cola de Descargas")
+    dialog.geometry("600x700")
+    dialog.transient(self.root)
+    dialog.grab_set()
+    
+    dialog.update_idletasks()
+    x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+    y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+    dialog.geometry(f"+{x}+{y}")
+    
+    main_frame = ttk.Frame(dialog, padding=15)
+    main_frame.pack(fill=tk.BOTH, expand=True)
+    
+    ttk.Label(main_frame, text="🧹 VACIADO INTELIGENTE DE COLA",
+              font=("Segoe UI", 14, "bold")).pack(pady=(0, 10))
+    
+    summary_frame = ttk.LabelFrame(main_frame, text="📊 Resumen de la Cola", padding=10)
+    summary_frame.pack(fill=tk.X, pady=(0, 10))
+    
+    total = analysis.get("total", 0)
+    failed = analysis.get("failed_count", 0)
+    pending = analysis.get("pending_count", 0)
+    completed = analysis.get("completed_count", 0)
+    protected = analysis.get("protected_count", 0)
+    size_mb = analysis.get("total_size_mb", 0)
+    
+    summary_text = f"Total: {total} items | Fallidos: {failed} | Pendientes: {pending} | Completados: {completed} | Protegidos: {protected}"
+    ttk.Label(summary_frame, text=summary_text).pack()
+    
+impact_frame = ttk.LabelFrame(main_frame, text="💾 Impacto Estimado", padding=10)
+        impact_frame.pack(fill=tk.X, pady=(0, 10))
+        
+        estimated_mb = size_mb * 0.7
+        estimated_min = (estimated_mb * 0.5) / 60
+        impact_text = f"Espacio a liberar: ~{estimated_mb:.1f} MB ({estimated_mb/1024:.2f} GB) | Tiempo de procesamiento: ~{estimated_min:.1f} min"
+        ttk.Label(impact_frame, text=impact_text, foreground="blue").pack()
+        
+        # AI Analysis Frame
+        if ai_analysis:
+            ai_frame = ttk.LabelFrame(main_frame, text="🤖 Análisis IA", padding=10)
+            ai_frame.pack(fill=tk.X, pady=(0, 10))
+            
+            # Display AI analysis results
+            ai_text_parts = []
+            
+            if ai_analysis.critical_content_warning:
+                ai_text_parts.append(f"⚠️ {ai_analysis.critical_content_warning}")
+            
+            if ai_analysis.impulsive_warning:
+                ai_text_parts.append(f"🚨 {ai_analysis.impulsive_warning}")
+                
+            if ai_analysis.smart_retention_suggestions:
+                ai_text_parts.append(f"💡 Retención sugerida: {', '.join(ai_analysis.smart_retention_suggestions[:2])}")
+                
+            if ai_analysis.recommended_to_keep:
+                ai_text_parts.append(f"✅ Mantener: {len(ai_analysis.recommended_to_keep)} items")
+                
+            if ai_analysis.redundancy_warnings:
+                ai_text_parts.append(f"🔁 Redundancia: {len(ai_analysis.redundancy_warnings)} avisos")
+            
+            if ai_text_parts:
+                ai_text = " | ".join(ai_text_parts)
+                ttk.Label(ai_frame, text=ai_text, foreground="purple", font=("Segoe UI", 9)).pack(anchor=tk.W)
+            else:
+                ttk.Label(ai_frame, text="Análisis IA completado - no se encontraron alertas", foreground="green").pack(anchor=tk.W)
+        else:
+            # Show placeholder when AI not available
+            ai_frame = ttk.LabelFrame(main_frame, text="🤖 Análisis IA", padding=10)
+            ai_frame.pack(fill=tk.X, pady=(0, 10))
+            ttk.Label(ai_frame, text="Análisis IA no disponible (offline o módulos no cargados)", foreground="gray").pack(anchor=tk.W)
+        
+        filter_frame = ttk.LabelFrame(main_frame, text="🎯 Seleccionar qué vaciar", padding=10)
+    filter_frame.pack(fill=tk.X, pady=(0, 10))
+    
+    strategy_var = tk.StringVar(value="all")
+    
+    ttk.Radiobutton(filter_frame, text=f"Todo ({total} items)", variable=strategy_var, value="all").pack(anchor=tk.W, pady=2)
+    ttk.Radiobutton(filter_frame, text=f"Solo fallidos ({failed} items)", variable=strategy_var, value="failed_only").pack(anchor=tk.W, pady=2)
+    ttk.Radiobutton(filter_frame, text=f"Solo pendientes ({pending} items)", variable=strategy_var, value="pending_only").pack(anchor=tk.W, pady=2)
+    ttk.Radiobutton(filter_frame, text=f"Solo completados ({completed} items)", variable=strategy_var, value="completed_only").pack(anchor=tk.W, pady=2)
+    
+    percent_frame = ttk.Frame(filter_frame)
+    percent_frame.pack(fill=tk.X, pady=5)
+    ttk.Radiobutton(percent_frame, text="Más antiguos ", variable=strategy_var, value="oldest").pack(side=tk.LEFT)
+    self._clear_percent_var = tk.StringVar(value="50")
+    percent_combo = ttk.Combobox(percent_frame, textvariable=self._clear_percent_var, values=["50", "75"], width=5, state="readonly")
+    percent_combo.pack(side=tk.LEFT)
+    ttk.Label(percent_frame, text="%").pack(side=tk.LEFT)
+    
+    protect_frame = ttk.LabelFrame(main_frame, text="⭐ Protección", padding=10)
+    protect_frame.pack(fill=tk.X, pady=(0, 10))
+    
+    protect_marked_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(protect_frame, text="Proteger items marcados como importantes", variable=protect_marked_var).pack(anchor=tk.W)
+    
+    protect_enriched_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(protect_frame, text="Proteger items con metadata enriquecida", variable=protect_enriched_var).pack(anchor=tk.W)
+    
+    if protected > 0:
+        ttk.Label(protect_frame, text=f"⚠️ {protected} items protegidos actualmente", foreground="orange").pack(anchor=tk.W, pady=(5, 0))
+    
+    options_frame = ttk.LabelFrame(main_frame, text="⚙️ Opciones Adicionales", padding=10)
+    options_frame.pack(fill=tk.X, pady=(0, 10))
+    
+    snapshot_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(options_frame, text="📸 Generar Snapshot (backup JSON)", variable=snapshot_var).pack(anchor=tk.W)
+    
+    export_var = tk.BooleanVar(value=False)
+    ttk.Checkbutton(options_frame, text="📊 Exportar CSV antes de vaciar", variable=export_var).pack(anchor=tk.W)
+    
+    audit_var = tk.BooleanVar(value=True)
+    ttk.Checkbutton(options_frame, text="📋 Registro de auditoría", variable=audit_var).pack(anchor=tk.W)
+    
+    btn_frame = ttk.Frame(main_frame)
+    btn_frame.pack(fill=tk.X, pady=(10, 0))
+    
+    def execute_clear():
+        strategy_map = {
+            "all": ClearStrategy.ALL,
+            "failed_only": ClearStrategy.FAILED_ONLY,
+            "pending_only": ClearStrategy.PENDING_ONLY,
+            "completed_only": ClearStrategy.COMPLETED_ONLY,
+            "oldest": ClearStrategy.OLDEST_50 if self._clear_percent_var.get() == "50" else ClearStrategy.OLDEST_75
+        }
+        
+        strategy = strategy_map.get(strategy_var.get(), ClearStrategy.ALL)
+        
+        options = {
+            "protect_marked": protect_marked_var.get(),
+            "protect_enriched": protect_enriched_var.get(),
+            "generate_snapshot": snapshot_var.get(),
+            "export_csv": export_var.get(),
+            "log_audit": audit_var.get(),
+            "enable_undo": True
+        }
+        
+        result = qi.clear_queue(items, strategy, options)
+        
+        if result.success:
+            self.download_queue = []
+            self.update_queue_ui()
+            self.save_config()
+            
+            msg = f"✅ Cola vaciada: {result.cleared_count} items eliminados"
+            if result.protected_count > 0:
+                msg += f", {result.protected_count} protegidos"
+            if result.snapshot_path:
+                msg += f"\n📸 Snapshot: {result.snapshot_path}"
+            if result.export_path:
+                msg += f"\n📊 Exportado: {result.export_path}"
+            
+            self.log(f"[!] {msg}")
+            ToastNotification.show(self.root, msg, "success")
+            
+            self._show_undo_button(qi)
+        else:
+            messagebox.showerror("Error", f"Error al vaciar cola: {result.error_message}")
+        
+        dialog.destroy()
+    
+    ttk.Button(btn_frame, text="❌ Cancelar", command=dialog.destroy).pack(side=tk.RIGHT, padx=5)
+    ttk.Button(btn_frame, text="🔥 Vaciar Ahora", command=execute_clear, style="Danger.TButton").pack(side=tk.RIGHT, padx=5)
+
+
+def _convert_queue_to_queue_items(self):
+    """Convierte la cola actual a objetos QueueItem."""
+    items = []
+    for url in self.download_queue:
+        item = QueueItem(url=url, status=QueueItemStatus.PENDING)
+        if hasattr(self, 'queue_item_metadata'):
+            meta = self.queue_item_metadata.get(url, {})
+            item.title = meta.get('title', '')
+            item.channel = meta.get('channel', '')
+            item.duration_seconds = meta.get('duration', 0)
+            item.file_size_mb = meta.get('size_mb', 0)
+            item.is_protected = meta.get('is_protected', False)
+            item.metadata_enriched = meta.get('has_metadata', False)
+        items.append(item)
+    return items
+
+
+def _show_undo_button(self, qi):
+    """Muestra botón de undo después de vaciar."""
+    trash_status = qi.get_trash_status()
+    
+    if trash_status.get('has_items') and not trash_status.get('is_expired'):
+        remaining = int(trash_status.get('remaining_seconds', 0))
+        
+        undo_dialog = tk.Toplevel(self.root)
+        undo_dialog.title("♻️ Recuperar")
+        undo_dialog.geometry("350x120")
+        undo_dialog.transient(self.root)
+        
+        x = (undo_dialog.winfo_screenwidth() // 2) - (undo_dialog.winfo_width() // 2)
+        y = (undo_dialog.winfo_screenheight() // 2) - (undo_dialog.winfo_height() // 2)
+        undo_dialog.geometry(f"+{x}+{y}")
+        
+        frame = ttk.Frame(undo_dialog, padding=20)
+        frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(frame, text=f"¿Te arrepientes? Tienes {remaining}s para recuperar.",
+                  font=("Segoe UI", 10)).pack(pady=(0, 10))
+        
+        def restore_and_close():
+            restored = qi.undo_last_clear()
+            if restored:
+                for item in restored:
+                    if hasattr(item, 'url'):
+                        self.download_queue.append(item.url)
+                self.update_queue_ui()
+                self.save_config()
+                self.log("[♻️] Items restaurados de la papelera")
+                ToastNotification.show(self.root, f"✅ {len(restored)} items restaurados", "success")
+            undo_dialog.destroy()
+        
+        def dismiss():
+            undo_dialog.destroy()
+        
+        ttk.Button(frame, text="♻️ Restaurar", command=restore_and_close).pack(side=tk.LEFT, padx=5)
+        ttk.Button(frame, text="Descartar", command=dismiss).pack(side=tk.LEFT, padx=5)
+        
+        def auto_close():
+            undo_dialog.destroy()
+        
+        self.root.after(remaining * 1000 + 1000, auto_close)
 
 
 def update_queue_ui(self):
@@ -363,6 +911,15 @@ def update_queue_ui(self):
             if hasattr(self, 'queue_count_label'):
                 count = len(self.download_queue)
                 self.queue_count_label.config(text=f"{count} item{'s' if count != 1 else ''}")
+
+        if hasattr(self, 'btn_undo') and hasattr(self, 'btn_redo'):
+            try:
+                from app.modules.queue_management import get_undo_redo_manager
+                mgr = get_undo_redo_manager()
+                self.btn_undo.config(state='normal' if mgr.can_undo() else 'disabled')
+                self.btn_redo.config(state='normal' if mgr.can_redo() else 'disabled')
+            except:
+                pass
     self.root.after(0, update)
 
 
@@ -573,6 +1130,182 @@ def paste_from_clipboard(self):
             ToastNotification.show(self.root, "📋 URL pegada con éxito", "success")
     except Exception:
         pass
+
+
+def verify_url_quick(self):
+    """Módulo 1: Verifica disponibilidad y CC del video."""
+    url = self.url_var.get().strip()
+    if not url:
+        ToastNotification.show(self.root, "⚠️ Ingresa una URL primero", "warning")
+        return
+    
+    if url.startswith("@"):
+        url = f"https://www.youtube.com/{url}"
+    
+    self.status_var.set("Verificando URL...")
+    
+    def run_verification():
+        try:
+            from app.core.pre_download_validator import get_pre_download_validator
+            validator = get_pre_download_validator(timeout=10)
+            
+            video_data = {"url": url, "webpage_url": url}
+            results = validator.validate_all(video_data, check_availability=True, user_country="unknown")
+            
+            cc_result = None
+            avail_result = None
+            geo_result = None
+            license_result = None
+            
+            for r in results:
+                if r.validation_type == "availability":
+                    avail_result = r
+                elif r.validation_type == "geo_restriction":
+                    geo_result = r
+                elif r.validation_type == "license":
+                    license_result = r
+            
+            def update_ui():
+                self.status_var.set("Listo")
+                
+                if avail_result and not avail_result.is_valid:
+                    self.cc_indicator_var.set("❌ No disponible")
+                    self.cc_indicator_label.config(foreground="#ef4444")
+                    messagebox.showwarning("No Disponible", avail_result.message)
+                    return
+                
+                if geo_result and not geo_result.is_valid:
+                    self.cc_indicator_var.set("🌍 Restringido")
+                    self.cc_indicator_label.config(foreground="#f59e0b")
+                    messagebox.showwarning("Restringido", geo_result.message)
+                    return
+                
+                is_cc = license_result and license_result.details and license_result.details.get("is_cc", False)
+                
+                if is_cc:
+                    self.cc_indicator_var.set("✅ CC Disponible")
+                    self.cc_indicator_label.config(foreground="#22c55e")
+                else:
+                    self.cc_indicator_var.set("📄 Std")
+                    self.cc_indicator_label.config(foreground="#94a3b8")
+                
+                msg = f"✅ URL válida\n"
+                msg += f"Licencia: {license_result.message if license_result else 'N/A'}"
+                if is_cc:
+                    msg += "\n🎯 Apto para KDP (Creative Commons)"
+                ToastNotification.show(self.root, msg, "success")
+            
+            self.root.after(0, update_ui)
+            
+        except Exception as e:
+            self.root.after(0, lambda: self.status_var.set("Error"))
+            self.root.after(0, lambda: self.cc_indicator_var.set("⚠️ Error"))
+            self.root.after(0, lambda: self.cc_indicator_label.config(foreground="#f59e0b"))
+            self.log(f"[ERROR] Verificación URL: {e}", "error")
+    
+    threading.Thread(target=run_verification, daemon=True).start()
+
+
+def show_channel_preview(self):
+    """Módulo 5: Preview rápido del canal (modal)."""
+    url = self.url_var.get().strip()
+    if not url:
+        ToastNotification.show(self.root, "⚠️ Ingresa una URL de canal (@canal o URL)", "warning")
+        return
+    
+    if not url.startswith("@") and "youtube.com" not in url.lower():
+        messagebox.showwarning("URL inválida", "Ingresa un @canal o URL de YouTube")
+        return
+    
+    channel_id = url.replace("@", "").strip()
+    if "youtube.com" in url.lower():
+        if "/channel/" in url:
+            channel_id = url.split("/channel/")[-1].split("/")[0]
+        elif "/@" in url:
+            channel_id = url.split("/@")[-1].split("/")[0]
+    
+    dialog = tk.Toplevel(self.root)
+    dialog.title(f"📊 Preview: @{channel_id}")
+    dialog.geometry("500x400")
+    dialog.transient(self.root)
+    dialog.grab_set()
+    
+    main_frame = ttk.Frame(dialog, padding=20)
+    main_frame.pack(fill=tk.BOTH, expand=True)
+    
+    ttk.Label(main_frame, text=f"Cargando info de @{channel_id}...", 
+              font=("Segoe UI", 11)).pack(pady=20)
+    
+    progress = ttk.Progressbar(main_frame, mode='indeterminate', length=300)
+    progress.pack(pady=10)
+    progress.start(10)
+    
+    def load_channel_info():
+        try:
+            channel_info = {"name": f"@{channel_id}", "videos": 0, "subscribers": "N/A", "last_video": "N/A"}
+            
+            if hasattr(self, 'db_manager') and self.db_manager:
+                videos = self.db_manager.search_videos(f"%{channel_id}%")
+                channel_info["videos"] = len(videos) if videos else 0
+                
+                channels = self.db_manager.get_all_channels(active_only=False)
+                for c in channels:
+                    if channel_id in (c.get('channel_url', '') or ''):
+                        channel_info["name"] = c.get('channel_name', channel_id)
+                        break
+            
+            def update_ui():
+                progress.stop()
+                progress.pack_forget()
+                
+                for w in main_frame.winfo_children():
+                    w.destroy()
+                
+                ttk.Label(main_frame, text=f"📺 {channel_info['name']}", 
+                         font=("Segoe UI", 14, "bold")).pack(pady=(0, 15))
+                
+                info_frame = ttk.LabelFrame(main_frame, text=" 📈 Estadísticas ", padding=15)
+                info_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+                
+                ttk.Label(info_frame, text=f"Videos en BD: {channel_info['videos']}", 
+                         font=("Segoe UI", 10)).pack(anchor=tk.W, pady=5)
+                ttk.Label(info_frame, text=f"Suscriptores: {channel_info['subscribers']}", 
+                         font=("Segoe UI", 10)).pack(anchor=tk.W, pady=5)
+                ttk.Label(info_frame, text=f"Último video: {channel_info['last_video']}", 
+                         font=("Segoe UI", 10)).pack(anchor=tk.W, pady=5)
+                
+                btn_frame = ttk.Frame(main_frame)
+                btn_frame.pack(pady=15)
+                ttk.Button(btn_frame, text="Cerrar", command=dialog.destroy).pack()
+            
+            dialog.after(0, update_ui)
+            
+        except Exception as e:
+            dialog.after(0, lambda: [progress.stop(), messagebox.showerror("Error", str(e))])
+    
+    threading.Thread(target=load_channel_info, daemon=True).start()
+
+
+def get_channel_stats(self, url: str) -> dict:
+    """Módulo 6: Obtiene stats del canal para tooltips."""
+    stats = {"videos": 0, "processed": 0, "pending": 0, "last_update": "Nunca"}
+    
+    try:
+        if hasattr(self, 'db_manager') and self.db_manager:
+            channel_id = url.replace("@", "").strip()
+            videos = self.db_manager.search_videos(f"%{channel_id}%")
+            if videos:
+                stats["videos"] = len(videos)
+                stats["processed"] = sum(1 for v in videos if v.get("processed", False))
+                stats["pending"] = stats["videos"] - stats["processed"]
+                
+                dates = [v.get("created_at") for v in videos if v.get("created_at")]
+                if dates:
+                    stats["last_update"] = max(dates)
+    except:
+        pass
+    
+    return stats
 
 
 def manage_channels(self):

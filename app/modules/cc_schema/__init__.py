@@ -36,8 +36,44 @@ Módulos FASE HARDENING (Completados 41-44):
 - health_checker: Monitor de salud de módulos
 - config_validator: Validador de configs antes de ejecutar
 
+Módulos FASE URL INTELLIGENCE - Lista 1 (Completados 1-10):
+- syntax_validator: Validador de sintaxis RFC 3986
+- video_id_extractor: Extrae IDs de video de diferentes formatos
+- domain_whitelist: Valida dominios permitidos
+- dns_resolver: Resuelve DNS con timeout configurable
+- http_head_validator: HEAD request para verificar disponibilidad
+- ssl_validator: Valida certificados SSL
+- http_status_interpreter: Interpreta códigos HTTP
+- redirect_chain: Sigue redirecciones hasta URL final
+- user_agent_rotator: Rota User-Agents para evitar detección de bot
+- connection_pool: Pool de conexiones HTTP reutilizables
+
+Módulos FASE URL INTELLIGENCE - Lista 1 (Completados 11-20):
+- rate_limit_detector: Detecta rate limiting 429
+- proxy_config: Valida configuración de proxy
+- response_time: Mide latencia de respuesta HTTP
+- content_type_validator: Valida Content-Type de respuesta
+- captcha_detector: Detecta CAPTCHA en páginas
+- login_requirement: Detecta requisitos de autenticación
+- age_restriction: Verifica restricción de edad
+- region_restriction: Detecta bloqueos geográficos
+- privacy_status: Verifica privacidad (público/privado)
+- embed_restriction: Detecta restricciones de embed
+
+Módulos FASE URL INTELLIGENCE - Lista 1 (Completados 21-30):
+- duration_parser: Extrae duración del video
+- file_size_estimator: Calcula tamaño estimado
+- upload_date: Verifica fecha de publicación
+- view_count: Obtiene contador de visualizaciones
+- channel_existence: Verifica que el canal exista
+- channel_status: Verifica si el canal está verificado
+- subtitle_availability: Verifica disponibilidad de CC
+- subtitle_language: Detecta idiomas de subtítulos
+- format_availability: Verifica formatos disponibles
+- quality_options: Detecta calidades disponibles
+
 Autor: KDP_MASTER AI Team
-Fecha: 2026-05-12
+Fecha: 2026-05-17
 """
 
 from .cc_availability_validator import (
@@ -183,6 +219,212 @@ from .config_validator import (
     create_config_validator,
 )
 
+from .syntax_validator import (
+    URLSyntaxValidator,
+    URLSyntaxStatus,
+    SyntaxValidationResult,
+    create_syntax_validator,
+)
+
+from .video_id_extractor import (
+    VideoIDExtractor,
+    Platform,
+    VideoIDResult,
+    create_video_id_extractor,
+)
+
+from .domain_whitelist import (
+    DomainWhitelist,
+    DomainStatus,
+    DomainValidationResult,
+    create_domain_whitelist,
+)
+
+from .dns_resolver import (
+    DNSResolver,
+    DNSStatus,
+    DNSResult,
+    create_dns_resolver,
+)
+
+from .http_head_validator import (
+    HTTPHeadValidator,
+    HTTPValidationStatus,
+    HTTPHeadResult,
+    create_http_head_validator,
+)
+
+from .ssl_validator import (
+    SSLValidator,
+    SSLStatus,
+    SSLValidationResult,
+    create_ssl_validator,
+)
+
+from .http_status_interpreter import (
+    HTTPStatusInterpreter,
+    HTTPStatusCategory,
+    RecommendedAction,
+    HTTPStatusInterpretation,
+    create_http_status_interpreter,
+)
+
+from .redirect_chain import (
+    RedirectChain,
+    RedirectType,
+    RedirectHop,
+    RedirectChainResult,
+    create_redirect_chain,
+)
+
+from .user_agent_rotator import (
+    UserAgentRotator,
+    UserAgentInfo,
+    create_user_agent_rotator,
+)
+
+from .connection_pool import (
+    ConnectionPool,
+    PoolStats,
+    ConnectionPoolRegistry,
+    create_connection_pool,
+)
+
+from .rate_limit_detector import (
+    RateLimitDetector,
+    RateLimitInfo,
+    create_rate_limit_detector,
+)
+
+from .proxy_config import (
+    ProxyConfigValidator,
+    ProxyConfig,
+    ProxyStatus,
+    ProxyValidationResult,
+    create_proxy_config_validator,
+)
+
+from .response_time import (
+    ResponseTimeMeasurer,
+    ResponseSpeed,
+    ResponseTimeResult,
+    create_response_time_measurer,
+)
+
+from .content_type_validator import (
+    ContentTypeValidator,
+    ContentTypeStatus,
+    ContentTypeResult,
+    create_content_type_validator,
+)
+
+from .captcha_detector import (
+    CaptchaDetector,
+    CaptchaStatus,
+    CaptchaResult,
+    create_captcha_detector,
+)
+
+from .login_requirement import (
+    LoginRequirementDetector,
+    LoginStatus,
+    LoginResult,
+    create_login_requirement_detector,
+)
+
+from .age_restriction import (
+    AgeRestrictionChecker,
+    AgeRestrictionStatus,
+    AgeRestrictionResult,
+    create_age_restriction_checker,
+)
+
+from .region_restriction import (
+    RegionRestrictionValidator,
+    RegionRestrictionStatus,
+    RegionRestrictionResult,
+    create_region_restriction_validator,
+)
+
+from .privacy_status import (
+    PrivacyStatusChecker,
+    PrivacyStatus,
+    PrivacyResult,
+    create_privacy_status_checker,
+)
+
+from .embed_restriction import (
+    EmbedRestrictionDetector,
+    EmbedStatus,
+    EmbedRestrictionResult,
+    create_embed_restriction_detector,
+)
+
+from .duration_parser import (
+    VideoDurationParser,
+    DurationResult,
+    create_video_duration_parser,
+)
+
+from .file_size_estimator import (
+    FileSizeEstimator,
+    FileSizeEstimate,
+    create_file_size_estimator,
+)
+
+from .upload_date import (
+    UploadDateValidator,
+    RecencyStatus,
+    UploadDateResult,
+    create_upload_date_validator,
+)
+
+from .view_count import (
+    ViewCountVerifier,
+    ViewCountResult,
+    create_view_count_verifier,
+)
+
+from .channel_existence import (
+    ChannelExistenceValidator,
+    ChannelStatus,
+    ChannelExistenceResult,
+    create_channel_existence_validator,
+)
+
+from .channel_status import (
+    ChannelStatusChecker,
+    VerificationStatus,
+    ChannelStatusResult,
+    create_channel_status_checker,
+)
+
+from .subtitle_availability import (
+    SubtitleAvailabilityChecker,
+    SubtitleAvailabilityStatus,
+    SubtitleAvailabilityResult,
+    create_subtitle_availability_checker,
+)
+
+from .subtitle_language import (
+    SubtitleLanguageDetector,
+    SubtitleLanguageResult,
+    create_subtitle_language_detector,
+)
+
+from .format_availability import (
+    FormatAvailabilityChecker,
+    FormatType,
+    FormatAvailabilityResult,
+    create_format_availability_checker,
+)
+
+from .quality_options import (
+    QualityOptionsDetector,
+    QualityOptionsResult,
+    create_quality_options_detector,
+)
+
 
 def create_validator():
     return CCAvailabilityValidator()
@@ -239,6 +481,96 @@ def create_manifest_generator(output_dir=None):
 
 def create_persistence_manager(db_path=None):
     return AtomicPersistenceManager(db_path=db_path)
+
+def create_syntax_validator(strict: bool = False):
+    return URLSyntaxValidator(strict_mode=strict)
+
+def create_video_id_extractor():
+    return VideoIDExtractor()
+
+def create_domain_whitelist(whitelist=None, allow_subdomains=True):
+    return DomainWhitelist(whitelist=whitelist, allow_subdomains=allow_subdomains)
+
+def create_dns_resolver(timeout: float = 3.0, cache_ttl: int = 300):
+    return DNSResolver(timeout=timeout, cache_ttl=cache_ttl)
+
+def create_http_head_validator(timeout: float = 10.0, follow_redirects: bool = True):
+    return HTTPHeadValidator(timeout=timeout, follow_redirects=follow_redirects)
+
+def create_ssl_validator(timeout: float = 5.0, warning_days: int = 30):
+    return SSLValidator(timeout=timeout, warning_days=warning_days)
+
+def create_http_status_interpreter():
+    return HTTPStatusInterpreter()
+
+def create_redirect_chain(max_hops: int = 10, timeout: float = 10.0):
+    return RedirectChain(max_hops=max_hops, timeout=timeout)
+
+def create_user_agent_rotator(mobile_weight: float = 0.1, rotation_strategy: str = "round_robin"):
+    return UserAgentRotator(mobile_weight=mobile_weight, rotation_strategy=rotation_strategy)
+
+def create_connection_pool(pool_size: int = 10, max_retries: int = 3):
+    return ConnectionPool(pool_size=pool_size, max_retries=max_retries)
+
+def create_rate_limit_detector(requests_limit: int = 100, time_window: int = 60):
+    return RateLimitDetector(requests_limit=requests_limit, time_window=time_window)
+
+def create_proxy_config_validator():
+    return ProxyConfigValidator()
+
+def create_response_time_measurer(timeout: float = 10.0, slow_threshold_ms: int = 3000):
+    return ResponseTimeMeasurer(timeout=timeout, slow_threshold_ms=slow_threshold_ms)
+
+def create_content_type_validator():
+    return ContentTypeValidator()
+
+def create_captcha_detector():
+    return CaptchaDetector()
+
+def create_login_requirement_detector():
+    return LoginRequirementDetector()
+
+def create_age_restriction_checker():
+    return AgeRestrictionChecker()
+
+def create_region_restriction_validator():
+    return RegionRestrictionValidator()
+
+def create_privacy_status_checker():
+    return PrivacyStatusChecker()
+
+def create_embed_restriction_detector():
+    return EmbedRestrictionDetector()
+
+def create_video_duration_parser(min_duration: int = 30, max_duration: int = 14400):
+    return VideoDurationParser(min_duration=min_duration, max_duration=max_duration)
+
+def create_file_size_estimator(default_quality: str = '720p'):
+    return FileSizeEstimator(default_quality=default_quality)
+
+def create_upload_date_validator(recent_days: int = 30, old_days: int = 365):
+    return UploadDateValidator(recent_days=recent_days, old_days=old_days)
+
+def create_view_count_verifier(min_views: int = 100, suspicious_threshold: int = 10):
+    return ViewCountVerifier(min_views=min_views, suspicious_threshold=suspicious_threshold)
+
+def create_channel_existence_validator():
+    return ChannelExistenceValidator()
+
+def create_channel_status_checker():
+    return ChannelStatusChecker()
+
+def create_subtitle_availability_checker():
+    return SubtitleAvailabilityChecker()
+
+def create_subtitle_language_detector(target_languages=None):
+    return SubtitleLanguageDetector(target_languages=target_languages)
+
+def create_format_availability_checker():
+    return FormatAvailabilityChecker()
+
+def create_quality_options_detector(min_quality: str = '480p'):
+    return QualityOptionsDetector(min_quality=min_quality)
 
 
 __all__ = [
@@ -298,6 +630,92 @@ __all__ = [
     'AtomicPersistenceManager',
     'PersistedTranscription',
     'TransactionState',
+    'URLSyntaxValidator',
+    'URLSyntaxStatus',
+    'SyntaxValidationResult',
+    'VideoIDExtractor',
+    'Platform',
+    'VideoIDResult',
+    'DomainWhitelist',
+    'DomainStatus',
+    'DomainValidationResult',
+    'DNSResolver',
+    'DNSStatus',
+    'DNSResult',
+    'HTTPHeadValidator',
+    'HTTPValidationStatus',
+    'HTTPHeadResult',
+    'SSLValidator',
+    'SSLStatus',
+    'SSLValidationResult',
+    'HTTPStatusInterpreter',
+    'HTTPStatusCategory',
+    'RecommendedAction',
+    'HTTPStatusInterpretation',
+    'RedirectChain',
+    'RedirectType',
+    'RedirectHop',
+    'RedirectChainResult',
+    'UserAgentRotator',
+    'UserAgentInfo',
+    'ConnectionPool',
+    'PoolStats',
+    'ConnectionPoolRegistry',
+    'RateLimitDetector',
+    'RateLimitInfo',
+    'ProxyConfigValidator',
+    'ProxyConfig',
+    'ProxyStatus',
+    'ProxyValidationResult',
+    'ResponseTimeMeasurer',
+    'ResponseSpeed',
+    'ResponseTimeResult',
+    'ContentTypeValidator',
+    'ContentTypeStatus',
+    'ContentTypeResult',
+    'CaptchaDetector',
+    'CaptchaStatus',
+    'CaptchaResult',
+    'LoginRequirementDetector',
+    'LoginStatus',
+    'LoginResult',
+    'AgeRestrictionChecker',
+    'AgeRestrictionStatus',
+    'AgeRestrictionResult',
+    'RegionRestrictionValidator',
+    'RegionRestrictionStatus',
+    'RegionRestrictionResult',
+    'PrivacyStatusChecker',
+    'PrivacyStatus',
+    'PrivacyResult',
+    'EmbedRestrictionDetector',
+    'EmbedStatus',
+    'EmbedRestrictionResult',
+    'VideoDurationParser',
+    'DurationResult',
+    'FileSizeEstimator',
+    'FileSizeEstimate',
+    'UploadDateValidator',
+    'RecencyStatus',
+    'UploadDateResult',
+    'ViewCountVerifier',
+    'ViewCountResult',
+    'ChannelExistenceValidator',
+    'ChannelStatus',
+    'ChannelExistenceResult',
+    'ChannelStatusChecker',
+    'VerificationStatus',
+    'ChannelStatusResult',
+    'SubtitleAvailabilityChecker',
+    'SubtitleAvailabilityStatus',
+    'SubtitleAvailabilityResult',
+    'SubtitleLanguageDetector',
+    'SubtitleLanguageResult',
+    'FormatAvailabilityChecker',
+    'FormatType',
+    'FormatAvailabilityResult',
+    'QualityOptionsDetector',
+    'QualityOptionsResult',
     'create_validator',
     'create_fetcher',
     'create_space_validator',
@@ -320,9 +738,39 @@ __all__ = [
     'create_circuit_breaker',
     'create_health_checker',
     'create_config_validator',
+    'create_syntax_validator',
+    'create_video_id_extractor',
+    'create_domain_whitelist',
+    'create_dns_resolver',
+    'create_http_head_validator',
+    'create_ssl_validator',
+    'create_http_status_interpreter',
+    'create_redirect_chain',
+    'create_user_agent_rotator',
+    'create_connection_pool',
+    'create_rate_limit_detector',
+    'create_proxy_config_validator',
+    'create_response_time_measurer',
+    'create_content_type_validator',
+    'create_captcha_detector',
+    'create_login_requirement_detector',
+    'create_age_restriction_checker',
+    'create_region_restriction_validator',
+    'create_privacy_status_checker',
+    'create_embed_restriction_detector',
+    'create_video_duration_parser',
+    'create_file_size_estimator',
+    'create_upload_date_validator',
+    'create_view_count_verifier',
+    'create_channel_existence_validator',
+    'create_channel_status_checker',
+    'create_subtitle_availability_checker',
+    'create_subtitle_language_detector',
+    'create_format_availability_checker',
+    'create_quality_options_detector',
 ]
 
-__version__ = '4.4.0'
+__version__ = '4.6.0'
 __all_modules__ = [
     'cc_availability_validator',
     'parallel_subtitle_fetcher',
@@ -345,5 +793,35 @@ __all_modules__ = [
     'rate_limit_enforcer',
     'circuit_breaker',
     'health_checker',
-    'config_validator'
+    'config_validator',
+    'syntax_validator',
+    'video_id_extractor',
+    'domain_whitelist',
+    'dns_resolver',
+    'http_head_validator',
+    'ssl_validator',
+    'http_status_interpreter',
+    'redirect_chain',
+    'user_agent_rotator',
+    'connection_pool',
+    'rate_limit_detector',
+    'proxy_config',
+    'response_time',
+    'content_type_validator',
+    'captcha_detector',
+    'login_requirement',
+    'age_restriction',
+    'region_restriction',
+    'privacy_status',
+    'embed_restriction',
+    'duration_parser',
+    'file_size_estimator',
+    'upload_date',
+    'view_count',
+    'channel_existence',
+    'channel_status',
+    'subtitle_availability',
+    'subtitle_language',
+    'format_availability',
+    'quality_options',
 ]
