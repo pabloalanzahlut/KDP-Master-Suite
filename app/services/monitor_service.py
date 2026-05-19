@@ -53,6 +53,30 @@ from app.core.utils import normalize_youtube_url
 from app.core.config import Config
 from app.core.keyword_filter import KeywordFilter
 
+# Importar módulos de vigilancia (FASE 1 y FASE 2)
+from app.modules.surveillance import (
+    LatencyValidator,
+    ProxyRotator,
+    BackoffManager,
+    NetworkDropDetector,
+    SessionManager,
+    HTTPResponseValidator,
+    TimeoutManager,
+    ConnectionValidator,
+    DNSVerifier,
+    IPBlockDetector,
+    SafeDisconnect,
+    NTPClient,
+    AsyncBuffer,
+    ResourceMonitor,
+    TLSEnforcer,
+    SSLValidator,
+    PriorityQueue,
+    ThreadIsolator,
+    FormatValidator,
+    UserAgentRotator
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -104,6 +128,9 @@ class ChannelMonitorService:
         self.monitor_thread = None
         self.stop_event = threading.Event()
         
+        # Inicializar componentes de vigilancia (FASE 1 y FASE 2)
+        self._init_surveillance_components()
+        
         # Callbacks para la GUI
         self.on_new_video_callback = None
         self.on_processing_complete_callback = None
@@ -144,6 +171,85 @@ class ChannelMonitorService:
         
         # Lock para logging de escaneos
         self._scan_log_lock = threading.Lock()
+        
+        # Inicializar componentes de vigilancia (FASE 1 y FASE 2)
+        self._init_surveillance_components()
+
+    def _init_surveillance_components(self):
+        """Inicializa todos los componentes de vigilancia."""
+        try:
+            # FASE 1 - Componentes críticos
+            self.latency_validator = LatencyValidator()
+            self.proxy_rotator = ProxyRotator()
+            self.backoff_manager = BackoffManager()
+            self.network_drop_detector = NetworkDropDetector()
+            self.session_manager = SessionManager()
+            self.http_validator = HTTPResponseValidator()
+            self.timeout_manager = TimeoutManager()
+            self.connection_validator = ConnectionValidator()
+            self.dns_verifier = DNSVerifier()
+            self.ip_block_detector = IPBlockDetector()
+            self.safe_disconnect = SafeDisconnect()
+            
+            # FASE 2 - Componentes esenciales
+            self.ntp_client = NTPClient()
+            self.async_buffer = AsyncBuffer()
+            self.resource_monitor = ResourceMonitor()
+            self.tls_enforcer = TLSEnforcer()
+            self.ssl_validator = SSLValidator()
+            self.priority_queue = PriorityQueue()
+            self.thread_isolator = ThreadIsolator()
+            self.format_validator = FormatValidator()
+            self.user_agent_rotator = UserAgentRotator()
+            
+            # Configure callbacks between components
+            self._configure_surveillance_callbacks()
+            
+            self._log("Vigilance surveillance components initialized (FASE 1: 11 components, FASE 2: 9 components)", 'info')
+        except Exception as e:
+            self._log(f"Error initializing surveillance components: {e}", 'error')
+            # Continue without surveillance components - core functionality should still work
+
+    def _configure_surveillance_callbacks(self):
+        """Configura callbacks entre los componentes de vigilancia."""
+        try:
+            # Network drop detector -> pause/resume monitoring
+            self.network_drop_detector.set_pause_callback(self._pause_monitoring)
+            self.network_drop_detector.set_resume_callback(self._resume_monitoring)
+            
+            # IP block detector -> trigger proxy rotation
+            self.ip_block_detector.set_rotation_callback(self._rotate_proxy_on_block)
+            
+            # Resource monitor -> alert on high usage
+            self.resource_monitor.add_alert_callback(self._handle_resource_alert)
+            
+            # TODO: Add more callback configurations as needed
+            
+            self._log("Surveillance component callbacks configured", 'info')
+        except Exception as e:
+            self._log(f"Error configuring surveillance callbacks: {e}", 'warning')
+
+    def _pause_monitoring(self):
+        """Callback para pausar el monitoreo cuando se detecta caída de red."""
+        self._log("Network drop detected - pausing monitoring", 'warning')
+        # The actual pausing logic would be implemented in the monitoring loop
+        # For now, we just log it - the monitoring loop should check network status
+
+    def _resume_monitoring(self):
+        """Callback para reanudar el monitoreo cuando se recupera la red."""
+        self._log("Network recovered - resuming monitoring", 'info')
+        # The actual resuming logic would be implemented in the monitoring loop
+
+    def _rotate_proxy_on_block(self):
+        """Callback para rotar IP cuando se detecta bloqueo."""
+        self._log("IP block detected - rotating proxy", 'warning')
+        # Rotate to next proxy
+        self.proxy_rotator.rotate(reason="ip_block_detected")
+
+    def _handle_resource_alert(self, alert):
+        """Callback para manejar alertas de recursos."""
+        self._log(f"Resource alert: {alert.message}", 'warning')
+        # Could take action like reducing worker threads, etc.
     
     def set_detection_config(self, max_results: int = None, max_age_days: int = None):
         """Configura los parámetros de detección de videos."""

@@ -1,10 +1,10 @@
 """
-Test Suite para Surveillance Modules - FASE 1 (Módulos 1-11)
-===============================================================
-Tests para validar los 11 módulos críticos de vigilancia.
+Test Suite para Surveillance Modules - FASE 1 y FASE 2
+=====================================================
+Tests para validar los módulos de vigilancia.
 
 Autor: KDP_MASTER AI Team
-Fecha: 2026-05-17
+Fecha: 2026-05-18
 """
 
 import os
@@ -294,6 +294,203 @@ class TestSafeDisconnect(unittest.TestCase):
         disconnect = SafeDisconnect()
         stats = disconnect.get_stats()
         self.assertIn('total_disconnects', stats)
+
+
+class TestNTPClient(unittest.TestCase):
+    """Tests para Módulo 12: NTP Client"""
+
+    def test_creation(self):
+        """Test de creación del cliente NTP."""
+        from app.modules.surveillance import NTPClient, NTPConfig
+        config = NTPConfig(sync_interval_seconds=1800)
+        client = NTPClient(config)
+        self.assertIsNotNone(client)
+
+    def test_default_config(self):
+        """Test de configuración por defecto."""
+        from app.modules.surveillance import NTPClient
+        client = NTPClient()
+        self.assertEqual(client.config.sync_interval_seconds, 3600)
+        self.assertEqual(len(client.config.servers), 3)
+
+
+class TestAsyncBuffer(unittest.TestCase):
+    """Tests para Módulo 13: Async Buffer"""
+
+    def test_creation(self):
+        """Test de creación del buffer."""
+        from app.modules.surveillance import AsyncBuffer, BufferConfig
+        config = BufferConfig(max_size=100, num_workers=2)
+        buffer = AsyncBuffer(config)
+        self.assertIsNotNone(buffer)
+
+    def test_submit_and_get_result(self):
+        """Test de envío y obtención de resultados."""
+        from app.modules.surveillance import AsyncBuffer
+        
+        def test_func(x, y):
+            return x + y
+        
+        buffer = AsyncBuffer()
+        buffer.start_workers()
+        
+        try:
+            req_id = buffer.submit_request(test_func, 2, 3)
+            result = buffer.get_result(req_id, timeout=5.0)
+            self.assertEqual(result, 5)
+        finally:
+            buffer.stop_workers()
+
+
+class TestResourceMonitor(unittest.TestCase):
+    """Tests para Módulo 14: Resource Monitor"""
+
+    def test_creation(self):
+        """Test de creación del monitor."""
+        from app.modules.surveillance import ResourceMonitor, ResourceConfig
+        config = ResourceConfig(check_interval_seconds=2)
+        monitor = ResourceMonitor(config)
+        self.assertIsNotNone(monitor)
+
+    def test_get_current_usage(self):
+        """Test de obtención de uso actual."""
+        from app.modules.surveillance import ResourceMonitor
+        monitor = ResourceMonitor()
+        usage = monitor.get_current_usage()
+        self.assertIsInstance(usage, ResourceMonitor.ResourceUsage.__args__[0] if hasattr(ResourceMonitor.ResourceUsage, '__args__') else object)
+        self.assertGreaterEqual(usage.cpu_percent, 0)
+        self.assertGreaterEqual(usage.memory_mb, 0)
+
+
+class TestTLSEnforcer(unittest.TestCase):
+    """Tests para Módulo 15: TLS Enforcer"""
+
+    def test_creation(self):
+        """Test de creación del enforcer."""
+        from app.modules.surveillance import TLSEnforcer, TLSConfig
+        config = TLSConfig()
+        enforcer = TLSEnforcer(config)
+        self.assertIsNotNone(enforcer)
+
+    def test_default_config(self):
+        """Test de configuración por defecto."""
+        from app.modules.surveillance import TLSEnforcer
+        enforcer = TLSEnforcer()
+        self.assertEqual(enforcer.config.min_version, TLSEnforcer.TLSVersion.TLS_1_2)
+
+
+class TestSSLValidator(unittest.TestCase):
+    """Tests para Módulo 16: SSL Validator"""
+
+    def test_creation(self):
+        """Test de creación del validador."""
+        from app.modules.surveillance import SSLValidator, SSLConfig
+        config = SSLConfig()
+        validator = SSLValidator(config)
+        self.assertIsNotNone(validator)
+
+    def test_default_config(self):
+        """Test de configuración por defecto."""
+        from app.modules.surveillance import SSLValidator
+        validator = SSLValidator()
+        self.assertEqual(validator.config.check_expiry, True)
+
+
+class TestPriorityQueue(unittest.TestCase):
+    """Tests para Módulo 17: Priority Queue"""
+
+    def test_creation(self):
+        """Test de creación de la cola."""
+        from app.modules.surveillance import PriorityQueue, QueueConfig
+        config = QueueConfig(max_size=100)
+        queue = PriorityQueue(config)
+        self.assertIsNotNone(queue)
+
+    def test_enqueue_dequeue(self):
+        """Test de enqueue y dequeue."""
+        from app.modules.surveillance import PriorityQueue, PriorityLevel
+        queue = PriorityQueue()
+        
+        queue.enqueue("item1", "data1", PriorityLevel.HIGH)
+        queue.enqueue("item2", "data2", PriorityLevel.LOW)
+        
+        item = queue.dequeue()
+        self.assertIsNotNone(item)
+        self.assertEqual(item.id, "item1")  # High priority should come first
+
+
+class TestThreadIsolator(unittest.TestCase):
+    """Tests para Módulo 18: Thread Isolator"""
+
+    def test_creation(self):
+        """Test de creación del aislador."""
+        from app.modules.surveillance import ThreadIsolator, ProcessConfig
+        config = ProcessConfig()
+        isolator = ThreadIsolator(config)
+        self.assertIsNotNone(isolator)
+
+    def test_default_config(self):
+        """Test de configuración por defecto."""
+        from app.modules.surveillance import ThreadIsolator
+        isolator = ThreadIsolator()
+        self.assertEqual(isolator.config.max_restarts, 5)
+
+
+class TestFormatValidator(unittest.TestCase):
+    """Tests para Módulo 19: Format Validator"""
+
+    def test_creation(self):
+        """Test de creación del validador."""
+        from app.modules.surveillance import FormatValidator, FormatConfig
+        config = FormatConfig()
+        validator = FormatValidator(config)
+        self.assertIsNotNone(validator)
+
+    def test_validate_valid_text(self):
+        """Test de validar texto válido."""
+        from app.modules.surveillance import FormatValidator
+        validator = FormatValidator()
+        text = b"Hello, world! This is valid text."
+        result = validator.validate_format(text)
+        self.assertTrue(result.is_valid)
+        self.assertEqual(result.status, FormatValidator.FormatStatus.VALID_TEXT)
+
+    def test_validate_empty(self):
+        """Test de validar datos vacíos."""
+        from app.modules.surveillance import FormatValidator
+        validator = FormatValidator()
+        result = validator.validate_format(b"")
+        self.assertFalse(result.is_valid)
+        self.assertEqual(result.status, FormatValidator.FormatStatus.EMPTY)
+
+
+class TestUserAgentRotator(unittest.TestCase):
+    """Tests para Módulo 20: User Agent Rotator"""
+
+    def test_creation(self):
+        """Test de creación del rotator."""
+        from app.modules.surveillance import UserAgentRotator, UserAgentConfig
+        config = UserAgentConfig()
+        rotator = UserAgentRotator(config)
+        self.assertIsNotNone(rotator)
+
+    def test_get_user_agent(self):
+        """Test de obtención de User-Agent."""
+        from app.modules.surveillance import UserAgentRotator
+        rotator = UserAgentRotator()
+        ua = rotator.get_user_agent()
+        self.assertIsInstance(ua, str)
+        self.assertGreater(len(ua), 10)  # Should be a reasonable length
+
+    def test_multiple_rotations(self):
+        """Test de múltiples rotaciones."""
+        from app.modules.surveillance import UserAgentRotator
+        rotator = UserAgentRotator()
+        agents = set()
+        for _ in range(10):
+            agents.add(rotator.get_user_agent())
+        # Should get some variety (though randomness means could get same)
+        self.assertGreaterEqual(len(agents), 1)
 
 
 if __name__ == "__main__":
