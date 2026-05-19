@@ -426,10 +426,9 @@ from .quality_options import (
 )
 
 from .cookie_jar import (
-    CookieJar,
-    Cookie,
-    CookieJarResult,
-    create_cookie_jar,
+    CookieJarManager,
+    CookieData,
+    create_cookie_jar_manager,
 )
 
 from .request_queue import (
@@ -849,9 +848,9 @@ __all__ = [
     'create_format_availability_checker',
     'create_quality_options_detector',
     # URL Intelligence Modules 31-40
-    'create_cookie_jar',
-    'create_request_queue',
-    'create_smart_retry_handler',
+    'create_cookie_jar_manager',
+    'create_request_queue_manager',
+    'create_retry_logic_engine',
     'create_timeout_config',
     'create_bandwidth_throttler',
     'create_response_cache',
