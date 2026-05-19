@@ -68,7 +68,7 @@ class URLNormalizationEngine:
             netloc = netloc.replace(':443', '')
         
         # Normalize path (remove duplicate slashes, etc.)
-        path = parsed.path
+        path = parsed.path.lower()  # Lowercase path for normalization
         if not path:
             path = '/'
         # Remove duplicate slashes but keep leading slash
@@ -78,8 +78,20 @@ class URLNormalizationEngine:
         # Normalize params (usually empty for HTTP)
         params = parsed.params
         
-        # Normalize query (sort parameters for consistency)
+        # Normalize query (lowercase parameter names for consistency, keep values as-is)
         query = parsed.query
+        if query:
+            # Parse query string, lowercase parameter names, preserve values
+            query_parts = query.split('&')
+            normalized_parts = []
+            for part in query_parts:
+                if '=' in part:
+                    param_name, param_value = part.split('=', 1)
+                    normalized_parts.append(param_name.lower() + '=' + param_value)
+                else:
+                    # Handle params without values (just lowercase the param name)
+                    normalized_parts.append(part.lower())
+            query = '&'.join(normalized_parts)
         # Note: Full query param sorting would require parsing, keeping as-is for simplicity
         
         # Normalize fragment

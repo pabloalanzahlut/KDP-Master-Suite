@@ -432,20 +432,18 @@ from .cookie_jar import (
 )
 
 from .request_queue import (
-    RequestQueue,
-    QueuedRequest,
     RequestPriority,
-    QueueStats,
-    RequestQueueResult,
-    create_request_queue,
+    RequestStatus,
+    QueuedRequest,
+    RequestQueueManager,
+    create_request_queue_manager,
 )
 
 from .retry_logic import (
-    SmartRetryHandler,
-    RetryConfig,
+    RetryStrategy,
     RetryResult,
-    RetryReason,
-    create_smart_retry_handler,
+    RetryLogicEngine,
+    create_retry_logic_engine,
 )
 
 from .timeout_config import (

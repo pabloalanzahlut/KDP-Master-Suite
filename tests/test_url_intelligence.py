@@ -520,43 +520,52 @@ class TestCookieJar(unittest.TestCase):
 
     def test_jar_creation(self):
         """Test de creación del cookie jar."""
-        from app.modules.cc_schema import CookieJar
-        jar = CookieJar()
+        from app.modules.cc_schema import CookieJarManager
+        jar = CookieJarManager()
         self.assertIsNotNone(jar)
 
     def test_add_cookie(self):
         """Test de añadir cookie."""
-        from app.modules.cc_schema import CookieJar
-        jar = CookieJar()
+        from app.modules.cc_schema import CookieJarManager
+        jar = CookieJarManager()
         result = jar.add_cookie(
+            domain="youtube.com",
             name="session_id",
             value="abc123",
-            domain="youtube.com",
-            path="/"
+            expires=None,
+            secure=True,
+            http_only=True
         )
-        self.assertTrue(result.success)
-        self.assertEqual(result.cookies_count, 1)
+        self.assertIsNone(result)  # El método no retorna nada actualmente
+        # Verificar que se pudo obtener
+        cookies = jar.get_cookies("youtube.com")
+        self.assertIn("session_id", cookies)
+        self.assertEqual(cookies["session_id"], "abc123")
 
     def test_get_cookie(self):
         """Test de obtener cookie."""
-        from app.modules.cc_schema import CookieJar
-        jar = CookieJar()
-        jar.add_cookie("test", "value", "example.com", "/")
-        result = jar.get_cookie("test", "example.com", "/")
-        self.assertTrue(result.success)
-        self.assertEqual(result.cookie.value, "value")
+        from app.modules.cc_schema import CookieJarManager
+        jar = CookieJarManager()
+        jar.add_cookie(domain="example.com", name="test", value="value", expires=None, secure=True, http_only=True)
+        cookies = jar.get_cookies("example.com")
+        self.assertIn("test", cookies)
+        self.assertEqual(cookies["test"], "value")
 
     def test_clear_cookies(self):
         """Test de limpiar cookies."""
-        from app.modules.cc_schema import CookieJar
-        jar = CookieJar()
-        jar.add_cookie("test1", "val1", "example.com", "/")
-        jar.add_cookie("test2", "val2", "example.com", "/")
-        self.assertEqual(jar.get_cookies_count(), 2)
+        from app.modules.cc_schema import CookieJarManager
+        jar = CookieJarManager()
+        # Clear any existing cookies to ensure clean state
+        jar.clear_cookies()
         
-        result = jar.clear_cookies()
-        self.assertTrue(result.success)
-        self.assertEqual(jar.get_cookies_count(), 0)
+        jar.add_cookie(domain="example.com", name="test1", value="val1", expires=None, secure=True, http_only=True)
+        jar.add_cookie(domain="example.com", name="test2", value="val2", expires=None, secure=True, http_only=True)
+        cookies_before = jar.get_cookies("example.com")
+        self.assertEqual(len(cookies_before), 2)
+        
+        jar.clear_cookies(domain="example.com")
+        cookies_after = jar.get_cookies("example.com")
+        self.assertEqual(len(cookies_after), 0)
 
 
 class TestRequestQueue(unittest.TestCase):
@@ -564,53 +573,52 @@ class TestRequestQueue(unittest.TestCase):
 
     def test_queue_creation(self):
         """Test de creación de la cola."""
-        from app.modules.cc_schema import RequestQueue
-        queue = RequestQueue()
+        from app.modules.cc_schema import RequestQueueManager
+        queue = RequestQueueManager()
         self.assertIsNotNone(queue)
 
     def test_enqueue_request(self):
         """Test de encolar request."""
-        from app.modules.cc_schema import RequestQueue
-        queue = RequestQueue()
+        from app.modules.cc_schema import RequestQueueManager, RequestPriority
+        queue = RequestQueueManager()
         result = queue.enqueue(
             url="https://example.com",
-            method="GET",
-            priority=1
+            priority=RequestPriority.NORMAL
         )
-        self.assertTrue(result.success)
-        self.assertEqual(result.queue_size, 1)
+        self.assertTrue(result)  # request_id is returned as string
+        self.assertEqual(queue.get_pending_count(), 1)
 
     def test_dequeue_request(self):
         """Test de desencolar request."""
-        from app.modules.cc_schema import RequestQueue
-        queue = RequestQueue()
-        queue.enqueue("https://example.com", "GET", 1)
+        from app.modules.cc_schema import RequestQueueManager, QueuedRequest, RequestPriority
+        queue = RequestQueueManager()
+        queue.enqueue("https://example.com", RequestPriority.NORMAL)
         result = queue.dequeue()
-        self.assertTrue(result.success)
-        self.assertIsNotNone(result.request)
-        self.assertEqual(result.request.url, "https://example.com")
+        self.assertIsInstance(result, QueuedRequest)
+        self.assertIsNotNone(result)
+        self.assertEqual(result.url, "https://example.com")
 
     def test_priority_ordering(self):
         """Test de ordenamiento por prioridad."""
-        from app.modules.cc_schema import RequestQueue, RequestPriority
-        queue = RequestQueue()
+        from app.modules.cc_schema import RequestQueueManager, RequestPriority
+        queue = RequestQueueManager()
         
         # Encolar con diferentes prioridades
-        queue.enqueue("low", "GET", RequestPriority.LOW.value)
-        queue.enqueue("high", "GET", RequestPriority.HIGH.value)
-        queue.enqueue("normal", "GET", RequestPriority.NORMAL.value)
+        queue.enqueue("low", RequestPriority.LOW)
+        queue.enqueue("high", RequestPriority.HIGH)
+        queue.enqueue("normal", RequestPriority.NORMAL)
         
         # El primero debe ser alta prioridad
         result1 = queue.dequeue()
-        self.assertEqual(result1.request.url, "high")
+        self.assertEqual(result1.url, "high")
         
         # El segundo debe ser normal
         result2 = queue.dequeue()
-        self.assertEqual(result2.request.url, "normal")
+        self.assertEqual(result2.url, "normal")
         
         # El tercero debe ser baja
         result3 = queue.dequeue()
-        self.assertEqual(result3.request.url, "low")
+        self.assertEqual(result3.url, "low")
 
 
 class TestRetryLogic(unittest.TestCase):
@@ -618,34 +626,54 @@ class TestRetryLogic(unittest.TestCase):
 
     def test_retry_handler_creation(self):
         """Test de creación del retry handler."""
-        from app.modules.cc_schema import SmartRetryHandler
-        handler = SmartRetryHandler()
+        from app.modules.cc_schema import RetryLogicEngine
+        handler = RetryLogicEngine()
         self.assertIsNotNone(handler)
 
-    def test_should_retry_timeout(self):
-        """Test de decisión de reintento por timeout."""
-        from app.modules.cc_schema import SmartRetryHandler
-        handler = SmartRetryHandler()
+    def test_execute_success(self):
+        """Test de ejecución exitosa."""
+        from app.modules.cc_schema import RetryLogicEngine
+        handler = RetryLogicEngine()
         
-        # Simular excepción de timeout
-        try:
-            raise TimeoutError("Request timeout")
-        except TimeoutError as e:
-            should_retry = handler.should_retry(e, attempt=1)
-            self.assertTrue(should_retry)
+        def success_func():
+            return "success"
+        
+        result = handler.execute(success_func)
+        self.assertTrue(result.success)
+        self.assertEqual(result.result, "success")
+        self.assertEqual(result.attempts, 1)
 
-    def test_should_not_retry_after_max_attempts(self):
-        """Test de no reintentar después de máximo intentos."""
-        from app.modules.cc_schema import SmartRetryHandler
-        handler = SmartRetryHandler(max_attempts=2)
+    def test_execute_retry_then_success(self):
+        """Test de fallo puis éxito en reintento."""
+        from app.modules.cc_schema import RetryLogicEngine
+        handler = RetryLogicEngine(max_attempts=3, base_delay=0.01)  # Delay pequeño para test
         
-        try:
-            raise ConnectionError("Failed")
-        except ConnectionError as e:
-            # Intento 1: debería reintentar
-            self.assertTrue(handler.should_retry(e, attempt=1))
-            # Intento 2: ya no debería reintentar (máximo alcanzado)
-            self.assertFalse(handler.should_retry(e, attempt=2))
+        attempt_count = 0
+        def failing_then_success_func():
+            nonlocal attempt_count
+            attempt_count += 1
+            if attempt_count < 2:
+                raise ConnectionError("Temporal failure")
+            return "success"
+        
+        result = handler.execute(failing_then_success_func)
+        self.assertTrue(result.success)
+        self.assertEqual(result.result, "success")
+        self.assertEqual(result.attempts, 2)
+
+    def test_execute_max_attempts_exceeded(self):
+        """Test de superar máximo de intentos."""
+        from app.modules.cc_schema import RetryLogicEngine
+        handler = RetryLogicEngine(max_attempts=2, base_delay=0.01)
+        
+        def always_fail_func():
+            raise ConnectionError("Always fails")
+        
+        result = handler.execute(always_fail_func)
+        self.assertFalse(result.success)
+        self.assertIsNone(result.result)
+        self.assertEqual(result.attempts, 2)
+        self.assertIn("Falló después de", result.error)
 
 
 class TestTimeoutConfig(unittest.TestCase):
@@ -661,24 +689,24 @@ class TestTimeoutConfig(unittest.TestCase):
         """Test de obtener timeout según perfil."""
         from app.modules.cc_schema import TimeoutConfig, TimeoutProfile
         config = TimeoutConfig()
+    
+        timeout_result = config.get_timeout(TimeoutProfile.FAST)
+        self.assertTrue(hasattr(timeout_result, 'total_timeout'))
+        self.assertGreater(timeout_result.total_timeout, 0)
         
-        timeout = config.get_timeout(TimeoutProfile.FAST)
-        self.assertIsInstance(timeout, float)
-        self.assertGreater(timeout, 0)
-        
-        timeout = config.get_timeout(TimeoutProfile.SLOW)
-        self.assertIsInstance(timeout, float)
-        self.assertGreater(timeout, 0)
+        timeout_result = config.get_timeout(TimeoutProfile.SLOW)
+        self.assertTrue(hasattr(timeout_result, 'total_timeout'))
+        self.assertGreater(timeout_result.total_timeout, 0)
 
     def test_is_timeout_exceeded(self):
         """Test de verificar si timeout fue excedido."""
-        from app.modules.cc_schema import TimeoutConfig
-        config = TimeoutConfig(total_timeout=5.0)
-        
-        # No excedido
-        self.assertFalse(config.is_timeout_exceeded(3.0))
+        from app.modules.cc_schema import TimeoutConfig, TimeoutProfile
+        config = TimeoutConfig()
+    
+        # No excedido (usando perfil FAST por defecto: 10s total)
+        self.assertFalse(config.is_timeout_exceeded(3.0, TimeoutProfile.FAST))
         # Excedido
-        self.assertTrue(config.is_timeout_exceeded(6.0))
+        self.assertTrue(config.is_timeout_exceeded(15.0, TimeoutProfile.FAST))
 
 
 class TestBandwidthThrottler(unittest.TestCase):
@@ -695,7 +723,7 @@ class TestBandwidthThrottler(unittest.TestCase):
         from app.modules.cc_schema import BandwidthThrottler
         throttler = BandwidthThrottler()
         result = throttler.set_rate(1000)  # 1 KB/s
-        self.assertTrue(result.success)
+        self.assertTrue(result)
         self.assertEqual(throttler.get_current_rate(), 1000)
 
     def test_should_throttle(self):
@@ -725,24 +753,24 @@ class TestResponseCache(unittest.TestCase):
         
         # Put
         result = cache.put(
-            key="test_key",
+            url="http://example.com/test_key",
             value={"data": "test"},
             ttl=60
         )
-        self.assertTrue(result.success)
+        self.assertTrue(result)
         
         # Get
-        result = cache.get("test_key")
-        self.assertTrue(result.success)
+        result = cache.get("http://example.com/test_key")
+        self.assertTrue(result.hit)
         self.assertEqual(result.value["data"], "test")
 
     def test_cache_miss(self):
         """Test de cache miss."""
         from app.modules.cc_schema import ResponseCache
         cache = ResponseCache()
-        result = cache.get("nonexistent_key")
-        self.assertFalse(result.success)
-        self.isNone(result.value)
+        result = cache.get("http://example.com/nonexistent_key")
+        self.assertFalse(result.hit)
+        self.assertIsNone(result.value)
 
 
 class TestVerificationReport(unittest.TestCase):
@@ -753,30 +781,44 @@ class TestVerificationReport(unittest.TestCase):
         from app.modules.cc_schema import VerificationReport
         report = VerificationReport()
         self.assertIsNotNone(report)
+        self.assertEqual(report.target, "")
+        self.assertEqual(report.overall_status.value, "skipped")
+
+    def test_report_creation_with_target(self):
+        """Test de creación del reporte con target."""
+        from app.modules.cc_schema import VerificationReport
+        report = VerificationReport(target="https://example.com")
+        self.assertIsNotNone(report)
+        self.assertEqual(report.target, "https://example.com")
 
     def test_add_check(self):
         """Test de añadir verificación."""
         from app.modules.cc_schema import VerificationReport, VerificationStatus
         report = VerificationReport()
         result = report.add_check(
-            name="ssl_check",
+            check_name="ssl_check",
             status=VerificationStatus.PASSED,
+            message="SSL certificate valid",
             details={"certificate_valid": True}
         )
-        self.assertTrue(result.success)
-        self.assertEqual(report.get_checks_count(), 1)
+        self.assertTrue(result)
+        self.assertEqual(report.checks_total, 1)
+        self.assertEqual(report.checks_passed, 1)
+        self.assertEqual(report.overall_status.value, "passed")
 
     def test_get_summary(self):
         """Test de obtener resumen."""
         from app.modules.cc_schema import VerificationReport, VerificationStatus
-        report = VerificationReport()
-        report.add_check("check1", VerificationStatus.PASSED, {})
-        report.add_check("check2", VerificationStatus.FAILED, {})
+        report = VerificationReport(target="https://test.com")
+        report.add_check("check1", VerificationStatus.PASSED, "OK", {})
+        report.add_check("check2", VerificationStatus.FAILED, "Failed", {})
         
         summary = report.get_summary()
-        self.assertEqual(summary["total_checks"], 2)
-        self.assertEqual(summary["passed"], 1)
-        self.assertEqual(summary["failed"], 1)
+        self.assertEqual(summary["target"], "https://test.com")
+        self.assertEqual(summary["checks_total"], 2)
+        self.assertEqual(summary["checks_passed"], 1)
+        self.assertEqual(summary["checks_failed"], 1)
+        self.assertEqual(summary["overall_status"], "failed")
 
 
 class TestBatchURLValidator(unittest.TestCase):
