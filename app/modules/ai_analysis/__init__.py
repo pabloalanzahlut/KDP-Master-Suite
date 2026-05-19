@@ -296,6 +296,83 @@ from app.modules.ai_analysis.content_structure_analyzer import (
     get_content_structure_analyzer
 )
 
+# Modules 75-84: FASE D (Contexto)
+from app.modules.ai_analysis.timeline_extractor import (
+    TimelineExtractor,
+    TimelineItem,
+    TimelineExtractionResult,
+    create_timeline_extractor,
+    get_timeline_extractor
+)
+
+from app.modules.ai_analysis.risk_detector import (
+    RiskDetector,
+    RiskItem,
+    RiskDetectionResult,
+    create_risk_detector,
+    get_risk_detector
+)
+
+from app.modules.ai_analysis.strategic_tactical_classifier import (
+    StrategicTacticalClassifier,
+    StrategicTacticalResult,
+    create_strategic_tactical_classifier,
+    get_strategic_tactical_classifier
+)
+
+from app.modules.ai_analysis.alternative_extractor import (
+    AlternativeExtractor,
+    AlternativeItem,
+    AlternativeExtractionResult,
+    create_alternative_extractor,
+    get_alternative_extractor
+)
+
+from app.modules.ai_analysis.transferability_analyzer import (
+    TransferabilityAnalyzer,
+    TransferabilityResult,
+    create_transferability_analyzer,
+    get_transferability_analyzer
+)
+
+from app.modules.ai_analysis.dependency_detector import (
+    DependencyDetector,
+    DependencyItem,
+    DependencyDetectionResult,
+    create_dependency_detector,
+    get_dependency_detector
+)
+
+from app.modules.ai_analysis.implementation_value_classifier import (
+    ImplementationValueClassifier,
+    ImplementationResult,
+    create_implementation_value_classifier,
+    get_implementation_value_classifier
+)
+
+from app.modules.ai_analysis.assumption_extractor import (
+    AssumptionExtractor,
+    AssumptionItem,
+    AssumptionExtractionResult,
+    create_assumption_extractor,
+    get_assumption_extractor
+)
+
+from app.modules.ai_analysis.example_freshness_analyzer import (
+    ExampleFreshnessAnalyzer,
+    FreshnessResult,
+    create_example_freshness_analyzer,
+    get_example_freshness_analyzer
+)
+
+from app.modules.ai_analysis.tool_cost_classifier import (
+    ToolCostClassifier,
+    ToolCostItem,
+    ToolCostClassificationResult,
+    create_tool_cost_classifier,
+    get_tool_cost_classifier
+)
+
 # Import modules 68-70
 from app.modules.ai_analysis.smart_retention_suggester import (
     SmartRetentionSuggester,
@@ -479,6 +556,53 @@ __all__ = [
     'ContentStructureResult',
     'create_content_structure_analyzer',
     'get_content_structure_analyzer',
+    # Modules 75-84: FASE D (Contexto)
+    'TimelineExtractor',
+    'TimelineItem',
+    'TimelineExtractionResult',
+    'create_timeline_extractor',
+    'get_timeline_extractor',
+    'RiskDetector',
+    'RiskItem',
+    'RiskDetectionResult',
+    'create_risk_detector',
+    'get_risk_detector',
+    'StrategicTacticalClassifier',
+    'StrategicTacticalResult',
+    'create_strategic_tactical_classifier',
+    'get_strategic_tactical_classifier',
+    'AlternativeExtractor',
+    'AlternativeItem',
+    'AlternativeExtractionResult',
+    'create_alternative_extractor',
+    'get_alternative_extractor',
+    'TransferabilityAnalyzer',
+    'TransferabilityResult',
+    'create_transferability_analyzer',
+    'get_transferability_analyzer',
+    'DependencyDetector',
+    'DependencyItem',
+    'DependencyDetectionResult',
+    'create_dependency_detector',
+    'get_dependency_detector',
+    'ImplementationValueClassifier',
+    'ImplementationResult',
+    'create_implementation_value_classifier',
+    'get_implementation_value_classifier',
+    'AssumptionExtractor',
+    'AssumptionItem',
+    'AssumptionExtractionResult',
+    'create_assumption_extractor',
+    'get_assumption_extractor',
+    'ExampleFreshnessAnalyzer',
+    'FreshnessResult',
+    'create_example_freshness_analyzer',
+    'get_example_freshness_analyzer',
+    'ToolCostClassifier',
+    'ToolCostItem',
+    'ToolCostClassificationResult',
+    'create_tool_cost_classifier',
+    'get_tool_cost_classifier',
     # Modules 68-70
     'SmartRetentionSuggester',
     'RetentionSuggestion',
@@ -494,8 +618,8 @@ __all__ = [
     'create_deleted_summary_generator'
 ]
 
-__version__ = '1.3.0'
-__ai_modules__ = 44
+__version__ = '1.4.0'
+__ai_modules__ = 54
 __status__ = 'ready'
 __fase_a_modules__ = 10
 __fase_a_status__ = 'completed'
@@ -503,3 +627,5 @@ __fase_b_modules__ = 6
 __fase_b_status__ = 'completed'
 __fase_c_modules__ = 10
 __fase_c_status__ = 'completed'
+__fase_d_modules__ = 10
+__fase_d_status__ = 'completed'
