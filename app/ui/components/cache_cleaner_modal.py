@@ -124,25 +124,44 @@ class CacheCleanerModal:
         self._add_checkboxes(frame, modules)
 
     def _create_ia_tab(self, notebook):
-        """Pestaña IA Cognitiva (placeholder)."""
+        """Pestaña IA Cognitiva (30 módulos)."""
         frame = ttk.Frame(notebook)
         notebook.add(frame, text="🤖 IA")
 
-        label = tk.Label(
-            frame,
-            text="Los módulos de IA cognitiva\nse implementarán en fase posterior.",
-            font=("Segoe UI", 12),
-            fg="gray"
-        )
-        label.pack(pady=50)
+        modules = [
+            ("SpacePredictor", "Predice GB recuperables"),
+            ("RelevanceAnalyzer", "Determina qué caché es seguro eliminar"),
+            ("DbOptimizerAdvisor", "Sugiere cuándo hacer VACUUM"),
+            ("TempClassifier", "Clasifica .tmp por valor"),
+            ("PerformanceImpactPredictor", "Predice mejora post-limpieza"),
+            ("CorruptCacheDetector", "Detecta caché corrupta"),
+            ("CleanupFrequencyAdvisor", "Sugiere frecuencia de limpieza"),
+            ("CacheUsagePatternAnalyzer", "Analiza caché más usada"),
+            ("RetentionOptimizer", "Decide TTL óptimo por tipo"),
+            ("MemoryLeakDetector", "Detecta fugas de memoria"),
+            ("CleanupNeedPredictor", "Predice cuándo necesito limpiar"),
+            ("CleanupPriorityClassifier", "Prioriza qué limpiar primero"),
+            ("SpacePerformanceOptimizer", "Balancea espacio vs rendimiento"),
+            ("StaleCacheDetector", "Detecta caché de datos eliminados"),
+            ("PreserveRecommender", "Sugiere qué NO eliminar"),
+            ("CleanupCostBenefitAnalyzer", "Calcula tiempo vs espacio"),
+            ("PerformanceDegradationPredictor", "Predice cuándo habrá lentitud"),
+            ("CleanupTypeClassifier", "Decide limpieza ligera vs profunda"),
+            ("CleanupSequenceOptimizer", "Ordena limpieza por impacto"),
+            ("CacheDependencyDetector", "Detecta dependencias entre cachés"),
+            ("PreCleanupBackupAdvisor", "Sugiere backup antes de limpiar"),
+            ("CacheValueAnalyzer", "Calcula valor de información"),
+            ("RebuildTimePredictor", "Predice tiempo de reconstrucción"),
+            ("DeletionRiskClassifier", "Clasifica riesgo de eliminación"),
+            ("SelectiveCleanupOptimizer", "Sugiere limpiar caché específica"),
+            ("DuplicateCacheDetector", "Detecta caché duplicada"),
+            ("CompressVsDeleteAdvisor", "Decide comprimir o eliminar"),
+            ("AccessFrequencyAnalyzer", "Analiza cuándo se accede"),
+            ("CacheGrowthPredictor", "Predice crecimiento futuro"),
+            ("CacheTypeUtilityClassifier", "Clasifica crítica/útil/prescindible"),
+        ]
 
-        note = tk.Label(
-            frame,
-            text="Funcionalidades IA incluirán:\n• Predictor de espacio a liberar\n• Analista de relevancia de caché\n• Optimizador inteligente de DB",
-            font=("Segoe UI", 10),
-            fg="gray"
-        )
-        note.pack(pady=10)
+        self._add_checkboxes(frame, modules)
 
     def _create_reporte_tab(self, notebook):
         """Pestaña Reportes."""
@@ -198,9 +217,16 @@ class CacheCleanerModal:
 
             for module_name in selected:
                 try:
-                    from app.modules.cache_cleaner.deterministic import locals()[module_name]
-                    cleaner = locals()[module_name]()
-                    result = cleaner.clean()
+                    # Try deterministic first
+                    try:
+                        from app.modules.cache_cleaner.deterministic import locals()[module_name]
+                        cleaner = locals()[module_name]()
+                        result = cleaner.clean()
+                    except:
+                        # Try cognitive
+                        from app.modules.cache_cleaner.cognitive import locals()[module_name]
+                        cleaner = locals()[module_name]()
+                        result = cleaner.clean()
                     results.append(result)
                     total_freed += result.bytes_freed
                     total_files += result.files_affected
