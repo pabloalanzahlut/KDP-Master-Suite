@@ -217,6 +217,85 @@ from app.modules.ai_analysis.innovation_detector import (
     get_innovation_detector
 )
 
+# Modules 65-74: FASE C (Estructura)
+from app.modules.ai_analysis.case_study_extractor import (
+    CaseStudyExtractor,
+    CaseStudyItem,
+    CaseStudyExtractionResult,
+    create_case_study_extractor,
+    get_case_study_extractor
+)
+
+from app.modules.ai_analysis.methodology_detector import (
+    MethodologyDetector,
+    MethodologyItem,
+    MethodologyDetectionResult,
+    create_methodology_detector,
+    get_methodology_detector
+)
+
+from app.modules.ai_analysis.target_audience_classifier import (
+    TargetAudienceClassifier,
+    AudienceResult,
+    create_target_audience_classifier,
+    get_target_audience_classifier
+)
+
+from app.modules.ai_analysis.prerequisites_extractor import (
+    PrerequisitesExtractor,
+    PrerequisiteItem,
+    PrerequisitesExtractionResult,
+    create_prerequisites_extractor,
+    get_prerequisites_extractor
+)
+
+from app.modules.ai_analysis.platform_update_detector import (
+    PlatformUpdateDetector,
+    PlatformUpdate,
+    PlatformUpdateDetectionResult,
+    create_platform_update_detector,
+    get_platform_update_detector
+)
+
+from app.modules.ai_analysis.logical_consistency_analyzer import (
+    LogicalConsistencyAnalyzer,
+    ConsistencyIssue,
+    LogicalConsistencyResult,
+    create_logical_consistency_analyzer,
+    get_logical_consistency_analyzer
+)
+
+from app.modules.ai_analysis.source_citation_extractor import (
+    SourceCitationExtractor,
+    SourceCitation,
+    SourceCitationResult,
+    create_source_citation_extractor,
+    get_source_citation_extractor
+)
+
+from app.modules.ai_analysis.call_to_action_detector import (
+    CallToActionDetector,
+    CallToAction,
+    CTADetectionResult,
+    create_call_to_action_detector,
+    get_call_to_action_detector
+)
+
+from app.modules.ai_analysis.originality_classifier import (
+    OriginalityClassifier,
+    OriginalityResult,
+    create_originality_classifier,
+    get_originality_classifier
+)
+
+from app.modules.ai_analysis.content_structure_analyzer import (
+    ContentStructureAnalyzer,
+    StructureSection,
+    ContentStructureResult,
+    create_content_structure_analyzer,
+    get_content_structure_analyzer
+)
+
 # Import modules 68-70
 from app.modules.ai_analysis.smart_retention_suggester import (
     SmartRetentionSuggester,
@@ -351,6 +430,55 @@ __all__ = [
     'InnovationResult',
     'create_innovation_detector',
     'get_innovation_detector',
+    # Modules 65-74: FASE C (Estructura)
+    'CaseStudyExtractor',
+    'CaseStudyItem',
+    'CaseStudyExtractionResult',
+    'create_case_study_extractor',
+    'get_case_study_extractor',
+    'MethodologyDetector',
+    'MethodologyItem',
+    'MethodologyDetectionResult',
+    'create_methodology_detector',
+    'get_methodology_detector',
+    'TargetAudienceClassifier',
+    'AudienceResult',
+    'create_target_audience_classifier',
+    'get_target_audience_classifier',
+    'PrerequisitesExtractor',
+    'PrerequisiteItem',
+    'PrerequisitesExtractionResult',
+    'create_prerequisites_extractor',
+    'get_prerequisites_extractor',
+    'PlatformUpdateDetector',
+    'PlatformUpdate',
+    'PlatformUpdateDetectionResult',
+    'create_platform_update_detector',
+    'get_platform_update_detector',
+    'LogicalConsistencyAnalyzer',
+    'ConsistencyIssue',
+    'LogicalConsistencyResult',
+    'create_logical_consistency_analyzer',
+    'get_logical_consistency_analyzer',
+    'SourceCitationExtractor',
+    'SourceCitation',
+    'SourceCitationResult',
+    'create_source_citation_extractor',
+    'get_source_citation_extractor',
+    'CallToActionDetector',
+    'CallToAction',
+    'CTADetectionResult',
+    'create_call_to_action_detector',
+    'get_call_to_action_detector',
+    'OriginalityClassifier',
+    'OriginalityResult',
+    'create_originality_classifier',
+    'get_originality_classifier',
+    'ContentStructureAnalyzer',
+    'StructureSection',
+    'ContentStructureResult',
+    'create_content_structure_analyzer',
+    'get_content_structure_analyzer',
     # Modules 68-70
     'SmartRetentionSuggester',
     'RetentionSuggestion',
@@ -366,10 +494,12 @@ __all__ = [
     'create_deleted_summary_generator'
 ]
 
-__version__ = '1.2.0'
-__ai_modules__ = 34
+__version__ = '1.3.0'
+__ai_modules__ = 44
 __status__ = 'ready'
 __fase_a_modules__ = 10
 __fase_a_status__ = 'completed'
 __fase_b_modules__ = 6
 __fase_b_status__ = 'completed'
+__fase_c_modules__ = 10
+__fase_c_status__ = 'completed'
