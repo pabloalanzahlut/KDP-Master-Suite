@@ -3,7 +3,7 @@ Módulos IA P5-47: Identificación de Herramientas Mencionadas
 Lista software/herramientas citadas en el contenido.
 """
 import logging
-from typing import List, Dict, Set
+from typing import List, Dict, Set, Optional
 from collections import Counter
 
 logger = logging.getLogger(__name__)
