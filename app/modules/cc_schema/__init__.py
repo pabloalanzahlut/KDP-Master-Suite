@@ -425,6 +425,86 @@ from .quality_options import (
     create_quality_options_detector,
 )
 
+from .cookie_jar import (
+    CookieJar,
+    Cookie,
+    CookieJarResult,
+    create_cookie_jar,
+)
+
+from .request_queue import (
+    RequestQueue,
+    QueuedRequest,
+    RequestPriority,
+    QueueStats,
+    RequestQueueResult,
+    create_request_queue,
+)
+
+from .retry_logic import (
+    SmartRetryHandler,
+    RetryConfig,
+    RetryResult,
+    RetryReason,
+    create_smart_retry_handler,
+)
+
+from .timeout_config import (
+    TimeoutConfig,
+    TimeoutProfile,
+    TimeoutResult,
+    create_timeout_config,
+)
+
+from .bandwidth_throttler import (
+    BandwidthThrottler,
+    ThrottleRate,
+    BandwidthResult,
+    create_bandwidth_throttler,
+)
+
+from .cache_response import (
+    ResponseCache,
+    CacheEntry,
+    CachePolicy,
+    CacheResult,
+    create_response_cache,
+)
+
+from .verification_report import (
+    VerificationReport,
+    VerificationStatus,
+    VerificationResult,
+    create_verification_report,
+)
+
+from .batch_url_validator import (
+    BatchURLValidator,
+    ValidationSeverity,
+    ValidationIssue,
+    BatchValidationResult,
+    create_batch_url_validator,
+)
+
+from .url_normalization import (
+    URLNormalizationEngine,
+    NormalizationResult,
+    create_url_normalization_engine,
+)
+
+from .url_blacklist_checker import (
+    URLBlacklistChecker,
+    BlacklistCheckResult,
+    create_url_blacklist_checker,
+)
+
+from .network_connectivity import (
+    NetworkConnectivityChecker,
+    ConnectivityStatus,
+    ConnectivityResult,
+    create_network_connectivity_checker,
+)
+
 
 def create_validator():
     return CCAvailabilityValidator()
@@ -768,6 +848,18 @@ __all__ = [
     'create_subtitle_language_detector',
     'create_format_availability_checker',
     'create_quality_options_detector',
+    # URL Intelligence Modules 31-40
+    'create_cookie_jar',
+    'create_request_queue',
+    'create_smart_retry_handler',
+    'create_timeout_config',
+    'create_bandwidth_throttler',
+    'create_response_cache',
+    'create_verification_report',
+    'create_batch_url_validator',
+    'create_url_normalization_engine',
+    'create_url_blacklist_checker',
+    'create_network_connectivity_checker',
 ]
 
 __version__ = '4.6.0'
@@ -824,4 +916,16 @@ __all_modules__ = [
     'subtitle_language',
     'format_availability',
     'quality_options',
+    # URL Intelligence Modules 31-40
+    'cookie_jar',
+    'request_queue',
+    'retry_logic',
+    'timeout_config',
+    'bandwidth_throttler',
+    'cache_response',
+    'verification_report',
+    'batch_url_validator',
+    'url_normalization',
+    'url_blacklist_checker',
+    'network_connectivity',
 ]

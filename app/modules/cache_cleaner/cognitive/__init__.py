@@ -1,7 +1,7 @@
 ﻿"""
 Cognitive Cache Cleaners - Módulos con IA
 ==========================================
-30 módulos de limpieza cognitiva (predicción/optimización con Ollama).
+60 módulos de limpieza cognitiva (predicción/optimización con Ollama).
 Incluye fallback regex cuando Ollama no disponible.
 
 Autor: KDP_MASTER AI Team
@@ -40,8 +40,40 @@ from .extra_cognitive import (
     CacheGrowthPredictor,
     CacheTypeUtilityClassifier,
 )
+from .advanced_cognitive import (
+    SmartSpacePredictor,
+    DeepRelevanceAnalyzer,
+    AdaptiveDbOptimizer,
+    SmartTempClassifier,
+    LearningPerformancePredictor,
+    MultiLayerCorruptDetector,
+    DynamicCleanupAdvisor,
+    PatternLearningAnalyzer,
+    AdaptiveRetentionOptimizer,
+    TrendMemoryLeakDetector,
+    PredictiveCleanupPredictor,
+    WeightedPriorityClassifier,
+    BalancedSpaceOptimizer,
+    SemanticStaleDetector,
+    ContextAwarePreserver,
+    CostAwareAnalyzer,
+    ProactiveDegradationPredictor,
+    ContextualCleanupClassifier,
+    ImpactAwareOptimizer,
+    GraphDependencyDetector,
+    IntelligentBackupAdvisor,
+    ValueDrivenAnalyzer,
+    AdaptiveRebuildPredictor,
+    RiskAwareClassifier,
+    FocusedCleanupOptimizer,
+    HashBasedDuplicateDetector,
+    IntelligentCompressAdvisor,
+    TimeSeriesFrequencyAnalyzer,
+    MLGrowthPredictor,
+    MultiDimensionalClassifier,
+)
 
-__version__ = '1.0.0'
+__version__ = '2.0.0'
 
 __all__ = [
     'SpacePredictor',
@@ -74,4 +106,34 @@ __all__ = [
     'AccessFrequencyAnalyzer',
     'CacheGrowthPredictor',
     'CacheTypeUtilityClassifier',
+    'SmartSpacePredictor',
+    'DeepRelevanceAnalyzer',
+    'AdaptiveDbOptimizer',
+    'SmartTempClassifier',
+    'LearningPerformancePredictor',
+    'MultiLayerCorruptDetector',
+    'DynamicCleanupAdvisor',
+    'PatternLearningAnalyzer',
+    'AdaptiveRetentionOptimizer',
+    'TrendMemoryLeakDetector',
+    'PredictiveCleanupPredictor',
+    'WeightedPriorityClassifier',
+    'BalancedSpaceOptimizer',
+    'SemanticStaleDetector',
+    'ContextAwarePreserver',
+    'CostAwareAnalyzer',
+    'ProactiveDegradationPredictor',
+    'ContextualCleanupClassifier',
+    'ImpactAwareOptimizer',
+    'GraphDependencyDetector',
+    'IntelligentBackupAdvisor',
+    'ValueDrivenAnalyzer',
+    'AdaptiveRebuildPredictor',
+    'RiskAwareClassifier',
+    'FocusedCleanupOptimizer',
+    'HashBasedDuplicateDetector',
+    'IntelligentCompressAdvisor',
+    'TimeSeriesFrequencyAnalyzer',
+    'MLGrowthPredictor',
+    'MultiDimensionalClassifier',
 ]

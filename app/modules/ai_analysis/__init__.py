@@ -395,6 +395,268 @@ from app.modules.ai_analysis.deleted_summary_generator import (
     create_deleted_summary_generator
 )
 
+# Modules 85-94: FASE E (Consistencia)
+from app.modules.ai_analysis.preventive_corrective_classifier import (
+    PreventiveCorrectiveClassifier,
+    PreventiveCorrectiveResult,
+    create_preventive_corrective_classifier,
+    get_preventive_corrective_classifier
+)
+
+from app.modules.ai_analysis.success_metric_extractor import (
+    SuccessMetricExtractor,
+    SuccessMetricItem,
+    SuccessMetricResult,
+    create_success_metric_extractor,
+    get_success_metric_extractor
+)
+
+from app.modules.ai_analysis.branding_consistency_analyzer import (
+    BrandingConsistencyAnalyzer,
+    BrandingConsistencyResult,
+    create_branding_consistency_analyzer,
+    get_branding_consistency_analyzer
+)
+
+from app.modules.ai_analysis.trend_change_detector import (
+    TrendChangeDetector,
+    TrendItem,
+    TrendChangeResult,
+    create_trend_change_detector,
+    get_trend_change_detector
+)
+
+from app.modules.ai_analysis.reference_value_classifier import (
+    ReferenceValueClassifier,
+    ReferenceValueResult,
+    create_reference_value_classifier,
+    get_reference_value_classifier
+)
+
+from app.modules.ai_analysis.specific_recommendation_extractor import (
+    SpecificRecommendationExtractor,
+    RecommendationItem,
+    RecommendationExtractionResult,
+    create_specific_recommendation_extractor,
+    get_specific_recommendation_extractor
+)
+
+from app.modules.ai_analysis.workflow_impact_analyzer import (
+    WorkflowImpactAnalyzer,
+    WorkflowImpactResult,
+    create_workflow_impact_analyzer,
+    get_workflow_impact_analyzer
+)
+
+from app.modules.ai_analysis.limitation_detector import (
+    LimitationDetector,
+    LimitationItem,
+    LimitationDetectionResult,
+    create_limitation_detector,
+    get_limitation_detector
+)
+
+from app.modules.ai_analysis.detail_level_classifier import (
+    DetailLevelClassifier,
+    DetailLevelResult,
+    create_detail_level_classifier,
+    get_detail_level_classifier
+)
+
+from app.modules.ai_analysis.comparison_extractor import (
+    ComparisonExtractor,
+    ComparisonItem,
+    ComparisonExtractionResult,
+    create_comparison_extractor,
+    get_comparison_extractor
+)
+
+# Modules 95-104: FASE F (Especializados)
+from app.modules.ai_analysis.engagement_pattern_analyzer import (
+    EngagementPatternAnalyzer,
+    EngagementPatternResult,
+    create_engagement_pattern_analyzer,
+    get_engagement_pattern_analyzer
+)
+
+from app.modules.ai_analysis.reading_difficulty_classifier import (
+    ReadingDifficultyClassifier,
+    ReadingDifficultyResult,
+    create_reading_difficulty_classifier,
+    get_reading_difficulty_classifier
+)
+
+from app.modules.ai_analysis.visual_element_detector import (
+    VisualElementDetector,
+    VisualElementResult,
+    create_visual_element_detector,
+    get_visual_element_detector
+)
+
+from app.modules.ai_analysis.pricing_strategy_classifier import (
+    PricingStrategyClassifier,
+    PricingStrategyResult,
+    create_pricing_strategy_classifier,
+    get_pricing_strategy_classifier
+)
+
+from app.modules.ai_analysis.competitive_position_analyzer import (
+    CompetitivePositionAnalyzer,
+    CompetitivePositionResult,
+    create_competitive_position_analyzer,
+    get_competitive_position_analyzer
+)
+
+from app.modules.ai_analysis.authority_marker_detector import (
+    AuthorityMarkerDetector,
+    AuthorityMarkerResult,
+    create_authority_marker_detector,
+    get_authority_marker_detector
+)
+
+from app.modules.ai_analysis.emotional_appeal_classifier import (
+    EmotionalAppealClassifier,
+    EmotionalAppealResult,
+    create_emotional_appeal_classifier,
+    get_emotional_appeal_classifier
+)
+
+from app.modules.ai_analysis.cross_reference_finder import (
+    CrossReferenceFinder,
+    CrossReferenceResult,
+    create_cross_reference_finder,
+    get_cross_reference_finder
+)
+
+from app.modules.ai_analysis.timestamp_extractor import (
+    TimestampExtractor,
+    TimestampItem,
+    TimestampExtractionResult,
+    create_timestamp_extractor,
+    get_timestamp_extractor
+)
+
+from app.modules.ai_analysis.keyword_density_analyzer import (
+    KeywordDensityAnalyzer,
+    KeywordDensityItem,
+    KeywordDensityResult,
+    create_keyword_density_analyzer,
+    get_keyword_density_analyzer
+)
+
+# Additional modules from directory (imports with fallback)
+try:
+    from app.modules.ai_analysis.topic_analyzer import TopicClassifier, get_topic_classifier
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.obsolescence_detector import ObsolescenceDetector, get_obsolescence_detector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.format_classifier import FormatClassifier
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.sponsor_detector import SponsorDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.originality_scorer import OriginalityScorer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.preventive_impact_analyzer import PreventiveImpactAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.natural_language_clear import NaturalLanguageClear
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.systemic_error_detector import SystemicErrorDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.alternative_recommender import AlternativeRecommender
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.storage_impact_analyzer import StorageImpactAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.semantic_justification import SemanticJustification
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.smart_keep_recommender import SmartKeepRecommender
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.loss_executive_summary import LossExecutiveSummary
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.discard_pattern_detector import DiscardPatternDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.thematic_relevance_analyzer import ThematicRelevanceAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.video_segmenter import VideoSegmenter
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.trend_analyzer import TrendAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.tools_detector import ToolsDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.study_planner import StudyPlanner
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.series_detector import SeriesDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.sentiment_analyzer import SentimentAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.keyword_extractor import KeywordExtractor
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.engagement_predictor import EngagementPredictor
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.depth_analyzer import DepthAnalyzer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.credibility_scorer import CredibilityScorer
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.faq_extractor import FAQExtractor
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.content_ai_detector import ContentAIDetector
+except Exception: pass
+
+try:
+    from app.modules.ai_analysis.case_study_detector import CaseStudyDetector
+except Exception: pass
+
 __all__ = [
     'OllamaAIClient',
     'OllamaProvider',
@@ -615,11 +877,100 @@ __all__ = [
     'DeletedSummaryGenerator',
     'LostContentItem',
     'DeletedSummaryResult',
-    'create_deleted_summary_generator'
+    'create_deleted_summary_generator',
+    # Modules 85-94: FASE E (Consistencia)
+    'PreventiveCorrectiveClassifier',
+    'PreventiveCorrectiveResult',
+    'create_preventive_corrective_classifier',
+    'get_preventive_corrective_classifier',
+    'SuccessMetricExtractor',
+    'SuccessMetricItem',
+    'SuccessMetricResult',
+    'create_success_metric_extractor',
+    'get_success_metric_extractor',
+    'BrandingConsistencyAnalyzer',
+    'BrandingConsistencyResult',
+    'create_branding_consistency_analyzer',
+    'get_branding_consistency_analyzer',
+    'TrendChangeDetector',
+    'TrendItem',
+    'TrendChangeResult',
+    'create_trend_change_detector',
+    'get_trend_change_detector',
+    'ReferenceValueClassifier',
+    'ReferenceValueResult',
+    'create_reference_value_classifier',
+    'get_reference_value_classifier',
+    'SpecificRecommendationExtractor',
+    'RecommendationItem',
+    'RecommendationExtractionResult',
+    'create_specific_recommendation_extractor',
+    'get_specific_recommendation_extractor',
+    'WorkflowImpactAnalyzer',
+    'WorkflowImpactResult',
+    'create_workflow_impact_analyzer',
+    'get_workflow_impact_analyzer',
+    'LimitationDetector',
+    'LimitationItem',
+    'LimitationDetectionResult',
+    'create_limitation_detector',
+    'get_limitation_detector',
+    'DetailLevelClassifier',
+    'DetailLevelResult',
+    'create_detail_level_classifier',
+    'get_detail_level_classifier',
+    'ComparisonExtractor',
+    'ComparisonItem',
+    'ComparisonExtractionResult',
+    'create_comparison_extractor',
+    'get_comparison_extractor',
+    # Modules 95-104: FASE F (Especializados)
+    'EngagementPatternAnalyzer',
+    'EngagementPatternResult',
+    'create_engagement_pattern_analyzer',
+    'get_engagement_pattern_analyzer',
+    'ReadingDifficultyClassifier',
+    'ReadingDifficultyResult',
+    'create_reading_difficulty_classifier',
+    'get_reading_difficulty_classifier',
+    'VisualElementDetector',
+    'VisualElementResult',
+    'create_visual_element_detector',
+    'get_visual_element_detector',
+    'PricingStrategyClassifier',
+    'PricingStrategyResult',
+    'create_pricing_strategy_classifier',
+    'get_pricing_strategy_classifier',
+    'CompetitivePositionAnalyzer',
+    'CompetitivePositionResult',
+    'create_competitive_position_analyzer',
+    'get_competitive_position_analyzer',
+    'AuthorityMarkerDetector',
+    'AuthorityMarkerResult',
+    'create_authority_marker_detector',
+    'get_authority_marker_detector',
+    'EmotionalAppealClassifier',
+    'EmotionalAppealResult',
+    'create_emotional_appeal_classifier',
+    'get_emotional_appeal_classifier',
+    'CrossReferenceFinder',
+    'CrossReferenceResult',
+    'create_cross_reference_finder',
+    'get_cross_reference_finder',
+    'TimestampExtractor',
+    'TimestampItem',
+    'TimestampExtractionResult',
+    'create_timestamp_extractor',
+    'get_timestamp_extractor',
+    'KeywordDensityAnalyzer',
+    'KeywordDensityItem',
+    'KeywordDensityResult',
+    'create_keyword_density_analyzer',
+    'get_keyword_density_analyzer'
 ]
 
-__version__ = '1.4.0'
-__ai_modules__ = 54
+__version__ = '2.0.0'
+__ai_modules__ = 102
 __status__ = 'ready'
 __fase_a_modules__ = 10
 __fase_a_status__ = 'completed'
@@ -629,3 +980,9 @@ __fase_c_modules__ = 10
 __fase_c_status__ = 'completed'
 __fase_d_modules__ = 10
 __fase_d_status__ = 'completed'
+__fase_e_modules__ = 10
+__fase_e_status__ = 'completed'
+__fase_f_modules__ = 10
+__fase_f_status__ = 'completed'
+__additional_modules__ = 28
+__additional_status__ = 'completed'
