@@ -2,10 +2,11 @@
 AI Analysis Module
 ==================
 Módulos 21-40: Análisis de IA para KDP Master Suite.
+Módulos 45-54: Análisis Textual Profundo (FASE A - Fundamentos).
 Usa Ollama local para procesamiento cognitivo.
 
 Autor: KDP_MASTER AI Team
-Fecha: 2026-05-12
+Fecha: 2026-05-19
 """
 
 from app.modules.ai_analysis.ai_client import (
@@ -133,6 +134,89 @@ from app.modules.ai_analysis.pipeline_optimizer import (
     OptimizationResult
 )
 
+# Modules 45-54: Análisis Textual Profundo - FASE A (Fundamentos)
+from app.modules.ai_analysis.kdp_category_classifier import (
+    KDPCategoryClassifier,
+    KDPCategoryResult,
+    create_kdp_category_classifier,
+    get_kdp_category_classifier
+)
+
+from app.modules.ai_analysis.topic_extractor import (
+    TopicExtractor,
+    TopicResult,
+    create_topic_extractor,
+    get_topic_extractor
+)
+
+from app.modules.ai_analysis.strategic_value_detector import (
+    StrategicValueDetector,
+    StrategicValueResult,
+    create_strategic_value_detector,
+    get_strategic_value_detector
+)
+
+from app.modules.ai_analysis.action_extractor import (
+    ActionExtractor,
+    ActionStep,
+    ActionExtractionResult,
+    create_action_extractor,
+    get_action_extractor
+)
+
+from app.modules.ai_analysis.expertise_level_classifier import (
+    ExpertiseLevelClassifier,
+    ExpertiseResult,
+    create_expertise_level_classifier,
+    get_expertise_level_classifier
+)
+
+# Modules 55-60: FASE B (Análisis)
+from app.modules.ai_analysis.metrics_extractor import (
+    MetricsExtractor,
+    MetricItem,
+    MetricsExtractionResult,
+    create_metrics_extractor,
+    get_metrics_extractor
+)
+
+from app.modules.ai_analysis.sentiment_classifier import (
+    SentimentClassifier,
+    SentimentResult,
+    create_sentiment_classifier,
+    get_sentiment_classifier
+)
+
+from app.modules.ai_analysis.claim_detector import (
+    ClaimDetector,
+    ClaimItem,
+    ClaimDetectionResult,
+    create_claim_detector,
+    get_claim_detector
+)
+
+from app.modules.ai_analysis.thematic_completeness_analyzer import (
+    ThematicCompletenessAnalyzer,
+    CompletenessResult,
+    create_thematic_completeness_analyzer,
+    get_thematic_completeness_analyzer
+)
+
+from app.modules.ai_analysis.common_error_extractor import (
+    CommonErrorExtractor,
+    ErrorItem,
+    ErrorExtractionResult,
+    create_common_error_extractor,
+    get_common_error_extractor
+)
+
+from app.modules.ai_analysis.innovation_detector import (
+    InnovationDetector,
+    InnovationResult,
+    create_innovation_detector,
+    get_innovation_detector
+)
+
 # Import modules 68-70
 from app.modules.ai_analysis.smart_retention_suggester import (
     SmartRetentionSuggester,
@@ -217,6 +301,56 @@ __all__ = [
     'PipelineConfig',
     'PipelineStep',
     'OptimizationResult',
+    # Modules 45-54: Análisis Textual Profundo - FASE A
+    'KDPCategoryClassifier',
+    'KDPCategoryResult',
+    'create_kdp_category_classifier',
+    'get_kdp_category_classifier',
+    'TopicExtractor',
+    'TopicResult',
+    'create_topic_extractor',
+    'get_topic_extractor',
+    'StrategicValueDetector',
+    'StrategicValueResult',
+    'create_strategic_value_detector',
+    'get_strategic_value_detector',
+    'ActionExtractor',
+    'ActionStep',
+    'ActionExtractionResult',
+    'create_action_extractor',
+    'get_action_extractor',
+    'ExpertiseLevelClassifier',
+    'ExpertiseResult',
+    'create_expertise_level_classifier',
+    'get_expertise_level_classifier',
+    # Modules 55-60: FASE B (Análisis)
+    'MetricsExtractor',
+    'MetricItem',
+    'MetricsExtractionResult',
+    'create_metrics_extractor',
+    'get_metrics_extractor',
+    'SentimentClassifier',
+    'SentimentResult',
+    'create_sentiment_classifier',
+    'get_sentiment_classifier',
+    'ClaimDetector',
+    'ClaimItem',
+    'ClaimDetectionResult',
+    'create_claim_detector',
+    'get_claim_detector',
+    'ThematicCompletenessAnalyzer',
+    'CompletenessResult',
+    'create_thematic_completeness_analyzer',
+    'get_thematic_completeness_analyzer',
+    'CommonErrorExtractor',
+    'ErrorItem',
+    'ErrorExtractionResult',
+    'create_common_error_extractor',
+    'get_common_error_extractor',
+    'InnovationDetector',
+    'InnovationResult',
+    'create_innovation_detector',
+    'get_innovation_detector',
     # Modules 68-70
     'SmartRetentionSuggester',
     'RetentionSuggestion',
@@ -232,6 +366,10 @@ __all__ = [
     'create_deleted_summary_generator'
 ]
 
-__version__ = '1.0.1'
-__ai_modules__ = 23
+__version__ = '1.2.0'
+__ai_modules__ = 34
 __status__ = 'ready'
+__fase_a_modules__ = 10
+__fase_a_status__ = 'completed'
+__fase_b_modules__ = 6
+__fase_b_status__ = 'completed'
