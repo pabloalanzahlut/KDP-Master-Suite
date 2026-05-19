@@ -3446,6 +3446,10 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         maint_menu.add_command(label="📝 Actualizar Estado de Documentación", command=self._show_doc_updater_dialog)
         # ==================== FIN MÓDULO: DOC_UPDATER UI ====================
         maint_menu.add_command(label="📋 Historial de Importaciones", command=self.show_import_history)
+        maint_menu.add_separator()
+        # ==================== INICIO MÓDULO: CACHE_CLEANER_ADVANCED ====================
+        maint_menu.add_command(label="🧹 Limpiador de Caché Avanzado (30 Módulos)", command=self._show_advanced_cache_cleaner)
+        # ==================== FIN MÓDULO: CACHE_CLEANER_ADVANCED ====================
         menubar.add_cascade(label="Mantenimiento", menu=maint_menu)
 
         # Menú Herramientas
@@ -10471,6 +10475,17 @@ Descripción: {video.get('description', '')[:800]}
             except Exception as e:
                 self.log(f"[-] Error limpiando caché: {e}")
                 messagebox.showerror("Error", f"No se pudo limpiar la caché: {e}")
+
+    # ==================== INICIO MÓDULO: CACHE_CLEANER_ADVANCED ====================
+    def _show_advanced_cache_cleaner(self):
+        """Abre el modal de limpieza avanzada con 30 módulos."""
+        try:
+            from app.ui.components.cache_cleaner_modal import show_cache_cleaner_modal
+            show_cache_cleaner_modal(self.root, self)
+        except Exception as e:
+            messagebox.showerror("Error", f"No se pudo abrir el limpiador avanzado: {e}")
+            self.log(f"[-] Error打开 modal de limpieza: {e}")
+    # ==================== FIN MÓDULO: CACHE_CLEANER_ADVANCED ====================
 
     # ==================== DAHSBOARD EXTENSION (v2.4) ====================
     
