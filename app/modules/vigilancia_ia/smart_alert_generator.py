@@ -11,7 +11,7 @@ Fecha: 2026-05-20
 import logging
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 
 logger = logging.getLogger(__name__)
@@ -78,7 +78,7 @@ class SmartAlertGenerator:
             return None
 
         conditions = self._check_conditions(metrics)
-        critical_conditions = [c for c in conditions if c['severity'] >= AlertSeverity.HIGH]
+        critical_conditions = [c for c in conditions if c['severity'].value >= AlertSeverity.HIGH.value]
 
         if not critical_conditions:
             return None
@@ -141,7 +141,7 @@ class SmartAlertGenerator:
     def _is_rate_limited(self) -> bool:
         """Verifica si está limitado por rate."""
         now = datetime.now()
-        one_hour_ago = now - datetime.timedelta(hours=1)
+        one_hour_ago = now - timedelta(hours=1)
 
         recent_count = sum(
             1 for a in self._recent_alerts
@@ -173,13 +173,13 @@ class SmartAlertGenerator:
         """Determina canal según severidad."""
         if severity == AlertSeverity.CRITICAL:
             return AlertChannel.TOAST
-        elif severity >= AlertSeverity.HIGH:
+        elif severity.value >= AlertSeverity.HIGH.value:
             return AlertChannel.CONSOLE
         return AlertChannel.EMAIL
 
     def _cleanup_old_alerts(self):
         """Limpia alertas antiguas."""
-        cutoff = datetime.now() - datetime.timedelta(hours=24)
+        cutoff = datetime.now() - timedelta(hours=24)
         self._recent_alerts = [
             a for a in self._recent_alerts if a.timestamp > cutoff
         ]

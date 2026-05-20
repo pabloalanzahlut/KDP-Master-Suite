@@ -123,6 +123,153 @@ from app.modules.vigilancia_ia.cache_optimizer import (
     CacheRecommendation,
 )
 
+from app.modules.vigilancia_ia.maintenance_planner import (
+    MaintenancePlanner,
+    MaintenanceType,
+    MaintenancePriority,
+    MaintenanceTask,
+    MaintenanceSchedule,
+)
+
+from app.modules.vigilancia_ia.bottleneck_detector import (
+    BottleneckDetector,
+    BottleneckType,
+    Severity,
+    BottleneckResult,
+    BottleneckConfig,
+)
+
+from app.modules.vigilancia_ia.session_recovery import (
+    SessionRecovery,
+    FailureType,
+    RecoveryAction,
+    SessionState,
+    RecoveryStep,
+    RecoveryPlan,
+    SessionRecoveryConfig,
+)
+
+from app.modules.vigilancia_ia.smart_alert_generator import (
+    SmartAlertGenerator,
+    AlertSeverity,
+    AlertChannel,
+    Alert,
+    AlertThresholds,
+    SmartAlertConfig,
+)
+
+from app.modules.vigilancia_ia.download_efficiency_analyzer import (
+    DownloadEfficiencyAnalyzer,
+    DownloadMetrics,
+    EfficiencyScore,
+    EfficiencyConfig,
+)
+
+from app.modules.vigilancia_ia.route_optimizer import (
+    RouteOptimizer,
+    RouteMetrics,
+    RouteRecommendation,
+    RouteOptimizerConfig,
+)
+
+from app.modules.vigilancia_ia.update_planner import (
+    UpdatePlanner,
+    UpdatePriority,
+    Update,
+    UpdateWindow,
+    UpdatePlan,
+    UpdatePlannerConfig,
+)
+
+from app.modules.vigilancia_ia.config_change_detector import (
+    ConfigChangeDetector,
+    ConfigSnapshot,
+    ConfigChange,
+    ChangeAlert,
+)
+
+from app.modules.vigilancia_ia.security_assistant import (
+    SecurityAssistant,
+    SecurityLevel,
+    SecurityFinding,
+    SecurityReport,
+    SecurityCheckConfig,
+)
+
+from app.modules.vigilancia_ia.manual_generator import (
+    ManualGenerator,
+    ManualSection,
+    Manual,
+    ManualGeneratorConfig,
+)
+
+from app.modules.vigilancia_ia.usage_trend_analyzer import (
+    UsageTrendAnalyzer,
+    BandwidthUsage,
+    TrendPrediction,
+    UsageReport,
+    UsageTrendConfig,
+)
+
+from app.modules.vigilancia_ia.resource_optimizer import (
+    ResourceOptimizer,
+    ResourceAllocation,
+    OptimizationRecommendation,
+    ResourceOptimizerConfig,
+)
+
+from app.modules.vigilancia_ia.backup_planner import (
+    BackupPlanner,
+    BackupType,
+    BackupStatus,
+    BackupTask,
+    BackupSchedule,
+    BackupPlannerConfig,
+)
+
+from app.modules.vigilancia_ia.logic_error_detector import (
+    LogicErrorDetector,
+    ErrorSeverity,
+    LogicError,
+    LogicErrorReport,
+)
+
+from app.modules.vigilancia_ia.memory_optimizer import (
+    MemoryOptimizer,
+    MemoryInfo,
+    MemoryRecommendation,
+    MemoryOptimizerConfig,
+)
+
+from app.modules.vigilancia_ia.diagnostic_script_generator import (
+    DiagnosticScriptGenerator,
+    DiagnosticScript,
+    DiagnosticResult,
+)
+
+from app.modules.vigilancia_ia.compatibility_analyzer import (
+    CompatibilityAnalyzer,
+    CompatibilityLevel,
+    CompatibilityIssue,
+    CompatibilityReport,
+    CompatibilityConfig,
+)
+
+from app.modules.vigilancia_ia.speed_optimizer import (
+    SpeedOptimizer,
+    SpeedParameter,
+    SpeedOptimization,
+    SpeedOptimizerConfig,
+)
+
+from app.modules.vigilancia_ia.deep_scan_planner import (
+    DeepScanPlanner,
+    ScanType,
+    ScanTask,
+    ScanSchedule,
+    DeepScanConfig,
+)
+
 
 __version__ = '1.0.0'
 __all__ = [
@@ -207,6 +354,115 @@ __all__ = [
     # Cache Optimizer
     'CacheOptimizer',
     'CacheRecommendation',
+    # Maintenance Planner
+    'MaintenancePlanner',
+    'MaintenanceType',
+    'MaintenancePriority',
+    'MaintenanceTask',
+    'MaintenanceSchedule',
+    # Bottleneck Detector
+    'BottleneckDetector',
+    'BottleneckType',
+    'Severity',
+    'BottleneckResult',
+    'BottleneckConfig',
+    # Session Recovery
+    'SessionRecovery',
+    'FailureType',
+    'RecoveryAction',
+    'SessionState',
+    'RecoveryStep',
+    'RecoveryPlan',
+    'SessionRecoveryConfig',
+    # Smart Alert Generator
+    'SmartAlertGenerator',
+    'AlertSeverity',
+    'AlertChannel',
+    'Alert',
+    'AlertThresholds',
+    'SmartAlertConfig',
+    # Download Efficiency Analyzer
+    'DownloadEfficiencyAnalyzer',
+    'DownloadMetrics',
+    'EfficiencyScore',
+    'EfficiencyConfig',
+    # Route Optimizer
+    'RouteOptimizer',
+    'RouteMetrics',
+    'RouteRecommendation',
+    'RouteOptimizerConfig',
+    # Update Planner
+    'UpdatePlanner',
+    'UpdatePriority',
+    'Update',
+    'UpdateWindow',
+    'UpdatePlan',
+    'UpdatePlannerConfig',
+    # Config Change Detector
+    'ConfigChangeDetector',
+    'ConfigSnapshot',
+    'ConfigChange',
+    'ChangeAlert',
+    # Security Assistant
+    'SecurityAssistant',
+    'SecurityLevel',
+    'SecurityFinding',
+    'SecurityReport',
+    'SecurityCheckConfig',
+    # Manual Generator
+    'ManualGenerator',
+    'ManualSection',
+    'Manual',
+    'ManualGeneratorConfig',
+    # Usage Trend Analyzer
+    'UsageTrendAnalyzer',
+    'BandwidthUsage',
+    'TrendPrediction',
+    'UsageReport',
+    'UsageTrendConfig',
+    # Resource Optimizer
+    'ResourceOptimizer',
+    'ResourceAllocation',
+    'OptimizationRecommendation',
+    'ResourceOptimizerConfig',
+    # Backup Planner
+    'BackupPlanner',
+    'BackupType',
+    'BackupStatus',
+    'BackupTask',
+    'BackupSchedule',
+    'BackupPlannerConfig',
+    # Logic Error Detector
+    'LogicErrorDetector',
+    'ErrorSeverity',
+    'LogicError',
+    'LogicErrorReport',
+    # Memory Optimizer
+    'MemoryOptimizer',
+    'MemoryInfo',
+    'MemoryRecommendation',
+    'MemoryOptimizerConfig',
+    # Diagnostic Script Generator
+    'DiagnosticScriptGenerator',
+    'DiagnosticScript',
+    'DiagnosticResult',
+    # Compatibility Analyzer
+    'CompatibilityAnalyzer',
+    'CompatibilityLevel',
+    'CompatibilityIssue',
+    'CompatibilityReport',
+    'CompatibilityConfig',
+    # Speed Optimizer
+    'SpeedOptimizer',
+    'SpeedParameter',
+    'SpeedOptimization',
+    'SpeedOptimizerConfig',
+    # Deep Scan Planner
+    'DeepScanPlanner',
+    'ScanType',
+    'ScanTask',
+    'ScanSchedule',
+    'DeepScanConfig',
 ]
 
 __all_modules__ = [
@@ -227,7 +483,26 @@ __all_modules__ = [
     'policy_generator',
     'data_cost_analyzer',
     'cache_optimizer',
+    'maintenance_planner',
+    'bottleneck_detector',
+    'session_recovery',
+    'smart_alert_generator',
+    'download_efficiency_analyzer',
+    'route_optimizer',
+    'update_planner',
+    'config_change_detector',
+    'security_assistant',
+    'manual_generator',
+    'usage_trend_analyzer',
+    'resource_optimizer',
+    'backup_planner',
+    'logic_error_detector',
+    'memory_optimizer',
+    'diagnostic_script_generator',
+    'compatibility_analyzer',
+    'speed_optimizer',
+    'deep_scan_planner',
 ]
 
-__total_modules__ = 17
+__total_modules__ = 36
 __status__ = 'ready'

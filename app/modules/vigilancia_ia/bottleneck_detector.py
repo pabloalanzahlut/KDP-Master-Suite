@@ -78,19 +78,19 @@ class BottleneckDetector:
 
         if network_speed < self.config.network_threshold_kbps:
             bottlenecks.append(BottleneckType.NETWORK)
-            severity = max(severity, Severity.HIGH if network_speed < 50 else Severity.MEDIUM)
+            severity = Severity.HIGH if network_speed < 50 else Severity.MEDIUM
 
         if disk_speed < self.config.disk_threshold_mbps:
             bottlenecks.append(BottleneckType.DISK)
-            severity = max(severity, Severity.HIGH if disk_speed < 25 else Severity.MEDIUM)
+            severity = Severity.HIGH if disk_speed < 25 else Severity.MEDIUM
 
         if cpu_usage > self.config.cpu_threshold_percent:
             bottlenecks.append(BottleneckType.CPU)
-            severity = max(severity, Severity.HIGH if cpu_usage > 95 else Severity.MEDIUM)
+            severity = Severity.HIGH if cpu_usage > 95 else Severity.MEDIUM
 
         if memory_usage > self.config.memory_threshold_percent:
             bottlenecks.append(BottleneckType.MEMORY)
-            severity = max(severity, Severity.HIGH if memory_usage > 95 else Severity.MEDIUM)
+            severity = Severity.HIGH if memory_usage > 95 else Severity.MEDIUM
 
         bottleneck_type = bottlenecks[0] if bottlenecks else BottleneckType.NONE
         confidence = self._calculate_confidence(metrics, bottleneck_type)

@@ -13,8 +13,6 @@ from typing import Dict, List, Optional, Any, Tuple
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
-import schedule
-import time
 
 logger = logging.getLogger(__name__)
 
@@ -53,12 +51,19 @@ class MaintenanceSchedule:
     total_downtime_minutes: int
 
 
+@dataclass
+class MaintenancePlannerConfig:
+    restart_interval_hours: int = 168
+    max_failure_rate: float = 0.1
+    prefer_low_traffic: bool = True
+
+
 class MaintenancePlanner:
     """
     Programa mantenimientos preventivos basados en uso y patrones.
     """
 
-    def __init__(self, config: Optional['MaintenancePlannerConfig'] = None):
+    def __init__(self, config: Optional[MaintenancePlannerConfig] = None):
         self.config = config or MaintenancePlannerConfig()
         self._uptime_hours = 0
         self._last_restart = datetime.now()
@@ -106,12 +111,12 @@ class MaintenancePlanner:
                 priority=MaintenancePriority.HIGH
             ))
 
-        for i, task in enumerate(pending_tasks):
+        for i, task_name in enumerate(pending_tasks):
             tasks.append(MaintenanceTask(
                 id=f"pending_{i}",
                 task_type=MaintenanceType.INSPECTION,
-                name=f"Inspect: {task}",
-                description=f"Revisión pendiente: {task}",
+                name=f"Inspect: {task_name}",
+                description=f"Revisión pendiente: {task_name}",
                 estimated_duration_minutes=15,
                 priority=MaintenancePriority.LOW
             ))
@@ -151,10 +156,3 @@ class MaintenancePlanner:
             day_start += timedelta(days=1)
 
         return day_start, day_end
-
-
-@dataclass
-class MaintenancePlannerConfig:
-    restart_interval_hours: int = 168
-    max_failure_rate: float = 0.1
-    prefer_low_traffic: bool = True
