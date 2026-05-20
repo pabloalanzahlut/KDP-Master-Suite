@@ -198,8 +198,195 @@ from .user_agent_rotator import (
     create_user_agent_rotator,
 )
 
+# FASE 3 - CRÍTICOS (10 módulos)
+from .load_balancer import (
+    LoadBalancer,
+    ProxyEndpoint,
+    LoadBalancerConfig,
+    create_load_balancer,
+)
 
-__version__ = '1.0.0'
+from .disk_space_monitor import (
+    DiskSpaceMonitor,
+    DiskSpaceAlert,
+    get_disk_space_monitor,
+)
+
+from .data_integrity_checker import (
+    DataIntegrityChecker,
+    IntegrityStatus,
+    IntegrityCheckResult,
+    IntegrityConfig,
+    create_integrity_checker,
+)
+
+from .dns_cache_cleaner import (
+    DNSCacheCleaner,
+    DNSCacheStats,
+    DNSCleanerConfig,
+    create_dns_cleaner,
+    quick_resolve,
+)
+
+from .memory_manager import (
+    MemoryManager,
+    MemoryStatus,
+    MemorySnapshot,
+    MemoryManagerConfig,
+    create_memory_manager,
+)
+
+from .persistent_connection import (
+    PersistentConnectionManager,
+    ConnectionState,
+    ConnectionInfo,
+    PersistentConnectionConfig,
+    create_connection_manager,
+    get_global_manager,
+)
+
+from .metadata_header_validator import (
+    MetadataHeaderValidator,
+    HeaderStatus,
+    HeaderValidationResult,
+    ResponseValidationResult,
+    HeaderValidatorConfig,
+    create_header_validator,
+)
+
+from .alarm_system import (
+    AlarmSystem,
+    AlarmSeverity,
+    AlarmState,
+    Alarm,
+    AlarmSystemConfig,
+    create_alarm_system,
+)
+
+from .exception_handler import (
+    ExceptionHandler,
+    ExceptionType,
+    RetryStrategy,
+    ExceptionInfo,
+    RetryConfig,
+    ExceptionHandlerConfig,
+    create_exception_handler,
+)
+
+from .tcp_optimizer import (
+    TCPOptimizer,
+    TCPOptimizationResult,
+    TCPOptimizerConfig,
+    create_tcp_optimizer,
+    optimize_socket,
+)
+
+# FASE 4 - ESENCIALES (13 módulos)
+from .ntp_synchronizer import (
+    NTPSynchronizer,
+    SyncStatus,
+    NTPResult,
+    NTPSynchronizerConfig,
+    create_ntp_synchronizer,
+)
+
+from .fallback_dns import (
+    FallbackDNSResolver,
+    DNSResult,
+    FallbackDNSConfig,
+    create_fallback_dns,
+)
+
+from .certificate_chain_validator import (
+    CertificateChainValidator,
+    CertificateStatus,
+    CertificateInfo,
+    ChainValidationResult,
+    CertificateValidatorConfig,
+    create_cert_validator,
+)
+
+from .request_prioritizer import (
+    RequestPrioritizer,
+    RequestPriority,
+    RequestType,
+    PrioritizedRequest,
+    RequestPrioritizerConfig,
+    create_prioritizer,
+)
+
+from .config_persister import (
+    ConfigPersister,
+    EncryptionMode,
+    PersistConfig,
+    create_persister,
+)
+
+from .error_429_handler import (
+    Error429Handler,
+    RateLimitState,
+    RateLimitInfo,
+    Error429HandlerConfig,
+    create_429_handler,
+)
+
+from .url_validator import (
+    URLValidator,
+    URLStatus,
+    URLValidationResult,
+    URLValidatorConfig,
+    create_url_validator,
+)
+
+from .status_notifier import (
+    StatusNotifier,
+    NotificationLevel,
+    Notification,
+    StatusNotifierConfig,
+    create_notifier,
+    get_global_notifier,
+)
+
+from .hot_config_reloader import (
+    HotConfigReloader,
+    ConfigChange,
+    HotReloaderConfig,
+    create_hot_reloader,
+)
+
+from .service_availability_validator import (
+    ServiceAvailabilityValidator,
+    ServiceStatus,
+    ServiceCheck,
+    ServiceAvailabilityConfig,
+    create_service_validator,
+)
+
+from .thread_stability_monitor import (
+    ThreadStabilityMonitor,
+    ThreadStatus,
+    ThreadSnapshot,
+    ThreadMonitorConfig,
+    create_thread_monitor,
+)
+
+from .rotating_log_manager import (
+    RotatingLogManager,
+    LogFile,
+    RotatingLogConfig,
+    create_log_manager,
+)
+
+from .permission_validator import (
+    PermissionValidator,
+    PermissionStatus,
+    PermissionCheck,
+    PermissionValidatorConfig,
+    create_permission_validator,
+)
+
+
+__version__ = '3.0.0'
 __all__ = [
     # FASE 1 - Críticos
     'LatencyValidator',
@@ -307,6 +494,124 @@ __all__ = [
     'UserAgentInfo',
     'UserAgentConfig',
     'create_user_agent_rotator',
+    # FASE 3 - CRÍTICOS
+    'LoadBalancer',
+    'ProxyEndpoint',
+    'LoadBalancerConfig',
+    'create_load_balancer',
+    'DiskSpaceMonitor',
+    'DiskSpaceAlert',
+    'get_disk_space_monitor',
+    'DataIntegrityChecker',
+    'IntegrityStatus',
+    'IntegrityCheckResult',
+    'IntegrityConfig',
+    'create_integrity_checker',
+    'DNSCacheCleaner',
+    'DNSCacheStats',
+    'DNSCleanerConfig',
+    'create_dns_cleaner',
+    'quick_resolve',
+    'MemoryManager',
+    'MemoryStatus',
+    'MemorySnapshot',
+    'MemoryManagerConfig',
+    'create_memory_manager',
+    'PersistentConnectionManager',
+    'ConnectionState',
+    'ConnectionInfo',
+    'PersistentConnectionConfig',
+    'create_connection_manager',
+    'get_global_manager',
+    'MetadataHeaderValidator',
+    'HeaderStatus',
+    'HeaderValidationResult',
+    'ResponseValidationResult',
+    'HeaderValidatorConfig',
+    'create_header_validator',
+    'AlarmSystem',
+    'AlarmSeverity',
+    'AlarmState',
+    'Alarm',
+    'AlarmSystemConfig',
+    'create_alarm_system',
+    'ExceptionHandler',
+    'ExceptionType',
+    'RetryStrategy',
+    'ExceptionInfo',
+    'RetryConfig',
+    'ExceptionHandlerConfig',
+    'create_exception_handler',
+    'TCPOptimizer',
+    'TCPOptimizationResult',
+    'TCPOptimizerConfig',
+    'create_tcp_optimizer',
+    'optimize_socket',
+    # FASE 4 - ESENCIALES
+    'NTPSynchronizer',
+    'SyncStatus',
+    'NTPResult',
+    'NTPSynchronizerConfig',
+    'create_ntp_synchronizer',
+    'FallbackDNSResolver',
+    'DNSResult',
+    'FallbackDNSConfig',
+    'create_fallback_dns',
+    'CertificateChainValidator',
+    'CertificateStatus',
+    'CertificateInfo',
+    'ChainValidationResult',
+    'CertificateValidatorConfig',
+    'create_cert_validator',
+    'RequestPrioritizer',
+    'RequestPriority',
+    'RequestType',
+    'PrioritizedRequest',
+    'RequestPrioritizerConfig',
+    'create_prioritizer',
+    'ConfigPersister',
+    'EncryptionMode',
+    'PersistConfig',
+    'create_persister',
+    'Error429Handler',
+    'RateLimitState',
+    'RateLimitInfo',
+    'Error429HandlerConfig',
+    'create_429_handler',
+    'URLValidator',
+    'URLStatus',
+    'URLValidationResult',
+    'URLValidatorConfig',
+    'create_url_validator',
+    'StatusNotifier',
+    'NotificationLevel',
+    'Notification',
+    'StatusNotifierConfig',
+    'create_notifier',
+    'get_global_notifier',
+    'HotConfigReloader',
+    'ConfigChange',
+    'HotReloaderConfig',
+    'create_hot_reloader',
+    'ServiceAvailabilityValidator',
+    'ServiceStatus',
+    'ServiceCheck',
+    'ServiceAvailabilityConfig',
+    'create_service_validator',
+    'ThreadStabilityMonitor',
+    'ThreadStatus',
+    'ThreadSnapshot',
+    'ThreadMonitorConfig',
+    'create_thread_monitor',
+    'RotatingLogManager',
+    'LogFile',
+    'RotatingLogConfig',
+    'create_log_manager',
+    'PermissionValidator',
+    'PermissionStatus',
+    'PermissionCheck',
+    'PermissionValidatorConfig',
+    'create_permission_validator',
 ]
 
 __all_modules__ = [
@@ -332,4 +637,29 @@ __all_modules__ = [
     'thread_isolator',
     'format_validator',
     'user_agent_rotator',
+    # FASE 3 - CRÍTICOS (10 módulos)
+    'load_balancer',
+    'disk_space_monitor',
+    'data_integrity_checker',
+    'dns_cache_cleaner',
+    'memory_manager',
+    'persistent_connection',
+    'metadata_header_validator',
+    'alarm_system',
+    'exception_handler',
+    'tcp_optimizer',
+    # FASE 4 - ESENCIALES (13 módulos)
+    'ntp_synchronizer',
+    'fallback_dns',
+    'certificate_chain_validator',
+    'request_prioritizer',
+    'config_persister',
+    'error_429_handler',
+    'url_validator',
+    'status_notifier',
+    'hot_config_reloader',
+    'service_availability_validator',
+    'thread_stability_monitor',
+    'rotating_log_manager',
+    'permission_validator',
 ]
