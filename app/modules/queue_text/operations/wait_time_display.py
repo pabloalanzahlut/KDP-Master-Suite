@@ -8,7 +8,7 @@ Fecha: 2026-05-20
 """
 
 import tkinter as tk
-from typing import Dict, Optional
+from typing import Dict, Optional, List
 from datetime import datetime, timedelta
 import logging
 

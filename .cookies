@@ -1,0 +1,1 @@
+{"example.com": [{"name": "test", "value": "value", "expires": null, "secure": true, "http_only": true}]}

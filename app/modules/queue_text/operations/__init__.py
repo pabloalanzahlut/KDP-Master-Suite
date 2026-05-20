@@ -13,4 +13,4 @@ from app.modules.queue_text.operations.queue_actions import MoveToEndAction
 from app.modules.queue_text.operations.duplicate_highlighter import ExactDuplicateHighlighter
 from app.modules.queue_text.operations.wait_time_display import QueueWaitTimeDisplay
 from app.modules.queue_text.operations.url_length_validator import URLLengthValidator
-from app.modules.queue_text.operations.queue_keyboard import CopyURLShortcut
+from app.modules.queue_text.operations.queue_keyboard import QueueKeyboardHandler

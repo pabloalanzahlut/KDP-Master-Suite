@@ -8,7 +8,7 @@ Fecha: 2026-05-20
 """
 
 import tkinter as tk
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Dict
 import logging
 import re
 

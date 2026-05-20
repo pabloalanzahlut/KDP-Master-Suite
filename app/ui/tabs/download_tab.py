@@ -266,7 +266,112 @@ def setup_download_tab(self):
     )
     self.batch_status_label.pack(anchor=tk.W)
     # === MODULO: PROGRESO_LOTES (FIN) - WIDGET DE PROGRESO ===
-    
+
+    # === MODULO: QUEUE_TEXT_INTELLIGENCE (INICIO) - PANEL DE INTELIGENCIA ===
+    self.queue_intelligence_frame = ttk.LabelFrame(
+        queue_frame,
+        text=" 🧠 Panel de Inteligencia TEXT-FIRST ",
+        padding=10
+    )
+    self.queue_intelligence_frame.pack(fill=tk.X, pady=(15, 0))
+
+    intel_header = ttk.Frame(self.queue_intelligence_frame)
+    intel_header.pack(fill=tk.X, pady=(0, 8))
+
+    ttk.Label(
+        intel_header,
+        text="📊 Stats",
+        font=("Segoe UI", 9, "bold"),
+        foreground="#3b82f6"
+    ).pack(side=tk.LEFT, padx=(0, 15))
+
+    ttk.Label(
+        intel_header,
+        text="🔍 Análisis",
+        font=("Segoe UI", 9, "bold"),
+        foreground="#8b5cf6"
+    ).pack(side=tk.LEFT, padx=15)
+
+    ttk.Label(
+        intel_header,
+        text="⚡ Optimizar",
+        font=("Segoe UI", 9, "bold"),
+        foreground="#10b981"
+    ).pack(side=tk.LEFT, padx=15)
+
+    intel_info_frame = ttk.Frame(self.queue_intelligence_frame)
+    intel_info_frame.pack(fill=tk.X)
+
+    self.queue_intel_status = tk.Label(
+        intel_info_frame,
+        text="💡 Módulos de inteligencia cargados - Use los módulos de app/modules/queue_text/",
+        font=("Segoe UI", 8),
+        fg="#94a3b8",
+        bg="#1e293b"
+    )
+    self.queue_intel_status.pack(anchor=tk.W, pady=5)
+
+    try:
+        from app.services.queue_text_coordinator import get_queue_coordinator
+        self._queue_coordinator = get_queue_coordinator()
+        self._queue_coordinator.initialize()
+        status = self._queue_coordinator.get_status()
+        total_modules = status['modules']['prediction'] + status['modules']['orchestration'] + status['modules']['semantic'] + status['modules']['diagnostic']
+        self.queue_intel_status.config(text=f"✅ Coordinator inicializado - {total_modules} módulos IA disponibles", fg="#22c55e")
+    except Exception as e:
+        self.queue_intel_status.config(text=f"⚠️ Coordinator no disponible: {str(e)[:50]}", fg="#f59e0b")
+
+    def _open_queue_intel_panel():
+        try:
+            from app.modules.queue_text.ui_components.queue_progress import QueueProgressIndicator
+            from app.modules.queue_text.ui_components.language_colors import LanguageColorMapper
+            from tkinter import messagebox
+            messagebox.showinfo("Queue Intelligence", "Panel de inteligencia TEXT-FIRST.\n\nUsa: from app.services.queue_text_coordinator import get_queue_coordinator")
+        except Exception as e:
+            from tkinter import messagebox
+            messagebox.showerror("Error", f"No se pudo cargar: {e}")
+
+    ttk.Button(
+        self.queue_intelligence_frame,
+        text="📈 Ver Stats",
+        command=_open_queue_intel_panel
+    ).pack(side=tk.LEFT, padx=(0, 5))
+
+    def _run_queue_analysis():
+        if hasattr(self, '_queue_coordinator') and self._queue_coordinator:
+            items = self._get_queue_items_for_analysis()
+            result = self._queue_coordinator.analyze_queue(items)
+            from tkinter import messagebox
+            messagebox.showinfo("Análisis de Cola", f"Total items: {result['total_items']}\nRiesgo: {result['risk_assessment'].get('risk_score', 0):.2f}\nMódulos: {result['modules_loaded']}")
+
+    ttk.Button(
+        self.queue_intelligence_frame,
+        text="🧠 Ejecutar Análisis",
+        command=_run_queue_analysis
+    ).pack(side=tk.LEFT, padx=5)
+
+    ttk.Button(
+        self.queue_intelligence_frame,
+        text="⚡ Optimizar Cola",
+        command=lambda: messagebox.showinfo("Optimizar", "Use los módulos de orquestación para reordenar la cola")
+    ).pack(side=tk.LEFT, padx=5)
+
+    # === MODULO: QUEUE_TEXT_INTELLIGENCE (FIN) ===
+
+def _get_queue_items_for_analysis(self):
+    """Obtiene los items de la cola para análisis IA."""
+    items = []
+    try:
+        if hasattr(self, 'queue_listbox'):
+            for i, item_id in enumerate(self.queue_listbox.curselection()):
+                items.append({'id': str(item_id), 'status': 'pending', 'word_count': 1000})
+            if not items:
+                for i in range(min(10, self.queue_listbox.size())):
+                    items.append({'id': str(i), 'status': 'pending', 'word_count': 1000})
+    except Exception:
+        items = [{'id': str(i), 'status': 'pending', 'word_count': 1000} for i in range(5)]
+    return items
+
     params_frame = ttk.LabelFrame(bottom_container, text=" ⚙️ Configuración de Descarga ", padding=15)
     params_frame.pack(side=tk.RIGHT, fill=tk.Y, padx=(10, 0))
     
