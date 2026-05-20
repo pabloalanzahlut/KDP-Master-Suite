@@ -997,6 +997,14 @@ def toggle_pause_queue(self):
     if self.queue_paused:
         self.btn_pause_queue.config(text="▶️ Reanudar")
         self.status_var.set("Cola PAUSADA (esperando fin de descarga actual...)")
+        # Activate pause control when pausing
+        if hasattr(self, 'download_service') and self.download_service:
+            self.download_service.enable_pause_control()
+            # Close all active connections atomically
+            if self.download_service._connection_closer:
+                closed_count = self.download_service._connection_closer.close_all_connections()
+                if self.log_callback:
+                    self.log_callback(f"   🔒 {len(closed_count)} conexiones cerradas atómicamente")
     else:
         self.btn_pause_queue.config(text="⏸️ Pausar")
         self.status_var.set("Reanudando cola...")

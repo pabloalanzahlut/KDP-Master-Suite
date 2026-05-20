@@ -62,6 +62,10 @@ class DownloadService:
         self._ia_orchestrator = None
         self._ia_analysis_enabled = False
         self._ia_min_density_score = 5.0
+        
+        # Pause Control - Módulo P1: Atomic Connection Closer
+        self._connection_closer = get_atomic_connection_closer()
+        self._pause_control_enabled = False
         # Módulo C1: Rotación de User-Agent
         self._user_agents = [
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -98,13 +102,32 @@ class DownloadService:
                 self._scoring_service = create_scoring_service()
                 self._scoring_min_score = min_score
                 self._scoring_enabled = True
-                if self.log_callback:
-                    self.log_callback("🎯 Scoring IA habilitado (KDP Relevance Filter)")
                 return True
             except Exception as e:
                 if self.log_callback:
-                    self.log_callback(f"⚠️ No se pudo habilitar scoring: {e}", level='warning')
+                    self.log_callback(f"   ⚠️ Error habilitando scoring IA: {e}", level='warning')
                 return False
+        else:
+            self._scoring_min_score = min_score
+            return True
+
+    def enable_pause_control(self) -> bool:
+        """
+        Habilita el control de pausa atómica para gestionar conexiones HTTP.
+        
+        Returns:
+            True si se habilitó correctamente
+        """
+        try:
+            # El connection_closer ya se inicializa como singleton en __init__
+            self._pause_control_enabled = True
+            if self.log_callback:
+                self.log_callback("   🔒 Control de pausa atómica habilitado")
+            return True
+        except Exception as e:
+            if self.log_callback:
+                self.log_callback(f"   ⚠️ Error habilitando control de pausa: {e}", level='warning')
+            return False
         else:
             self._scoring_enabled = True
             return True
@@ -530,8 +553,36 @@ class DownloadService:
     @retry_yt_dlp(max_attempts=2, base_delay=3.0, get_context=GET_CONTEXT)
     def _call_ytdlp_raw(self, url, opts):
         """Llamada directa a yt-dlp, protegida por el decorador de reintentos."""
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            return ydl.extract_info(url, download=True)
+        # Track connection for atomic closing if pause control is enabled
+        connection_id = None
+        if self._pause_control_enabled and self._connection_closer:
+            import time
+            connection_id = f"yt_dlp_{hash(url)}_{int(time.time() * 1000)}"
+            self._connection_closer.register_connection(connection_id, url)
+            self._connection_closer.update_connection_state(
+                connection_id, 
+                ConnectionState.CONNECTING
+            )
+        
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                result = ydl.extract_info(url, download=True)
+                # Update connection state to active if successful
+                if connection_id and self._connection_closer:
+                    self._connection_closer.update_connection_state(
+                        connection_id, 
+                        ConnectionState.ACTIVE
+                    )
+                return result
+        except Exception as e:
+            # Update connection state to error if exception occurs
+            if connection_id and self._connection_closer:
+                self._connection_closer.update_connection_state(
+                    connection_id, 
+                    ConnectionState.ERROR,
+                    error_message=str(e)
+                )
+            raise
 
     def _is_channel_url(self, url):
         url_lower = url.lower()
