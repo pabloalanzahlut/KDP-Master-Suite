@@ -57,6 +57,72 @@ from app.modules.vigilancia_ia.quality_classifier import (
     QualityClassifierConfig,
 )
 
+from app.modules.vigilancia_ia.report_generator import (
+    ReportGenerator,
+    DailyReport,
+    ReportConfig,
+)
+
+from app.modules.vigilancia_ia.task_planner import (
+    TaskPlanner,
+    TaskPriority,
+    TaskStatus,
+    Task,
+    SchedulePlan,
+)
+
+from app.modules.vigilancia_ia.log_sentiment_analyzer import (
+    LogSentimentAnalyzer,
+    SentimentLevel,
+    SentimentAnalysis,
+    LogSentimentConfig,
+)
+
+from app.modules.vigilancia_ia.energy_optimizer import (
+    EnergyOptimizer,
+    PowerMode,
+    EnergyRecommendation,
+)
+
+from app.modules.vigilancia_ia.hardware_failure_predictor import (
+    HardwareFailurePredictor,
+    FailureRisk,
+    HardwarePrediction,
+    PredictorConfig,
+)
+
+from app.modules.vigilancia_ia.auto_config_assistant import (
+    AutoConfigAssistant,
+    ProxyConfig,
+    AutoConfigResult,
+    AutoConfigConfig,
+)
+
+from app.modules.vigilancia_ia.intrusion_detector import (
+    IntrusionDetector,
+    SecurityEvent,
+    ThreatLevel,
+)
+
+from app.modules.vigilancia_ia.policy_generator import (
+    PolicyGenerator,
+    FirewallRule,
+    PolicySet,
+    PolicyGeneratorConfig,
+)
+
+from app.modules.vigilancia_ia.data_cost_analyzer import (
+    DataCostAnalyzer,
+    DataUsageMetrics,
+    DataCostEstimate,
+    DataCostConfig,
+)
+
+from app.modules.vigilancia_ia.cache_optimizer import (
+    CacheOptimizer,
+    CacheRecommendation,
+)
+
 
 __version__ = '1.0.0'
 __all__ = [
@@ -95,6 +161,52 @@ __all__ = [
     'QualityGrade',
     'QualityClassificationResult',
     'QualityClassifierConfig',
+    # Report Generator
+    'ReportGenerator',
+    'DailyReport',
+    'ReportConfig',
+    # Task Planner
+    'TaskPlanner',
+    'TaskPriority',
+    'TaskStatus',
+    'Task',
+    'SchedulePlan',
+    # Log Sentiment Analyzer
+    'LogSentimentAnalyzer',
+    'SentimentLevel',
+    'SentimentAnalysis',
+    'LogSentimentConfig',
+    # Energy Optimizer
+    'EnergyOptimizer',
+    'PowerMode',
+    'EnergyRecommendation',
+    # Hardware Failure Predictor
+    'HardwareFailurePredictor',
+    'FailureRisk',
+    'HardwarePrediction',
+    'PredictorConfig',
+    # Auto Config Assistant
+    'AutoConfigAssistant',
+    'ProxyConfig',
+    'AutoConfigResult',
+    'AutoConfigConfig',
+    # Intrusion Detector
+    'IntrusionDetector',
+    'SecurityEvent',
+    'ThreatLevel',
+    # Policy Generator
+    'PolicyGenerator',
+    'FirewallRule',
+    'PolicySet',
+    'PolicyGeneratorConfig',
+    # Data Cost Analyzer
+    'DataCostAnalyzer',
+    'DataUsageMetrics',
+    'DataCostEstimate',
+    'DataCostConfig',
+    # Cache Optimizer
+    'CacheOptimizer',
+    'CacheRecommendation',
 ]
 
 __all_modules__ = [
@@ -105,7 +217,17 @@ __all_modules__ = [
     'traffic_anomaly_detector',
     'network_diagnostic',
     'quality_classifier',
+    'report_generator',
+    'task_planner',
+    'log_sentiment_analyzer',
+    'energy_optimizer',
+    'hardware_failure_predictor',
+    'auto_config_assistant',
+    'intrusion_detector',
+    'policy_generator',
+    'data_cost_analyzer',
+    'cache_optimizer',
 ]
 
-__total_modules__ = 7
+__total_modules__ = 17
 __status__ = 'ready'
