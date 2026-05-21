@@ -532,6 +532,37 @@ from .cpu_affinity import (
     get_thread_limiter,
 )
 
+from .industrial_retry import (
+    IndustrialRetryProtocol,
+    RetryContext,
+    RetryConfig,
+    RetryStrategy,
+    RetryResult,
+    RetryAttempt,
+    ErrorType,
+    create_retry_protocol,
+    create_aggressive_retry,
+    create_conservative_retry,
+)
+
+from .checksum_validator import (
+    ChecksumManifestValidator,
+    ValidationStatus,
+    FileChecksum,
+    ManifestEntry,
+    ManifestResult,
+    create_checksum_validator,
+)
+
+from .priority_engine import (
+    DynamicPriorityEngine,
+    Priority,
+    ItemStatus,
+    QueueItem,
+    PriorityResult,
+    create_priority_engine,
+)
+
 
 def create_validator():
     return CCAvailabilityValidator()

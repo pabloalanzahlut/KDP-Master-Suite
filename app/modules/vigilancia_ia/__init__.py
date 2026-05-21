@@ -270,6 +270,40 @@ from app.modules.vigilancia_ia.deep_scan_planner import (
     DeepScanConfig,
 )
 
+from app.modules.vigilancia_ia.data_inconsistency_detector import (
+    DataInconsistencyDetector,
+    InconsistencyType,
+    InconsistencyAlert,
+    DataConsistencyReport,
+    DataInconsistencyConfig,
+)
+
+from app.modules.vigilancia_ia.migration_assistant import (
+    MigrationAssistant,
+    MigrationStatus,
+    MigrationType,
+    MigrationStep,
+    MigrationPlan,
+    MigrationResult,
+    MigrationAssistantConfig,
+)
+
+from app.modules.vigilancia_ia.activity_summary_generator import (
+    ActivitySummaryGenerator,
+    ActivityEvent,
+    ActivitySummary,
+    ActivitySummaryConfig,
+)
+
+from app.modules.vigilancia_ia.vulnerability_analyzer import (
+    VulnerabilityAnalyzer,
+    VulnerabilityLevel,
+    VulnerabilityCategory,
+    VulnerabilityFinding,
+    VulnerabilityReport,
+    VulnerabilityAnalyzerConfig,
+)
+
 
 __version__ = '1.0.0'
 __all__ = [
@@ -463,6 +497,32 @@ __all__ = [
     'ScanTask',
     'ScanSchedule',
     'DeepScanConfig',
+    # Data Inconsistency Detector
+    'DataInconsistencyDetector',
+    'InconsistencyType',
+    'InconsistencyAlert',
+    'DataConsistencyReport',
+    'DataInconsistencyConfig',
+    # Migration Assistant
+    'MigrationAssistant',
+    'MigrationStatus',
+    'MigrationType',
+    'MigrationStep',
+    'MigrationPlan',
+    'MigrationResult',
+    'MigrationAssistantConfig',
+    # Activity Summary Generator
+    'ActivitySummaryGenerator',
+    'ActivityEvent',
+    'ActivitySummary',
+    'ActivitySummaryConfig',
+    # Vulnerability Analyzer
+    'VulnerabilityAnalyzer',
+    'VulnerabilityLevel',
+    'VulnerabilityCategory',
+    'VulnerabilityFinding',
+    'VulnerabilityReport',
+    'VulnerabilityAnalyzerConfig',
 ]
 
 __all_modules__ = [
@@ -502,7 +562,11 @@ __all_modules__ = [
     'compatibility_analyzer',
     'speed_optimizer',
     'deep_scan_planner',
+    'data_inconsistency_detector',
+    'migration_assistant',
+    'activity_summary_generator',
+    'vulnerability_analyzer',
 ]
 
-__total_modules__ = 36
+__total_modules__ = 40
 __status__ = 'ready'
