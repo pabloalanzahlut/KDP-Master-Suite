@@ -134,6 +134,68 @@ from app.modules.ai_analysis.pipeline_optimizer import (
     OptimizationResult
 )
 
+# Batch Intelligence Modules 55-64
+from app.modules.ai_analysis.error_diagnoser import (
+    SemanticErrorDiagnoser,
+    ErrorDiagnosis,
+    create_error_diagnoser,
+)
+
+from app.modules.ai_analysis.ai_eta_predictor import (
+    AITimePredictor,
+    ETAPrediction,
+    create_time_predictor,
+)
+
+from app.modules.ai_analysis.priority_classifier import (
+    StrategicPriorityClassifier,
+    PriorityScore,
+    create_priority_classifier,
+)
+
+from app.modules.ai_analysis.clickbait_detector import (
+    ClickbaitPreventiveDetector,
+    ClickbaitResult,
+    create_clickbait_detector,
+)
+
+from app.modules.ai_analysis.concurrency_scaler import (
+    DynamicConcurrencyScaler,
+    ConcurrencyRecommendation,
+    create_concurrency_scaler,
+)
+
+from app.modules.ai_analysis.intent_summarizer import (
+    BatchIntentSummarizer,
+    BatchSummary,
+    create_batch_summarizer,
+)
+
+from app.modules.ai_analysis.policy_filter import (
+    PolicyComplianceFilter,
+    ComplianceResult,
+    create_policy_filter,
+)
+
+from app.modules.ai_analysis.duplicate_identifier import (
+    ConceptualDuplicateIdentifier,
+    DuplicatePair,
+    DuplicateReport,
+    create_duplicate_identifier,
+)
+
+from app.modules.ai_analysis.naming_optimizer import (
+    SemanticNamingOptimizer,
+    NamingSuggestion,
+    create_naming_optimizer,
+)
+
+from app.modules.ai_analysis.value_analyst import (
+    KnowledgeValueAnalyst,
+    ValueAssessment,
+    create_value_analyst,
+)
+
 # Modules 45-54: Análisis Textual Profundo - FASE A (Fundamentos)
 from app.modules.ai_analysis.kdp_category_classifier import (
     KDPCategoryClassifier,
@@ -966,12 +1028,46 @@ __all__ = [
     'KeywordDensityItem',
     'KeywordDensityResult',
     'create_keyword_density_analyzer',
-    'get_keyword_density_analyzer'
+    'get_keyword_density_analyzer',
+    # Batch Intelligence Modules 55-64
+    'SemanticErrorDiagnoser',
+    'ErrorDiagnosis',
+    'create_error_diagnoser',
+    'AITimePredictor',
+    'ETAPrediction',
+    'create_time_predictor',
+    'StrategicPriorityClassifier',
+    'PriorityScore',
+    'create_priority_classifier',
+    'ClickbaitPreventiveDetector',
+    'ClickbaitResult',
+    'create_clickbait_detector',
+    'DynamicConcurrencyScaler',
+    'ConcurrencyRecommendation',
+    'create_concurrency_scaler',
+    'BatchIntentSummarizer',
+    'BatchSummary',
+    'create_batch_summarizer',
+    'PolicyComplianceFilter',
+    'ComplianceResult',
+    'create_policy_filter',
+    'ConceptualDuplicateIdentifier',
+    'DuplicatePair',
+    'DuplicateReport',
+    'create_duplicate_identifier',
+    'SemanticNamingOptimizer',
+    'NamingSuggestion',
+    'create_naming_optimizer',
+    'KnowledgeValueAnalyst',
+    'ValueAssessment',
+    'create_value_analyst'
 ]
 
-__version__ = '2.0.0'
-__ai_modules__ = 102
+__version__ = '2.1.0'
+__ai_modules__ = 112
 __status__ = 'ready'
+__batch_intelligence_modules__ = 10
+__batch_intelligence_status__ = 'completed'
 __fase_a_modules__ = 10
 __fase_a_status__ = 'completed'
 __fase_b_modules__ = 6

@@ -20,6 +20,7 @@ class RequestPriority(Enum):
 class RequestType(Enum):
     """Types of surveillance requests."""
     METADATA = "metadata"
+    SUBTITLE = "subtitle"
     SUBTITLE_VTT = "subtitle_vtt"
     SUBTITLE_SRT = "subtitle_srt"
     TRANSCRIPT = "transcript"
@@ -57,6 +58,7 @@ class RequestPrioritizerConfig:
         if self.type_priorities is None:
             # Default priorities: subtitle files highest, then transcripts, etc.
             self.type_priorities = {
+                RequestType.SUBTITLE: RequestPriority.HIGH,
                 RequestType.SUBTITLE_VTT: RequestPriority.HIGH,
                 RequestType.SUBTITLE_SRT: RequestPriority.HIGH,
                 RequestType.TRANSCRIPT: RequestPriority.NORMAL,
@@ -73,10 +75,28 @@ class RequestPrioritizer:
 
     def __init__(self, config: Optional[RequestPrioritizerConfig] = None):
         self.config = config or RequestPrioritizerConfig()
+        self._queue: List[PrioritizedRequest] = []
 
     def add(self, request_id: str, url: str, request_type: RequestType) -> PrioritizedRequest:
-        """Add a request to the prioritizer."""
-        return self.prioritize_request(request_id, request_type, {"url": url})
+        """Add a request to the prioritizer queue."""
+        req = self.prioritize_request(request_id, request_type, {"url": url})
+        self._queue.append(req)
+        return req
+
+    def get_queue_sizes(self) -> dict:
+        """Get the sizes of queues by priority level."""
+        sizes = {}
+        for priority in RequestPriority:
+            sizes[priority.name] = sum(1 for r in self._queue if r.priority == priority)
+        return sizes
+
+    def get_next(self) -> Optional[PrioritizedRequest]:
+        """Get the next highest priority request from the queue."""
+        if not self._queue:
+            return None
+        # Sort by priority (descending) then timestamp (ascending)
+        self._queue.sort(key=lambda x: (-x.priority.value, x.timestamp))
+        return self._queue.pop(0)
 
     def prioritize_request(self, request_id: str, request_type: RequestType, 
                           data: Any, timestamp: Optional[float] = None) -> PrioritizedRequest:

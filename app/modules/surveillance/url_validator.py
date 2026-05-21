@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 class URLStatus(Enum):
     """Status of URL validation."""
     VALID = "valid"
+    INVALID = "invalid"
     INVALID_FORMAT = "invalid_format"
     INVALID_SCHEME = "invalid_scheme"
     INVALID_DOMAIN = "invalid_domain"
@@ -87,7 +88,7 @@ class URLValidator:
         if not match:
             return URLValidationResult(
                 url=url,
-                status=URLStatus.INVALID_FORMAT,
+                status=URLStatus.INVALID,
                 error_message="URL format is invalid"
             )
         

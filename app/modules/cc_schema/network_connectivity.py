@@ -26,6 +26,10 @@ class ConnectivityStatus(Enum):
     UNKNOWN_ERROR = "unknown_error"
 
 
+# Alias for compatibility
+NetworkStatus = ConnectivityStatus
+
+
 @dataclass
 class ConnectivityResult:
     url: str

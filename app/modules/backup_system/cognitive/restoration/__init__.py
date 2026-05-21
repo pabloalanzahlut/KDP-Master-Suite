@@ -14,5 +14,8 @@ __all__ = [
     "point_in_time_recovery",
     "granular_restore",
     "restore_rollback",
-    "restore_audit"
+    "restore_audit",
+    "restore_progress",
+    "restore_conflict_resolver",
+    "restore_notifier"
 ]

@@ -15,5 +15,6 @@ __all__ = [
     "encryption_audit",
     "access_control",
     "compliance_report",
-    "data_masking"
+    "data_masking",
+    "policy_enforcer"
 ]

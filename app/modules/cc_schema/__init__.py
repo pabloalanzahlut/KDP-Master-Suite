@@ -579,6 +579,42 @@ from .priority_engine import (
     create_priority_engine,
 )
 
+from .storage_allocator import (
+    StoragePreallocator,
+    AllocationStatus,
+    StorageEstimate,
+    AllocationResult,
+    create_storage_preallocator,
+)
+
+from .hook_executor import (
+    PostBatchHookExecutor,
+    HookType,
+    HookStatus,
+    HookConfig,
+    HookResult,
+    create_hook_executor,
+    create_shutdown_hook,
+    create_nas_hook,
+    create_cleanup_hook,
+    create_webhook_hook,
+)
+
+from .transaction_auditor import (
+    BatchTransactionAuditor,
+    TransactionStatus,
+    TransactionRecord,
+    create_transaction_auditor,
+)
+
+from .clock_synchronizer import (
+    SessionClockSynchronizer,
+    MetricType,
+    TimeSegment,
+    EfficiencyMetrics,
+    create_clock_synchronizer,
+)
+
 
 def create_validator():
     return CCAvailabilityValidator()
@@ -650,6 +686,60 @@ def create_cpu_affinity(config=None):
 
 def get_thread_limiter(max_workers=4):
     return ThreadPoolLimiter(max_workers=max_workers)
+
+def create_retry_protocol(config=None):
+    return IndustrialRetryProtocol(config=config)
+
+def create_aggressive_retry_protocol():
+    config = RetryConfig(
+        max_retries=10,
+        base_delay_ms=2000,
+        max_delay_ms=120000,
+        strategy=RetryStrategy.EXPONENTIAL,
+        exponential_base=2.0,
+        jitter=0.2
+    )
+    return IndustrialRetryProtocol(config=config)
+
+def create_conservative_retry_protocol():
+    config = RetryConfig(
+        max_retries=3,
+        base_delay_ms=500,
+        max_delay_ms=15000,
+        strategy=RetryStrategy.LINEAR,
+        jitter=0.05
+    )
+    return IndustrialRetryProtocol(config=config)
+
+def create_checksum_validator(manifest_dir=None):
+    return ChecksumManifestValidator(manifest_dir=manifest_dir)
+
+def create_priority_engine():
+    return DynamicPriorityEngine()
+
+def create_storage_preallocator(safety_margin=0.20):
+    return StoragePreallocator(safety_margin=safety_margin)
+
+def create_hook_executor():
+    return PostBatchHookExecutor()
+
+def create_shutdown_hook(delay_seconds=0):
+    return HookConfig(hook_type=HookType.SHUTDOWN, params={"delay_seconds": delay_seconds})
+
+def create_nas_hook(source_dir="", dest_dir=""):
+    return HookConfig(hook_type=HookType.MOVE_TO_NAS, params={"source_dir": source_dir, "dest_dir": dest_dir})
+
+def create_cleanup_hook(target_dir="", patterns=None):
+    return HookConfig(hook_type=HookType.CLEANUP, params={"target_dir": target_dir, "patterns": patterns or [".tmp", ".log"]})
+
+def create_webhook_hook(url="", payload=None):
+    return HookConfig(hook_type=HookType.WEBHOOK, params={"url": url, "payload": payload or {}})
+
+def create_transaction_auditor(db_path=None):
+    return BatchTransactionAuditor(db_path=db_path)
+
+def create_clock_synchronizer():
+    return SessionClockSynchronizer()
 
 def create_cookie_jar_manager():
     from .cookie_jar import CookieJarManager
@@ -921,12 +1011,25 @@ __all__ = [
     'create_url_normalization_engine',
     'create_url_blacklist_checker',
     'create_network_connectivity_checker',
-    # Batch Infrastructure Modules 45-47
+    # Batch Infrastructure Modules 45-54
     'create_session_persistence',
     'create_throttler',
     'get_global_throttler',
     'create_cpu_affinity',
     'get_thread_limiter',
+    'create_retry_protocol',
+    'create_aggressive_retry_protocol',
+    'create_conservative_retry_protocol',
+    'create_checksum_validator',
+    'create_priority_engine',
+    'create_storage_preallocator',
+    'create_hook_executor',
+    'create_shutdown_hook',
+    'create_nas_hook',
+    'create_cleanup_hook',
+    'create_webhook_hook',
+    'create_transaction_auditor',
+    'create_clock_synchronizer',
 ]
 
 __version__ = '4.6.0'
@@ -995,8 +1098,15 @@ __all_modules__ = [
     'url_normalization',
     'url_blacklist_checker',
     'network_connectivity',
-    # Batch Infrastructure Modules 45-47
+    # Batch Infrastructure Modules 45-54
     'session_persistence',
     'network_throttler',
     'cpu_affinity',
+    'industrial_retry',
+    'checksum_validator',
+    'priority_engine',
+    'storage_allocator',
+    'hook_executor',
+    'transaction_auditor',
+    'clock_synchronizer',
 ]

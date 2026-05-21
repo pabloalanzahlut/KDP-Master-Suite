@@ -83,11 +83,21 @@ class NTPSynchronizer:
         """Set a callback to be called when significant time offset is detected."""
         self._offset_callback = callback
 
-    def get_status(self) -> SyncStatus:
+    def get_status(self) -> dict:
         """Get current sync status."""
         if self._last_sync_result:
-            return self._last_sync_result.status
-        return SyncStatus.UNSYNCHRONIZED
+            return {
+                "status": self._last_sync_result.status.value,
+                "offset_ms": self._last_sync_result.offset_ms,
+                "server": self._last_sync_result.server,
+                "last_sync": self._last_sync_time
+            }
+        return {
+            "status": SyncStatus.UNSYNCHRONIZED.value,
+            "offset_ms": 0.0,
+            "server": None,
+            "last_sync": 0.0
+        }
 
     def sync_now(self) -> NTPResult:
         """Perform an immediate NTP synchronization."""

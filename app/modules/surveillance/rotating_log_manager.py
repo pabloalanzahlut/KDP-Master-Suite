@@ -50,6 +50,20 @@ class RotatingLogManager:
         """Ensure log directory exists."""
         os.makedirs(self.config.log_dir, exist_ok=True)
 
+    def get_stats(self) -> dict:
+        """Get log manager statistics."""
+        log_files = self.get_log_files()
+        total_size = sum(f.size for f in log_files)
+        return {
+            "total_files": len(log_files),
+            "total_size_bytes": total_size,
+            "total_size_mb": total_size / (1024 * 1024),
+            "max_files": self.config.max_files,
+            "current_log": self._current_log_file,
+            "active_file": self._current_log_file,
+            "files": [f.path for f in log_files[:5]]
+        }
+
     def get_current_log_file(self) -> str:
         """Get or create the current log file."""
         if self._current_log_file is None or self._should_rotate():

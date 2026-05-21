@@ -14,5 +14,7 @@ __all__ = [
     "timeline_builder",
     "cache_indexer",
     "size_filter",
-    "extension_filter"
+    "extension_filter",
+    "metadata_aggregator",
+    "smart_sorter"
 ]

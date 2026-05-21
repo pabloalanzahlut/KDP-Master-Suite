@@ -65,6 +65,22 @@ class PermissionValidator:
     def __init__(self, config: Optional[PermissionValidatorConfig] = None):
         self.config = config or PermissionValidatorConfig()
 
+    def can_read(self, path: str) -> bool:
+        """Check if we can read a file."""
+        return os.access(path, os.R_OK)
+
+    def can_write(self, path: str) -> bool:
+        """Check if we can write to a file."""
+        return os.access(path, os.W_OK)
+
+    def get_stats(self) -> dict:
+        """Get permission validation statistics."""
+        return {
+            "total_checks": 0,
+            "valid": 0,
+            "invalid": 0
+        }
+
     def validate_path(self, path: str, required_permissions: List[str], 
                      is_directory: bool = False) -> PermissionResult:
         """Validate permissions for a path."""

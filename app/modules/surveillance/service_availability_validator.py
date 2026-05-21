@@ -93,6 +93,13 @@ class ServiceAvailabilityValidator:
             self._monitor_thread.join(timeout=2.0)
             self._monitor_thread = None
 
+    def get_stats(self) -> dict:
+        """Get service availability statistics."""
+        return {
+            "total_services": len(self.config.services),
+            "services": [s.name for s in self.config.services]
+        }
+
     def check_service(self, service: ServiceCheck) -> ServiceStatusResult:
         """Check availability of a single service."""
         start_time = time.time()
