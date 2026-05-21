@@ -68,6 +68,8 @@ try:
     from app.services.auto_decision_engine import AutoDecisionEngine
     from app.services.duplicate_export_scheduler import DuplicateExportScheduler
     from app.services.backup_service import BackupService
+except ImportError:
+    pass
 
 try:
     from app.modules.backup_system.deterministic.pre_backup import backup_preflight
@@ -75,19 +77,6 @@ try:
 except ImportError:
     PREFLIGHT_AVAILABLE = False
     backup_preflight = None
-except ImportError as e:
-    print(f"Error importando servicios pro: {e}")
-    try:
-        if not DatabaseManager: from db_manager import DatabaseManager
-        if not KnowledgeDBManager: from knowledge_db import KnowledgeDBManager
-        from monitor_service import ChannelMonitorService
-        from processed_videos_tracker import ProcessedVideosTracker
-        from manual_content_merger import ManualContentMerger
-        from backup_service import BackupService
-    except ImportError:
-            DatabaseManager, ChannelMonitorService, BackupService = None, None, None
-            KnowledgeDBManager = None
-            ProcessedVideosTracker, ManualContentMerger = None, None
 
 # Intentar importar el chequeo de salud
 try:
@@ -1701,6 +1690,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             return
         
         def scan_task():
+            from datetime import datetime
             start_time = time.time()
             try:
                 self.logger.info("=" * 60)
@@ -1771,7 +1761,6 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 self.logger.info("=" * 60)
                 # ==================== INICIO MÓDULO: ACTUALIZAR ULTIMA_VERIFICACION ====================
                 # [FIX] Actualizar timestamp de última verificación DESPUÉS del escaneo
-                from datetime import datetime
                 now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 self.root.after(0, lambda: self.stat_last_check.set(now_str))
                 self.root.after(0, lambda: self.status_var.set(f"✅ Sincronizado: {len(channels)} canales"))
@@ -3839,6 +3828,94 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 download_tab.paste_from_clipboard(self)
             except Exception as e:
                 self.logger.debug(f"Error al pegar desde portapapeles: {e}")
+
+    def verify_url_quick(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.verify_url_quick(self)
+            except Exception as e:
+                self.logger.debug(f"Error al verificar URL rápida: {e}")
+
+    def manage_channels(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.manage_channels(self)
+            except Exception as e:
+                self.logger.debug(f"Error al gestionar canales: {e}")
+
+    def select_unprocessed_in_queue(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.select_unprocessed_in_queue(self)
+            except Exception as e:
+                self.logger.debug(f"Error al seleccionar no procesados: {e}")
+
+    def show_batch_limit_dialog(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.show_batch_limit_dialog(self)
+            except Exception as e:
+                self.logger.debug(f"Error al mostrar diálogo de límite: {e}")
+
+    def undo_last_action(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.undo_last_action(self)
+            except Exception as e:
+                self.logger.debug(f"Error al deshacer acción: {e}")
+
+    def redo_last_action(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.redo_last_action(self)
+            except Exception as e:
+                self.logger.debug(f"Error al rehacer acción: {e}")
+
+    def show_recycle_bin(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.show_recycle_bin(self)
+            except Exception as e:
+                self.logger.debug(f"Error al mostrar papelera: {e}")
+
+    def show_smart_clean_suggestions(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.show_smart_clean_suggestions(self)
+            except Exception as e:
+                self.logger.debug(f"Error al mostrar sugerencias IA: {e}")
+
+    def show_queue_stats(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.show_queue_stats(self)
+            except Exception as e:
+                self.logger.debug(f"Error al mostrar estadísticas de cola: {e}")
+
+    def toggle_monitor(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.toggle_monitor(self)
+            except Exception as e:
+                self.logger.debug(f"Error al alternar monitor: {e}")
+
+    def clear_ytdlp_cache(self):
+        """Delegado a download_tab.py"""
+        if download_tab:
+            try:
+                download_tab.clear_ytdlp_cache(self)
+            except Exception as e:
+                self.logger.debug(f"Error al limpiar caché yt-dlp: {e}")
     # --- FIN FUNCIONALIDAD: CONTROL DE COLA DE PROCESAMIENTO POR LOTES ---
 
     # --- Funcionalidades ---
@@ -6645,6 +6722,10 @@ Descripción: {video.get('description', '')[:800]}
     def run_task_now(self):
         from app.ui.tabs.schedule_tab import run_task_now
         run_task_now(self)
+
+    def save_scheduler_config(self):
+        from app.ui.tabs.schedule_tab import save_scheduler_config
+        save_scheduler_config(self)
 
     def refresh_schedule_tree(self):
         from app.ui.tabs.schedule_tab import refresh_schedule_tree

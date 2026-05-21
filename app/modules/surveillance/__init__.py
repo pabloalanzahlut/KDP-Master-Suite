@@ -203,18 +203,21 @@ from .load_balancer import (
     LoadBalancer,
     ProxyEndpoint,
     LoadBalancerConfig,
+    LoadBalanceStrategy,
     create_load_balancer,
 )
 
 from .disk_space_monitor import (
     DiskSpaceMonitor,
     DiskSpaceAlert,
+    DiskHealthStatus,
     get_disk_space_monitor,
 )
 
 from .data_integrity_checker import (
     DataIntegrityChecker,
     IntegrityCheckResult,
+    IntegrityStatus,
 )
 
 from .dns_cache_cleaner import (
@@ -229,6 +232,7 @@ from .memory_manager import (
 
 from .persistent_connection import (
     PersistentConnection,
+    PersistentConnectionManager,
     ConnectionStatus,
 )
 
@@ -240,11 +244,14 @@ from .metadata_header_validator import (
 from .alarm_system import (
     AlarmSystem,
     Alarm,
+    AlarmConfig,
+    AlarmSystemConfig,
 )
 
 from .exception_handler import (
     ExceptionHandler,
     ExceptionRecord,
+    ExceptionType,
 )
 
 from .tcp_optimizer import (
@@ -289,7 +296,7 @@ from .config_persister import (
     ConfigPersister,
     EncryptionMode,
     PersistConfig,
-    create_persister,
+    create_config_persister,
 )
 
 from .error_429_handler import (
@@ -397,6 +404,42 @@ from .io_manager import (
     IOOperation,
     IOManagerConfig,
     create_io_manager,
+)
+
+from .http_header_validator import (
+    HTTPHeaderValidator,
+    HeaderStatus,
+    HeaderCheckResult,
+    HeaderValidatorConfig,
+    create_header_validator,
+)
+
+from .api_latency_monitor import (
+    APILatencyMonitor,
+    LatencyLevel,
+    LatencySample,
+    EndpointStats,
+    APILatencyConfig,
+    create_latency_monitor,
+)
+
+from .connection_limiter import (
+    ConnectionLimiter,
+    LimitAction,
+    ConnectionSlot,
+    LimiterStats,
+    ConnectionLimiterConfig,
+    create_connection_limiter,
+)
+
+from .auto_restart_system import (
+    AutoRestartSystem,
+    RestartPolicy,
+    ComponentStatus,
+    Component,
+    RestartEvent,
+    AutoRestartConfig,
+    create_auto_restart_system,
 )
 
 
@@ -623,6 +666,31 @@ __all__ = [
     'IOOperation',
     'IOManagerConfig',
     'create_io_manager',
+    # FASE 6 - COMPLEMENTARIOS (4 módulos)
+    'HTTPHeaderValidator',
+    'HeaderStatus',
+    'HeaderCheckResult',
+    'HeaderValidatorConfig',
+    'create_header_validator',
+    'APILatencyMonitor',
+    'LatencyLevel',
+    'LatencySample',
+    'EndpointStats',
+    'APILatencyConfig',
+    'create_latency_monitor',
+    'ConnectionLimiter',
+    'LimitAction',
+    'ConnectionSlot',
+    'LimiterStats',
+    'ConnectionLimiterConfig',
+    'create_connection_limiter',
+    'AutoRestartSystem',
+    'RestartPolicy',
+    'ComponentStatus',
+    'Component',
+    'RestartEvent',
+    'AutoRestartConfig',
+    'create_auto_restart_system',
 ]
 
 __all_modules__ = [
@@ -680,4 +748,9 @@ __all_modules__ = [
     'config_backup',
     'cpu_usage_monitor',
     'io_manager',
+    # FASE 6 - COMPLEMENTARIOS (4 módulos)
+    'http_header_validator',
+    'api_latency_monitor',
+    'connection_limiter',
+    'auto_restart_system',
 ]

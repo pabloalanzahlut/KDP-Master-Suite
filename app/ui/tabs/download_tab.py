@@ -78,7 +78,7 @@ def setup_download_tab(self):
     ttk.Label(url_input_frame, text="🔗 URL:", font=("Segoe UI", 11, "bold")).pack(side=tk.LEFT, padx=(0, 10))
     
     self.url_combo = ttk.Combobox(url_input_frame, textvariable=self.url_var, 
-                                 width=55, font=("Segoe UI", 11))
+                                  width=55, font=("Segoe UI", 11))
     self.url_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5, ipady=6)
     self.update_channel_combo()
     ToolTip(self.url_combo, "Escribe una URL de Video, @Canal o selecciona uno de tus favoritos")
@@ -92,7 +92,7 @@ def setup_download_tab(self):
     ttk.Button(btn_container, text="⭐", command=self.manage_channels, width=4).pack(side=tk.LEFT, padx=2)
     ToolTip(btn_container.winfo_children()[-1], "Gestionar canales favoritos")
     
-    ttk.Button(btn_container, text="🔍", command=self.verify_url_quick, width=4).pack(side=tk.LEFT, padx=2)
+    ttk.Button(btn_container, text="🔍", command=lambda: verify_url_quick(self), width=4).pack(side=tk.LEFT, padx=2)
     ToolTip(btn_container.winfo_children()[-1], "Verificar disponibilidad y CC del video")
     
     self.cc_indicator_var = tk.StringVar(value="")
@@ -742,17 +742,17 @@ def _show_enhanced_clear_dialog(self):
         """Modal de vaciado mejorado con opciones inteligentes."""
         if not hasattr(self, '_queue_intelligence'):
             self._queue_intelligence = QueueIntelligence()
-        
+         
         if not hasattr(self, '_queue_ai_orchestrator'):
             from app.modules.ai_analysis.queue_ai_orchestrator import create_queue_ai_orchestrator
             self._queue_ai_orchestrator = create_queue_ai_orchestrator()
-        
+         
         qi = self._queue_intelligence
         qai = self._queue_ai_orchestrator
-        
+         
         items = self._convert_queue_to_queue_items()
         analysis = qi.analyze_queue(items)
-        
+         
         # Get AI analysis if available
         ai_analysis = None
         if qai.is_available():
@@ -769,49 +769,50 @@ def _show_enhanced_clear_dialog(self):
                         'category': getattr(item, 'category', ''),
                         'channel': item.channel
                     }
-                 
+                  
                 ai_analysis = qai.analyze_queue_before_clear(ai_items, metadata_map)
             except Exception as e:
                 self.log(f"Error in AI analysis: {e}")
                 ai_analysis = None
-        dialog = tk.Toplevel(self.root)
-    dialog.title("🔥 Vaciar Cola de Descargas")
-    dialog.geometry("600x700")
-    dialog.transient(self.root)
-    dialog.grab_set()
-    
-    dialog.update_idletasks()
-    x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
-    y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
-    dialog.geometry(f"+{x}+{y}")
-    
-    main_frame = ttk.Frame(dialog, padding=15)
-    main_frame.pack(fill=tk.BOTH, expand=True)
-    
-    ttk.Label(main_frame, text="🧹 VACIADO INTELIGENTE DE COLA",
-              font=("Segoe UI", 14, "bold")).pack(pady=(0, 10))
-    
-    summary_frame = ttk.LabelFrame(main_frame, text="📊 Resumen de la Cola", padding=10)
-    summary_frame.pack(fill=tk.X, pady=(0, 10))
-    
-    total = analysis.get("total", 0)
-    failed = analysis.get("failed_count", 0)
-    pending = analysis.get("pending_count", 0)
-    completed = analysis.get("completed_count", 0)
-    protected = analysis.get("protected_count", 0)
-    size_mb = analysis.get("total_size_mb", 0)
-    
-    summary_text = f"Total: {total} items | Fallidos: {failed} | Pendientes: {pending} | Completados: {completed} | Protegidos: {protected}"
-    ttk.Label(summary_frame, text=summary_text).pack()
-    
-impact_frame = ttk.LabelFrame(main_frame, text="💾 Impacto Estimado", padding=10)
-        impact_frame.pack(fill=tk.X, pady=(0, 10))
         
+        dialog = tk.Toplevel(self.root)
+        dialog.title("🔥 Vaciar Cola de Descargas")
+        dialog.geometry("600x700")
+        dialog.transient(self.root)
+        dialog.grab_set()
+         
+        dialog.update_idletasks()
+        x = (dialog.winfo_screenwidth() // 2) - (dialog.winfo_width() // 2)
+        y = (dialog.winfo_screenheight() // 2) - (dialog.winfo_height() // 2)
+        dialog.geometry(f"+{x}+{y}")
+         
+        main_frame = ttk.Frame(dialog, padding=15)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+         
+        ttk.Label(main_frame, text="🧹 VACIADO INTELIGENTE DE COLA",
+                  font=("Segoe UI", 14, "bold")).pack(pady=(0, 10))
+         
+        summary_frame = ttk.LabelFrame(main_frame, text="📊 Resumen de la Cola", padding=10)
+        summary_frame.pack(fill=tk.X, pady=(0, 10))
+         
+        total = analysis.get("total", 0)
+        failed = analysis.get("failed_count", 0)
+        pending = analysis.get("pending_count", 0)
+        completed = analysis.get("completed_count", 0)
+        protected = analysis.get("protected_count", 0)
+        size_mb = analysis.get("total_size_mb", 0)
+         
+        summary_text = f"Total: {total} items | Fallidos: {failed} | Pendientes: {pending} | Completados: {completed} | Protegidos: {protected}"
+        ttk.Label(summary_frame, text=summary_text).pack()
+         
+        impact_frame = ttk.LabelFrame(main_frame, text="💾 Impacto Estimado", padding=10)
+        impact_frame.pack(fill=tk.X, pady=(0, 10))
+         
         estimated_mb = size_mb * 0.7
         estimated_min = (estimated_mb * 0.5) / 60
         impact_text = f"Espacio a liberar: ~{estimated_mb:.1f} MB ({estimated_mb/1024:.2f} GB) | Tiempo de procesamiento: ~{estimated_min:.1f} min"
         ttk.Label(impact_frame, text=impact_text, foreground="blue").pack()
-        
+         
         # AI Analysis Frame
         if ai_analysis:
             ai_frame = ttk.LabelFrame(main_frame, text="🤖 Análisis IA", padding=10)
@@ -825,13 +826,13 @@ impact_frame = ttk.LabelFrame(main_frame, text="💾 Impacto Estimado", padding=
             
             if ai_analysis.impulsive_warning:
                 ai_text_parts.append(f"🚨 {ai_analysis.impulsive_warning}")
-                
+            
             if ai_analysis.smart_retention_suggestions:
                 ai_text_parts.append(f"💡 Retención sugerida: {', '.join(ai_analysis.smart_retention_suggestions[:2])}")
-                
+            
             if ai_analysis.recommended_to_keep:
                 ai_text_parts.append(f"✅ Mantener: {len(ai_analysis.recommended_to_keep)} items")
-                
+            
             if ai_analysis.redundancy_warnings:
                 ai_text_parts.append(f"🔁 Redundancia: {len(ai_analysis.redundancy_warnings)} avisos")
             
@@ -847,96 +848,96 @@ impact_frame = ttk.LabelFrame(main_frame, text="💾 Impacto Estimado", padding=
             ttk.Label(ai_frame, text="Análisis IA no disponible (offline o módulos no cargados)", foreground="gray").pack(anchor=tk.W)
         
         filter_frame = ttk.LabelFrame(main_frame, text="🎯 Seleccionar qué vaciar", padding=10)
-    filter_frame.pack(fill=tk.X, pady=(0, 10))
-    
-    strategy_var = tk.StringVar(value="all")
-    
-    ttk.Radiobutton(filter_frame, text=f"Todo ({total} items)", variable=strategy_var, value="all").pack(anchor=tk.W, pady=2)
-    ttk.Radiobutton(filter_frame, text=f"Solo fallidos ({failed} items)", variable=strategy_var, value="failed_only").pack(anchor=tk.W, pady=2)
-    ttk.Radiobutton(filter_frame, text=f"Solo pendientes ({pending} items)", variable=strategy_var, value="pending_only").pack(anchor=tk.W, pady=2)
-    ttk.Radiobutton(filter_frame, text=f"Solo completados ({completed} items)", variable=strategy_var, value="completed_only").pack(anchor=tk.W, pady=2)
-    
-    percent_frame = ttk.Frame(filter_frame)
-    percent_frame.pack(fill=tk.X, pady=5)
-    ttk.Radiobutton(percent_frame, text="Más antiguos ", variable=strategy_var, value="oldest").pack(side=tk.LEFT)
-    self._clear_percent_var = tk.StringVar(value="50")
-    percent_combo = ttk.Combobox(percent_frame, textvariable=self._clear_percent_var, values=["50", "75"], width=5, state="readonly")
-    percent_combo.pack(side=tk.LEFT)
-    ttk.Label(percent_frame, text="%").pack(side=tk.LEFT)
-    
-    protect_frame = ttk.LabelFrame(main_frame, text="⭐ Protección", padding=10)
-    protect_frame.pack(fill=tk.X, pady=(0, 10))
-    
-    protect_marked_var = tk.BooleanVar(value=True)
-    ttk.Checkbutton(protect_frame, text="Proteger items marcados como importantes", variable=protect_marked_var).pack(anchor=tk.W)
-    
-    protect_enriched_var = tk.BooleanVar(value=True)
-    ttk.Checkbutton(protect_frame, text="Proteger items con metadata enriquecida", variable=protect_enriched_var).pack(anchor=tk.W)
-    
-    if protected > 0:
-        ttk.Label(protect_frame, text=f"⚠️ {protected} items protegidos actualmente", foreground="orange").pack(anchor=tk.W, pady=(5, 0))
-    
-    options_frame = ttk.LabelFrame(main_frame, text="⚙️ Opciones Adicionales", padding=10)
-    options_frame.pack(fill=tk.X, pady=(0, 10))
-    
-    snapshot_var = tk.BooleanVar(value=True)
-    ttk.Checkbutton(options_frame, text="📸 Generar Snapshot (backup JSON)", variable=snapshot_var).pack(anchor=tk.W)
-    
-    export_var = tk.BooleanVar(value=False)
-    ttk.Checkbutton(options_frame, text="📊 Exportar CSV antes de vaciar", variable=export_var).pack(anchor=tk.W)
-    
-    audit_var = tk.BooleanVar(value=True)
-    ttk.Checkbutton(options_frame, text="📋 Registro de auditoría", variable=audit_var).pack(anchor=tk.W)
-    
-    btn_frame = ttk.Frame(main_frame)
-    btn_frame.pack(fill=tk.X, pady=(10, 0))
-    
-    def execute_clear():
-        strategy_map = {
-            "all": ClearStrategy.ALL,
-            "failed_only": ClearStrategy.FAILED_ONLY,
-            "pending_only": ClearStrategy.PENDING_ONLY,
-            "completed_only": ClearStrategy.COMPLETED_ONLY,
-            "oldest": ClearStrategy.OLDEST_50 if self._clear_percent_var.get() == "50" else ClearStrategy.OLDEST_75
-        }
-        
-        strategy = strategy_map.get(strategy_var.get(), ClearStrategy.ALL)
-        
-        options = {
-            "protect_marked": protect_marked_var.get(),
-            "protect_enriched": protect_enriched_var.get(),
-            "generate_snapshot": snapshot_var.get(),
-            "export_csv": export_var.get(),
-            "log_audit": audit_var.get(),
-            "enable_undo": True
-        }
-        
-        result = qi.clear_queue(items, strategy, options)
-        
-        if result.success:
-            self.download_queue = []
-            self.update_queue_ui()
-            self.save_config()
-            
-            msg = f"✅ Cola vaciada: {result.cleared_count} items eliminados"
-            if result.protected_count > 0:
-                msg += f", {result.protected_count} protegidos"
-            if result.snapshot_path:
-                msg += f"\n📸 Snapshot: {result.snapshot_path}"
-            if result.export_path:
-                msg += f"\n📊 Exportado: {result.export_path}"
-            
-            self.log(f"[!] {msg}")
-            ToastNotification.show(self.root, msg, "success")
-            
-            self._show_undo_button(qi)
-        else:
-            messagebox.showerror("Error", f"Error al vaciar cola: {result.error_message}")
-        
-        dialog.destroy()
-    
-    ttk.Button(btn_frame, text="❌ Cancelar", command=dialog.destroy).pack(side=tk.RIGHT, padx=5)
-    ttk.Button(btn_frame, text="🔥 Vaciar Ahora", command=execute_clear, style="Danger.TButton").pack(side=tk.RIGHT, padx=5)
+        filter_frame.pack(fill=tk.X, pady=(0, 10))
+         
+        strategy_var = tk.StringVar(value="all")
+         
+        ttk.Radiobutton(filter_frame, text=f"Todo ({total} items)", variable=strategy_var, value="all").pack(anchor=tk.W, pady=2)
+        ttk.Radiobutton(filter_frame, text=f"Solo fallidos ({failed} items)", variable=strategy_var, value="failed_only").pack(anchor=tk.W, pady=2)
+        ttk.Radiobutton(filter_frame, text=f"Solo pendientes ({pending} items)", variable=strategy_var, value="pending_only").pack(anchor=tk.W, pady=2)
+        ttk.Radiobutton(filter_frame, text=f"Solo completados ({completed} items)", variable=strategy_var, value="completed_only").pack(anchor=tk.W, pady=2)
+         
+        percent_frame = ttk.Frame(filter_frame)
+        percent_frame.pack(fill=tk.X, pady=5)
+        ttk.Radiobutton(percent_frame, text="Más antiguos ", variable=strategy_var, value="oldest").pack(side=tk.LEFT)
+        self._clear_percent_var = tk.StringVar(value="50")
+        percent_combo = ttk.Combobox(percent_frame, textvariable=self._clear_percent_var, values=["50", "75"], width=5, state="readonly")
+        percent_combo.pack(side=tk.LEFT)
+        ttk.Label(percent_frame, text="%").pack(side=tk.LEFT)
+         
+        protect_frame = ttk.LabelFrame(main_frame, text="⭐ Protección", padding=10)
+        protect_frame.pack(fill=tk.X, pady=(0, 10))
+         
+        protect_marked_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(protect_frame, text="Proteger items marcados como importantes", variable=protect_marked_var).pack(anchor=tk.W)
+         
+        protect_enriched_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(protect_frame, text="Proteger items con metadata enriquecida", variable=protect_enriched_var).pack(anchor=tk.W)
+         
+        if protected > 0:
+            ttk.Label(protect_frame, text=f"⚠️ {protected} items protegidos actualmente", foreground="orange").pack(anchor=tk.W, pady=(5, 0))
+         
+        options_frame = ttk.LabelFrame(main_frame, text="⚙️ Opciones Adicionales", padding=10)
+        options_frame.pack(fill=tk.X, pady=(0, 10))
+         
+        snapshot_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(options_frame, text="📸 Generar Snapshot (backup JSON)", variable=snapshot_var).pack(anchor=tk.W)
+         
+        export_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(options_frame, text="📊 Exportar CSV antes de vaciar", variable=export_var).pack(anchor=tk.W)
+         
+        audit_var = tk.BooleanVar(value=True)
+        ttk.Checkbutton(options_frame, text="📋 Registro de auditoría", variable=audit_var).pack(anchor=tk.W)
+         
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(fill=tk.X, pady=(10, 0))
+         
+        def execute_clear():
+            strategy_map = {
+                "all": ClearStrategy.ALL,
+                "failed_only": ClearStrategy.FAILED_ONLY,
+                "pending_only": ClearStrategy.PENDING_ONLY,
+                "completed_only": ClearStrategy.COMPLETED_ONLY,
+                "oldest": ClearStrategy.OLDEST_50 if self._clear_percent_var.get() == "50" else ClearStrategy.OLDEST_75
+            }
+             
+            strategy = strategy_map.get(strategy_var.get(), ClearStrategy.ALL)
+             
+            options = {
+                "protect_marked": protect_marked_var.get(),
+                "protect_enriched": protect_enriched_var.get(),
+                "generate_snapshot": snapshot_var.get(),
+                "export_csv": export_var.get(),
+                "log_audit": audit_var.get(),
+                "enable_undo": True
+            }
+             
+            result = qi.clear_queue(items, strategy, options)
+             
+            if result.success:
+                self.download_queue = []
+                self.update_queue_ui()
+                self.save_config()
+                 
+                msg = f"✅ Cola vaciada: {result.cleared_count} items eliminados"
+                if result.protected_count > 0:
+                    msg += f", {result.protected_count} protegidos"
+                if result.snapshot_path:
+                    msg += f"\n📸 Snapshot: {result.snapshot_path}"
+                if result.export_path:
+                    msg += f"\n📊 Exportado: {result.export_path}"
+                 
+                self.log(f"[!] {msg}")
+                ToastNotification.show(self.root, msg, "success")
+                 
+                self._show_undo_button(qi)
+            else:
+                messagebox.showerror("Error", f"Error al vaciar cola: {result.error_message}")
+             
+            dialog.destroy()
+         
+        ttk.Button(btn_frame, text="❌ Cancelar", command=dialog.destroy).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(btn_frame, text="🔥 Vaciar Ahora", command=execute_clear, style="Danger.TButton").pack(side=tk.RIGHT, padx=5)
 
 
 def _convert_queue_to_queue_items(self):
