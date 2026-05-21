@@ -137,28 +137,137 @@ class SettingsTab(ctk.CTkFrame):
         
         self.window_label = ctk.CTkLabel(section, text=f"{self.threshold_window_var.get()} minutos")
         self.window_label.pack(anchor="w", padx=20)
+        
+    def _create_download_section(self, parent):
+        section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
+        section.pack(fill=ctk.X, pady=(0, 15))
+        
+        ctk.CTkLabel(
+            section, 
+            text="📥 Opciones de Descarga", 
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).pack(anchor="w", pady=(0, 10))
+        
+        # Formato de subtítulos
+        ctk.CTkLabel(section, text="Formato de subtítulos:").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        self.subtitle_format_var = ctk.StringVar(value="vtt")
+        format_combo = ctk.CTkComboBox(
+            section,
+            values=["vtt", "srt", "ass"],
+            variable=self.subtitle_format_var,
+            command=self._on_subtitle_format_changed
+        )
+        format_combo.pack(fill=ctk.X, padx=20, pady=5)
+        
+        # Idiomas de subtítulos
+        ctk.CTkLabel(section, text="Idiomas de subtítulos:").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        lang_frame = ctk.CTkFrame(section, fg_color="transparent")
+        lang_frame.pack(fill=ctk.X, padx=20, pady=5)
+        
+        self.lang_es_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            lang_frame,
+            text="Español",
+            variable=self.lang_es_var,
+            command=self._on_subtitle_langs_changed
+        ).pack(side="left", padx=(0, 10))
+        
+        self.lang_en_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            lang_frame,
+            text="Inglés",
+            variable=self.lang_en_var,
+            command=self._on_subtitle_langs_changed
+        ).pack(side="left", padx=(0, 10))
+        
+        self.lang_auto_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            lang_frame,
+            text="Auto-generados",
+            variable=self.lang_auto_var,
+            command=self._on_subtitle_langs_changed
+        ).pack(side="left")
+        
+        # Número máximo de reintentos
+        ctk.CTkLabel(section, text="Máximo de reintentos:").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        self.max_retries_var = ctk.IntVar(value=3)
+        retries_slider = ctk.CTkSlider(
+            section,
+            from_=0,
+            to=5,
+            number_of_steps=5,
+            variable=self.max_retries_var,
+            command=self._on_max_retries_changed
+        )
+        retries_slider.pack(fill=ctk.X, padx=20, pady=5)
+        
+        self.max_retries_label = ctk.CTkLabel(section, text=f"{self.max_retries_var.get()} reintentos")
+        self.max_retries_label.pack(anchor="w", padx=20)
+        
+        # Límite de videos
+        ctk.CTkLabel(section, text="Límite de videos (0 = ilimitado):").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        self.video_limit_var = ctk.IntVar(value=50)
+        limit_slider = ctk.CTkSlider(
+            section,
+            from_=0,
+            to=200,
+            number_of_steps=20,
+            variable=self.video_limit_var,
+            command=self._on_video_limit_changed
+        )
+        limit_slider.pack(fill=ctk.X, padx=20, pady=5)
+        
+        self.video_limit_label = ctk.CTkLabel(section, text=f"{self.video_limit_var.get()} videos")
+        self.video_limit_label.pack(anchor="w", padx=20)
+        
+        # Toggles para IA
+        ctk.CTkLabel(section, text="Opciones de IA:").pack(anchor="w", padx=20, pady=(15, 5))
+        
+        self.scoring_enabled_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            section,
+            text="Habilitar scoring IA (filtrar videos por relevancia)",
+            variable=self.scoring_enabled_var,
+            command=self._on_scoring_toggle_changed
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+        
+        self.ia_analysis_enabled_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            section,
+            text="Habilitar análisis IA post-descarga",
+            variable=self.ia_analysis_enabled_var,
+            command=self._on_ia_analysis_toggle_changed
+        ).pack(anchor="w", padx=20, pady=(5, 0))
     
     def _on_threshold_changed(self, value):
         self.threshold_label.configure(text=f"{int(value)} videos")
     
     def _on_window_changed(self, value):
         self.window_label.configure(text=f"{int(value)} minutos")
-        
-        ctk.CTkLabel(section, text="Ventana de tiempo (minutos):").pack(anchor="w", padx=20, pady=(10, 0))
-        
-        self.threshold_window_var = ctk.IntVar(value=30)
-        window_slider = ctk.CTkSlider(
-            section,
-            from_=5,
-            to=120,
-            number_of_steps=23,
-            variable=self.threshold_window_var,
-            command=self._on_window_changed
-        )
-        window_slider.pack(fill=ctk.X, padx=20, pady=5)
-        
-        self.window_label = ctk.CTkLabel(section, text=f"{self.threshold_window_var.get()} minutos")
-        self.window_label.pack(anchor="w", padx=20)
+
+    def _on_subtitle_format_changed(self, value):
+        self._save_settings()
+
+    def _on_subtitle_langs_changed(self):
+        self._save_settings()
+
+    def _on_max_retries_changed(self, value):
+        self.max_retries_label.configure(text=f"{int(value)} reintentos")
+        self._save_settings()
+
+    def _on_video_limit_changed(self, value):
+        self.video_limit_label.configure(text=f"{int(value)} videos")
+        self._save_settings()
+
+    def _on_scoring_toggle_changed(self):
+        self._save_settings()
+
+    def _on_ia_analysis_toggle_changed(self):
+        self._save_settings()
     
     def _create_general_section(self, parent):
         section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
@@ -199,6 +308,9 @@ class SettingsTab(ctk.CTkFrame):
             width=100
         ).pack(side=ctk.LEFT)
         
+        # Crear sección de opciones de descarga
+        self._create_download_section(scroll)
+        
         ctk.CTkButton(
             section,
             text="💾 Guardar configuración",
@@ -237,6 +349,26 @@ class SettingsTab(ctk.CTkFrame):
             self.threshold_window_var.set(notif.get("threshold_window_minutes", 30))
             self.window_label.configure(text=f"{self.threshold_window_var.get()} minutos")
             
+            # CARGAR OPCIONES DE DESCARGA
+            download_opts = config.get("download_options", {})
+            self.subtitle_format_var.set(download_opts.get("subtitle_format", "vtt"))
+            
+            # Idiomas de subtítulos
+            langs = download_opts.get("subtitle_languages", ["es", "en"])
+            self.lang_es_var.set("es" in langs)
+            self.lang_en_var.set("en" in langs)
+            self.lang_auto_var.set("auto" in langs)
+            
+            self.max_retries_var.set(download_opts.get("max_retries", 3))
+            self.max_retries_label.configure(text=f"{self.max_retries_var.get()} reintentos")
+            
+            self.video_limit_var.set(download_opts.get("video_limit", 50))
+            self.video_limit_label.configure(text=f"{self.video_limit_var.get()} videos")
+            
+            # Toggles IA
+            self.scoring_enabled_var.set(download_opts.get("scoring_enabled", False))
+            self.ia_analysis_enabled_var.set(download_opts.get("ia_analysis_enabled", False))
+            
             self.input_entry.delete(0, ctk.END)
             self.input_entry.insert(0, config.get("input_dir", ""))
             
@@ -268,14 +400,44 @@ class SettingsTab(ctk.CTkFrame):
                 "threshold_window_minutes": self.threshold_window_var.get(),
             }
             
+            # GUARDAR OPCIONES DE DESCARGA
+            languages = []
+            if self.lang_es_var.get():
+                languages.append("es")
+            if self.lang_en_var.get():
+                languages.append("en")
+            if self.lang_auto_var.get():
+                languages.append("auto")
+            
+            existing["download_options"] = {
+                "subtitle_format": self.subtitle_format_var.get(),
+                "subtitle_languages": languages,
+                "max_retries": self.max_retries_var.get(),
+                "video_limit": self.video_limit_var.get(),
+                "scoring_enabled": self.scoring_enabled_var.get(),
+                "ia_analysis_enabled": self.ia_analysis_enabled_var.get(),
+            }
+            
             existing["input_dir"] = self.input_entry.get()
             existing["output_dir"] = self.output_entry.get()
             
             with open(self.config_file, 'w', encoding='utf-8') as f:
                 json.dump(existing, f, indent=2, ensure_ascii=False)
             
-            if hasattr(self.app, 'notifier') and self.app.notifier:
-                self.app.notifier.settings = {"notifications": existing["notifications"]}
+            # ACTUALIZAR CONFIGURACIÓN EN TIEMPO REAL EN LOS SERVICIOS
+            if hasattr(self.app, 'download_service') and self.app.download_service:
+                self.app.download_service.set_subtitles_format(self.subtitle_format_var.get())
+                self.app.download_service.set_subtitles_languages(languages)
+                self.app.download_service.set_max_retries(self.max_retries_var.get())
+                self.app.download_service.set_video_limit(self.video_limit_var.get())
+                if self.scoring_enabled_var.get():
+                    self.app.download_service.enable_scoring()
+                else:
+                    self.app.download_service.disable_scoring()
+                if self.ia_analysis_enabled_var.get():
+                    self.app.download_service.enable_ia_analysis()
+                else:
+                    self.app.download_service.disable_ia_analysis()
             
         except Exception as e:
             messagebox.showerror("Error", f"No se pudo guardar la configuración:\n{e}")

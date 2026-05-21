@@ -1271,14 +1271,30 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 # Módulo 28: Sincronizar límite de concurrencia
                 self._download_service.max_per_channel = getattr(self, 'max_downloads_per_channel', 3)
 
-                # MÓDULO: Aplicar configuración de descarga masiva
-                batch_limit = getattr(self, '_batch_limit', 50)
+                # Aplicar configuración de opciones de descarga desde SettingsTab (guardadas en settings)
+                download_opts = self.settings.get("download_options", {})
+                self._download_service.set_subtitles_format(download_opts.get("subtitle_format", "vtt"))
+                langs = download_opts.get("subtitle_languages", ["es", "en"])
+                self._download_service.set_subtitles_languages(langs)
+                self._download_service.set_max_retries(download_opts.get("max_retries", 3))
+                self._download_service.set_video_limit(download_opts.get("video_limit", 50))
+                # Configuración de scoring IA
+                if download_opts.get("scoring_enabled", False):
+                    self._download_service.enable_scoring()
+                else:
+                    self._download_service.disable_scoring()
+                # Configuración de análisis IA
+                if download_opts.get("ia_analysis_enabled", False):
+                    self._download_service.enable_ia_analysis()
+                else:
+                    self._download_service.disable_ia_analysis()
+
+                # MÓDULO: Aplicar configuración de descarga masiva (otros parámetros)
                 batch_offset = getattr(self, '_batch_offset', 0)
                 batch_min_dur = getattr(self, '_batch_min_duration', 0)
                 batch_max_dur = getattr(self, '_batch_max_duration', 0)
 
-                self._download_service.set_video_limit(batch_limit)
-                self._download_service.set_pagination(offset=batch_offset, limit=batch_limit)
+                self._download_service.set_pagination(offset=batch_offset, limit=download_opts.get("video_limit", 50))
                 self._download_service.set_duration_filter(min_seconds=batch_min_dur, max_seconds=batch_max_dur)
             except Exception as e:
                 logging.warning(f"DownloadService no disponible: {e}")

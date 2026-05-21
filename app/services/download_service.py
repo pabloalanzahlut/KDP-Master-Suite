@@ -62,6 +62,10 @@ class DownloadService:
         self._ia_orchestrator = None
         self._ia_analysis_enabled = False
         self._ia_min_density_score = 5.0
+        # NUEVAS CONFIGURACIONES DE DESCARGA
+        self._subtitles_format = 'vtt'      # Formato de subtítulos: vtt, srt, ass, etc.
+        self._subtitles_langs = ['es', 'en'] # Idiomas de subtítulos
+        self._max_retries = 3               # Número máximo de reintentos
         
         # Pause Control - Módulo P1: Atomic Connection Closer
         self._connection_closer = get_atomic_connection_closer()
@@ -275,8 +279,29 @@ class DownloadService:
             "max_duration": self._max_duration,
             "date_from": self._date_from,
             "date_to": self._date_to,
-            "scoring_enabled": self._scoring_enabled
+            "scoring_enabled": self._scoring_enabled,
+            "subtitles_format": self._subtitles_format,
+            "subtitles_langs": self._subtitles_langs,
+            "max_retries": self._max_retries
         }
+
+    def set_subtitles_format(self, format: str):
+        """Configura el formato de subtítulos (vtt, srt, ass, etc.)."""
+        self._subtitles_format = format
+        if self.log_callback:
+            self.log_callback(f"📝 Formato de subtítulos configurado: {format}")
+
+    def set_subtitles_languages(self, languages: list):
+        """Configura los idiomas de subtítulos."""
+        self._subtitles_langs = languages
+        if self.log_callback:
+            self.log_callback(f"🌐 Idiomas de subtítulos configurados: {', '.join(languages)}")
+
+    def set_max_retries(self, retries: int):
+        """Configura el número máximo de reintentos."""
+        self._max_retries = max(0, retries)
+        if self.log_callback:
+            self.log_callback(f"🔁 Número máximo de reintentos configurado: {self._max_retries}")
     
     def _filter_video_by_metadata(self, entry: dict) -> tuple[bool, str]:
         """
@@ -848,7 +873,7 @@ class DownloadService:
         
         return self._download_with_retry(video_url, label)
 
-    def _download_with_retry(self, video_url, label, max_retries=2):
+    def _download_with_retry(self, video_url, label):
         """
         Descarga con reintentos automáticos si la validación falla.
         """
@@ -856,8 +881,8 @@ class DownloadService:
             'skip_download': True,
             'writeautomaticsub': True,
             'writesubtitles': True,
-            'subtitlesformat': 'vtt',
-            'subtitleslangs': ['es', 'en'],
+            'subtitlesformat': self._subtitles_format,
+            'subtitleslangs': self._subtitles_langs,
             'writeinfojson': True,
             'write_description': False,
             'write_thumbnail': False,
@@ -874,7 +899,7 @@ class DownloadService:
             'http_headers': {'User-Agent': self._get_next_user_agent()},
         }
         
-        for attempt in range(max_retries + 1):
+        for attempt in range(self._max_retries + 1):
             try:
                 info = self._call_ytdlp_raw(video_url, ydl_opts)
                     
