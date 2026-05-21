@@ -96,11 +96,6 @@ from app.modules.ai_analysis.error_translator import (
     ErrorTranslation
 )
 
-from app.modules.ai_analysis.time_predictor import (
-    TimePredictor,
-    TimePrediction
-)
-
 from app.modules.ai_analysis.kb_fusion import (
     KBFusion,
     FusionAction,
@@ -761,8 +756,6 @@ __all__ = [
     'ErrorCategory',
     'ErrorActionType',
     'ErrorTranslation',
-    'TimePredictor',
-    'TimePrediction',
     'KBFusion',
     'FusionAction',
     'KBEntry',

@@ -279,6 +279,32 @@ class DatabaseManager:
                 logger.info("Módulo: Tabla filter_profiles creada con perfil por defecto")
             # ==================== FIN MÓDULO: Perfiles de Filtros ====================
             
+            # ==================== MÓDULO: Agent History ====================
+            try:
+                cursor.execute("SELECT COUNT(*) FROM agent_history LIMIT 1")
+            except:
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS agent_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        agent_name TEXT NOT NULL,
+                        agent_id TEXT,
+                        prompt TEXT NOT NULL,
+                        response TEXT,
+                        model_used TEXT,
+                        tokens_estimated INTEGER,
+                        execution_time_ms INTEGER,
+                        status TEXT DEFAULT 'success',
+                        error_message TEXT,
+                        template_vars TEXT,
+                        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+                    )
+                """)
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_agent_history_timestamp ON agent_history(timestamp DESC)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_agent_history_agent ON agent_history(agent_name)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_agent_history_status ON agent_history(status)")
+                logger.info("Módulo: Tabla agent_history creada")
+            # ==================== FIN MÓDULO: Agent History ====================
+            
             conn.commit()
             logger.info("Base de datos inicializada correctamente")
         except Exception as e:

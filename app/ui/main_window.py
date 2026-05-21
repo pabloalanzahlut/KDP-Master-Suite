@@ -49,6 +49,7 @@ import app.ui.tabs.analyze_tab as analyze_tab
 import app.ui.tabs.search_tab as search_tab
 import app.ui.tabs.monitor_tab as monitor_tab
 import app.ui.tabs.dashboard_tab as dashboard_tab
+import app.ui.tabs.agents_tab as agents_tab
 
 class TranscriptionProcessorApp:
     def __init__(self, root):
@@ -199,6 +200,7 @@ class TranscriptionProcessorApp:
         self.tab_search = ttk.Frame(self.notebook)
         self.tab_monitor = ttk.Frame(self.notebook)
         self.tab_dashboard = ttk.Frame(self.notebook)
+        self.tab_agents = ttk.Frame(self.notebook)
         
         # Añadir al Notebook
         self.notebook.add(self.tab_download, text=" 📥 Descargas ")
@@ -207,6 +209,7 @@ class TranscriptionProcessorApp:
         self.notebook.add(self.tab_search, text=" 🔍 Búsqueda ")
         self.notebook.add(self.tab_monitor, text=" 📺 Monitor ")
         self.notebook.add(self.tab_dashboard, text=" 📊 Dashboard ")
+        self.notebook.add(self.tab_agents, text=" 🤖 Agentes IA ")
         
         # 4. Inicializar Pestañas desde módulos
         download_tab.setup_download_tab(self)
@@ -215,6 +218,7 @@ class TranscriptionProcessorApp:
         search_tab.setup_search_tab(self)
         monitor_tab.setup_monitor_tab(self)
         dashboard_tab.setup_dashboard_tab(self)
+        agents_tab.setup_agents_tab(self)
         
         # 5. Status Bar
         self.setup_status_bar()
@@ -301,6 +305,16 @@ class TranscriptionProcessorApp:
     def test_keyword_filter(self): monitor_tab.test_keyword_filter(self)
     def reset_keyword_filter(self): monitor_tab.reset_keyword_filter(self)
     def on_filter_toggle(self): monitor_tab.on_filter_toggle(self)
+    
+    # Agents Tab Methods
+    def _on_agent_select(self, event): agents_tab._on_agent_select(self, event)
+    def _execute_agent(self): agents_tab._execute_agent(self)
+    def _clear_input(self): agents_tab._clear_input(self)
+    def _copy_response(self): agents_tab._copy_response(self)
+    def _save_response(self): agents_tab._save_response(self)
+    def _show_history(self): agents_tab._show_history(self)
+    def _update_stats(self): agents_tab._update_stats(self)
+    def _clear_history(self): agents_tab._clear_history(self)
     
     # Common Helper Methods
     def open_folder(self, path):
