@@ -1,186 +1,163 @@
 """
-KDP_MASTER - Surveillance Module: Rotating Log Manager
-=======================================================
-Mantiene logs rotados automáticamente.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Rotating Log Manager Module for KDP_MASTER Surveillance
+Manages log files with rotation to keep only the most recent logs.
 """
 
 import os
-import gzip
-import shutil
-import logging
+import time
+import glob
+from enum import Enum
+from dataclasses import dataclass, field
 from typing import Optional, List
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from collections import deque
+import logging
+import shutil
+
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass
 class LogFile:
+    """Information about a log file."""
     path: str
-    size_bytes: int
-    created_at: datetime
-    rotated: bool = False
+    size: int = 0
+    modified_time: float = 0.0
+    is_active: bool = False
 
 
 @dataclass
 class RotatingLogConfig:
+    """Configuration for rotating log manager."""
     log_dir: str = "logs"
-    max_files: int = 10
-    max_file_size_mb: float = 10.0
-    compress_old: bool = True
-    file_pattern: str = "app.log"
+    log_prefix: str = "surveillance"
+    max_files: int = 10  # Maximum number of log files to keep
+    max_size_mb: float = 10.0  # Maximum size per log file in MB
+    rotation_interval: float = 3600.0  # Rotation interval in seconds (1 hour)
+    compress_old: bool = True  # Compress old log files
 
 
 class RotatingLogManager:
-    """
-    Gestor de logs con rotación automática.
-    """
+    """Manages log files with rotation."""
 
     def __init__(self, config: Optional[RotatingLogConfig] = None):
         self.config = config or RotatingLogConfig()
-        self._lock = None
-        self._current_log: Optional[LogFile] = None
-        self._log_history: deque = deque(maxlen=self.config.max_files)
+        self._current_log_file: Optional[str] = None
+        self._current_log_size: int = 0
+        self._last_rotation_time: float = 0.0
+        self._ensure_log_dir()
 
-    def _ensure_log_dir(self) -> None:
-        """Asegura que exista el directorio de logs."""
+    def _ensure_log_dir(self):
+        """Ensure log directory exists."""
         os.makedirs(self.config.log_dir, exist_ok=True)
 
-    def get_log_path(self, suffix: str = "") -> str:
-        """Genera path para nuevo log."""
-        self._ensure_log_dir()
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{self.config.file_pattern}"
-        if suffix:
-            filename = f"{self.config.file_pattern}.{suffix}"
-        elif not self._current_log:
-            filename = f"{filename}.{timestamp}"
-        return os.path.join(self.config.log_dir, filename)
+    def get_current_log_file(self) -> str:
+        """Get or create the current log file."""
+        if self._current_log_file is None or self._should_rotate():
+            self._rotate()
+        return self._current_log_file
 
-    def rotate(self) -> str:
-        """Rota el log actual."""
-        if self._current_log and os.path.exists(self._current_log.path):
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            rotated_name = f"{self.config.file_pattern}.{timestamp}"
-            rotated_path = os.path.join(self.config.log_dir, rotated_name)
-            
-            shutil.move(self._current_log.path, rotated_path)
-            
-            if self.config.compress_old:
-                self._compress_log(rotated_path)
-                rotated_path = rotated_path + ".gz"
-            
-            self._log_history.append(LogFile(
-                path=rotated_path,
-                size_bytes=os.path.getsize(rotated_path),
-                created_at=datetime.now(),
-                rotated=True
-            ))
-            
-            self._cleanup_old_logs()
-            logger.info(f"Rotated log to {rotated_path}")
+    def write_log(self, message: str):
+        """Write a message to the current log file."""
+        log_file = self.get_current_log_file()
+        try:
+            with open(log_file, 'a') as f:
+                f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} - {message}\n")
+            self._current_log_size = os.path.getsize(log_file)
+        except Exception as e:
+            logger.error(f"Failed to write to log file: {e}")
 
-        new_path = self.get_log_path()
-        self._current_log = LogFile(
-            path=new_path,
-            size_bytes=0,
-            created_at=datetime.now()
+    def _should_rotate(self) -> bool:
+        """Check if we should rotate the log file."""
+        if self._current_log_file is None:
+            return True
+        
+        # Check size
+        max_size_bytes = self.config.max_size_mb * 1024 * 1024
+        if self._current_log_size >= max_size_bytes:
+            return True
+        
+        # Check time
+        if time.time() - self._last_rotation_time >= self.config.rotation_interval:
+            return True
+        
+        return False
+
+    def _rotate(self):
+        """Rotate the log file."""
+        timestamp = time.strftime('%Y%m%d_%H%M%S')
+        
+        # Create new log file
+        self._current_log_file = os.path.join(
+            self.config.log_dir,
+            f"{self.config.log_prefix}_{timestamp}.log"
         )
-        return new_path
-
-    def _compress_log(self, log_path: str) -> None:
-        """Comprime un archivo de log."""
-        try:
-            compressed_path = log_path + ".gz"
-            with open(log_path, 'rb') as f_in:
-                with gzip.open(compressed_path, 'wb') as f_out:
-                    shutil.copyfileobj(f_in, f_out)
-            os.remove(log_path)
-            logger.debug(f"Compressed {log_path}")
-        except Exception as e:
-            logger.error(f"Failed to compress log: {e}")
-
-    def _cleanup_old_logs(self) -> None:
-        """Limpia logs antiguos."""
-        while len(self._log_history) > self.config.max_files:
-            oldest = self._log_history.popleft()
-            if os.path.exists(oldest.path):
-                try:
-                    os.remove(oldest.path)
-                    logger.debug(f"Removed old log: {oldest.path}")
-                except Exception as e:
-                    logger.error(f"Failed to remove old log: {e}")
-
-    def check_size(self) -> bool:
-        """Verifica si debe rotar por tamaño."""
-        if not self._current_log or not os.path.exists(self._current_log.path):
-            return False
+        self._current_log_size = 0
+        self._last_rotation_time = time.time()
         
-        size_mb = os.path.getsize(self._current_log.path) / (1024 * 1024)
-        return size_mb >= self.config.max_file_size_mb
-
-    def write(self, message: str) -> None:
-        """Escribe al log actual con rotación automática."""
-        if self.check_size():
-            self.rotate()
+        # Clean up old files
+        self._cleanup_old_logs()
         
-        if not self._current_log:
-            self._current_log = LogFile(
-                path=self.get_log_path(),
-                size_bytes=0,
-                created_at=datetime.now()
+        logger.debug(f"Rotated log file to {self._current_log_file}")
+
+    def _cleanup_old_logs(self):
+        """Remove old log files exceeding max_files limit."""
+        pattern = os.path.join(self.config.log_dir, f"{self.config.log_prefix}_*.log")
+        log_files = glob.glob(pattern)
+        
+        # Sort by modification time (oldest first)
+        log_files.sort(key=lambda f: os.path.getmtime(f))
+        
+        # Remove excess files
+        while len(log_files) > self.config.max_files:
+            old_file = log_files.pop(0)
+            try:
+                if self.config.compress_old:
+                    # Compress before deleting
+                    compressed = old_file + '.gz'
+                    import gzip
+                    with open(old_file, 'rb') as f_in:
+                        with gzip.open(compressed, 'wb') as f_out:
+                            shutil.copyfileobj(f_in, f_out)
+                    os.remove(old_file)
+                    logger.debug(f"Compressed old log file: {old_file}")
+                else:
+                    os.remove(old_file)
+                    logger.debug(f"Removed old log file: {old_file}")
+            except Exception as e:
+                logger.warning(f"Failed to clean up old log file {old_file}: {e}")
+
+    def get_log_files(self) -> List[LogFile]:
+        """Get list of all log files."""
+        pattern = os.path.join(self.config.log_dir, f"{self.config.log_prefix}_*.log*")
+        log_files = glob.glob(pattern)
+        
+        result = []
+        for path in log_files:
+            stat = os.stat(path)
+            result.append(LogFile(
+                path=path,
+                size=stat.st_size,
+                modified_time=stat.st_mtime,
+                is_active=(path == self._current_log_file)
+            ))
+        
+        # Sort by modification time (newest first)
+        result.sort(key=lambda f: f.modified_time, reverse=True)
+        return result
+
+    def get_active_log_file(self) -> Optional[LogFile]:
+        """Get the active log file."""
+        if self._current_log_file and os.path.exists(self._current_log_file):
+            stat = os.stat(self._current_log_file)
+            return LogFile(
+                path=self._current_log_file,
+                size=stat.st_size,
+                modified_time=stat.st_mtime,
+                is_active=True
             )
-        
-        try:
-            with open(self._current_log.path, 'a') as f:
-                f.write(message + '\n')
-            
-            self._current_log.size_bytes = os.path.getsize(self._current_log.path)
-        except Exception as e:
-            logger.error(f"Failed to write log: {e}")
-
-    def get_all_logs(self) -> List[LogFile]:
-        """Retorna todos los logs."""
-        logs = []
-        if self._current_log and os.path.exists(self._current_log.path):
-            logs.append(self._current_log)
-        
-        logs.extend(list(self._log_history))
-        return sorted(logs, key=lambda x: x.created_at, reverse=True)
-
-    def get_stats(self) -> dict:
-        """Retorna estadísticas."""
-        logs = self.get_all_logs()
-        total_size = sum(l.size_bytes for l in logs)
-        return {
-            "current_log": self._current_log.path if self._current_log else None,
-            "total_logs": len(logs),
-            "total_size_mb": round(total_size / (1024 * 1024), 2),
-            "max_files": self.config.max_files,
-            "max_size_mb": self.config.max_file_size_mb
-        }
-
-    def clear_old_logs(self, days: int = 30) -> int:
-        """Limpia logs mayores a N días."""
-        count = 0
-        cutoff = datetime.now() - timedelta(days=days)
-        
-        for log in list(self._log_history):
-            if log.created_at < cutoff and os.path.exists(log.path):
-                try:
-                    os.remove(log.path)
-                    count += 1
-                except Exception as e:
-                    logger.error(f"Failed to remove {log.path}: {e}")
-        
-        logger.info(f"Cleared {count} old logs")
-        return count
+        return None
 
 
-def create_log_manager(**kwargs) -> RotatingLogManager:
-    return RotatingLogManager(RotatingLogConfig(**kwargs))
+def create_log_manager(config: Optional[RotatingLogConfig] = None) -> RotatingLogManager:
+    """Factory function to create a rotating log manager."""
+    return RotatingLogManager(config)

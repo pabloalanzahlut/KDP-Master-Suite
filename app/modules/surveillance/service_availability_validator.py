@@ -1,211 +1,187 @@
 """
-KDP_MASTER - Surveillance Module: Service Availability Validator
-================================================================
-Verifica que los servicios externos estén disponibles.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Service Availability Validator Module for KDP_MASTER Surveillance
+Checks if required services are available and responding.
 """
 
-import logging
 import socket
-import threading
 import time
-import requests
-from typing import Optional, Dict, List, Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import Enum
+from dataclasses import dataclass, field
+from typing import Optional, List, Dict, Callable
+import threading
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class ServiceStatus(Enum):
-    UNKNOWN = "unknown"
+    """Status of a service."""
     AVAILABLE = "available"
-    DEGRADED = "degraded"
     UNAVAILABLE = "unavailable"
+    DEGRADED = "degraded"
+    UNKNOWN = "unknown"
 
 
 @dataclass
 class ServiceCheck:
+    """A service check configuration."""
     name: str
-    url: Optional[str]
     host: str
     port: int
+    timeout: float = 5.0
+    check_interval: float = 30.0
+    expected_response: Optional[str] = None
+
+
+@dataclass
+class ServiceStatusResult:
+    """Result of a service status check."""
+    name: str
     status: ServiceStatus
-    latency_ms: float
-    last_check: datetime
+    response_time: float = 0.0
+    last_check: float = field(default_factory=time.time)
+    error_message: str = ""
     consecutive_failures: int = 0
 
 
 @dataclass
 class ServiceAvailabilityConfig:
-    check_interval: int = 60
-    timeout: float = 5.0
-    failure_threshold: int = 3
-    recovery_threshold: int = 2
-    max_latency_ms: float = 1000.0
+    """Configuration for service availability validator."""
+    services: List[ServiceCheck] = None
+    failure_threshold: int = 3  # Number of failures before marking unavailable
+    degraded_threshold: float = 2.0  # Response time threshold for degraded status
+    callback: Optional[Callable[[str, ServiceStatus], None]] = None
+
+    def __post_init__(self):
+        if self.services is None:
+            self.services = []
 
 
 class ServiceAvailabilityValidator:
-    """
-    Validador de disponibilidad de servicios.
-    """
-
-    DEFAULT_SERVICES = [
-        {"name": "youtube", "host": "www.youtube.com", "port": 443},
-        {"name": "google", "host": "www.google.com", "port": 443},
-        {"name": "cloudflare", "host": "cloudflare.com", "port": 443},
-    ]
+    """Validates availability of required services."""
 
     def __init__(self, config: Optional[ServiceAvailabilityConfig] = None):
         self.config = config or ServiceAvailabilityConfig()
-        self._lock = threading.Lock()
-        self._services: Dict[str, ServiceCheck] = {}
-        self._callbacks: Dict[str, List[Callable]] = {
-            'on_down': [],
-            'on_recovery': [],
-        }
-        self._is_monitoring = False
+        self._status_cache: Dict[str, ServiceStatusResult] = {}
+        self._monitoring = False
+        self._monitor_thread: Optional[threading.Thread] = None
+        self._lock = threading.RLock()
 
-    def add_service(self, name: str, host: str, port: int = 443, url: Optional[str] = None) -> None:
-        """Agrega servicio a monitorear."""
-        with self._lock:
-            self._services[name] = ServiceCheck(
-                name=name,
-                url=url,
-                host=host,
-                port=port,
-                status=ServiceStatus.UNKNOWN,
-                latency_ms=0,
-                last_check=datetime.now()
-            )
-        logger.info(f"Added service: {name} ({host}:{port})")
+    def add_service(self, name: str, host: str, port: int, timeout: float = 5.0):
+        """Add a service to monitor."""
+        service = ServiceCheck(
+            name=name,
+            host=host,
+            port=port,
+            timeout=timeout
+        )
+        self.config.services.append(service)
 
-    def check_service(self, name: str) -> ServiceCheck:
-        """Verifica estado de un servicio."""
-        with self._lock:
-            if name not in self._services:
-                return None
-            service = self._services[name]
+    def start_monitoring(self):
+        """Start monitoring services."""
+        if self._monitoring:
+            return
+        self._monitoring = True
+        self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
+        self._monitor_thread.start()
 
-        import time
-        start = time.time()
+    def stop_monitoring(self):
+        """Stop monitoring services."""
+        self._monitoring = False
+        if self._monitor_thread:
+            self._monitor_thread.join(timeout=2.0)
+            self._monitor_thread = None
 
+    def check_service(self, service: ServiceCheck) -> ServiceStatusResult:
+        """Check availability of a single service."""
+        start_time = time.time()
         try:
-            if service.url:
-                response = requests.get(service.url, timeout=self.config.timeout, verify=True)
-                latency = (time.time() - start) * 1000
-                
-                if response.status_code == 200:
-                    status = ServiceStatus.AVAILABLE if latency < self.config.max_latency_ms else ServiceStatus.DEGRADED
-                else:
-                    status = ServiceStatus.UNAVAILABLE
-            else:
-                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                sock.settimeout(self.config.timeout)
-                result = sock.connect_ex((service.host, service.port))
-                sock.close()
-                latency = (time.time() - start) * 1000
-                
-                status = ServiceStatus.AVAILABLE if result == 0 else ServiceStatus.UNAVAILABLE
-
-            with self._lock:
-                service.status = status
-                service.latency_ms = latency
-                service.last_check = datetime.now()
-                
-                if status == ServiceStatus.AVAILABLE:
-                    service.consecutive_failures = 0
-                else:
-                    service.consecutive_failures += 1
-                
-                if service.consecutive_failures >= self.config.failure_threshold:
-                    self._notify_callbacks('on_down', service)
-
-            return service
-
-        except Exception as e:
-            latency = (time.time() - start) * 1000
+            # Try to connect to the service
+            sock = socket.create_connection(
+                (service.host, service.port), 
+                timeout=service.timeout
+            )
+            response_time = time.time() - start_time
+            sock.close()
             
+            # Determine status based on response time
+            if response_time > self.config.degraded_threshold:
+                status = ServiceStatus.DEGRADED
+            else:
+                status = ServiceStatus.AVAILABLE
+            
+            result = ServiceStatusResult(
+                name=service.name,
+                status=status,
+                response_time=response_time,
+                consecutive_failures=0
+            )
+            
+        except Exception as e:
+            response_time = time.time() - start_time
+            result = ServiceStatusResult(
+                name=service.name,
+                status=ServiceStatus.UNAVAILABLE,
+                response_time=response_time,
+                error_message=str(e)
+            )
+            
+            # Update consecutive failures
             with self._lock:
-                service.status = ServiceStatus.UNAVAILABLE
-                service.latency_ms = latency
-                service.last_check = datetime.now()
-                service.consecutive_failures += 1
-                
-                if service.consecutive_failures >= self.config.failure_threshold:
-                    self._notify_callbacks('on_down', service)
+                if service.name in self._status_cache:
+                    result.consecutive_failures = self._status_cache[service.name].consecutive_failures + 1
+            
+            # Check if we should trigger callback
+            if result.consecutive_failures >= self.config.failure_threshold:
+                if self.config.callback:
+                    try:
+                        self.config.callback(service.name, result.status)
+                    except Exception as e:
+                        logger.error(f"Error in service status callback: {e}")
+        
+        # Update cache
+        with self._lock:
+            self._status_cache[service.name] = result
+        
+        return result
 
-            logger.error(f"Service check failed for {name}: {e}")
-            return service
-
-    def check_all(self) -> Dict[str, ServiceCheck]:
-        """Verifica todos los servicios."""
+    def check_all_services(self) -> Dict[str, ServiceStatusResult]:
+        """Check availability of all configured services."""
         results = {}
-        for name in list(self._services.keys()):
-            results[name] = self.check_service(name)
+        for service in self.config.services:
+            results[service.name] = self.check_service(service)
         return results
 
-    def is_available(self, name: str) -> bool:
-        """Verifica si servicio está disponible."""
+    def get_service_status(self, service_name: str) -> Optional[ServiceStatusResult]:
+        """Get cached status of a service."""
         with self._lock:
-            if name not in self._services:
-                return False
-            return self._services[name].status == ServiceStatus.AVAILABLE
+            return self._status_cache.get(service_name)
 
-    def register_callback(self, event: str, callback: Callable) -> None:
-        """Registra callback."""
-        if event in self._callbacks and callback not in self._callbacks[event]:
-            self._callbacks[event].append(callback)
-
-    def _notify_callbacks(self, event: str, service: ServiceCheck) -> None:
-        for cb in self._callbacks.get(event, []):
-            try:
-                cb(service)
-            except Exception as e:
-                logger.error(f"Callback error: {e}")
-
-    def start_monitoring(self) -> None:
-        """Inicia monitoreo continuo."""
-        if self._is_monitoring:
-            return
-        
-        self._is_monitoring = True
-        
-        def loop():
-            while self._is_monitoring:
-                self.check_all()
-                time.sleep(self.config.check_interval)
-        
-        t = threading.Thread(target=loop, daemon=True)
-        t.start()
-        logger.info("Service monitoring started")
-
-    def stop_monitoring(self) -> None:
-        """Detiene monitoreo."""
-        self._is_monitoring = False
-        logger.info("Service monitoring stopped")
-
-    def get_stats(self) -> Dict:
+    def get_all_status(self) -> Dict[str, ServiceStatusResult]:
+        """Get cached status of all services."""
         with self._lock:
-            available = sum(1 for s in self._services.values() if s.status == ServiceStatus.AVAILABLE)
-            unavailable = sum(1 for s in self._services.values() if s.status == ServiceStatus.UNAVAILABLE)
-            return {
-                "total_services": len(self._services),
-                "available": available,
-                "unavailable": unavailable,
-                "services": {
-                    name: {
-                        "status": s.status.value,
-                        "latency_ms": round(s.latency_ms, 2),
-                        "failures": s.consecutive_failures
-                    }
-                    for name, s in self._services.items()
-                }
-            }
+            return self._status_cache.copy()
+
+    def is_service_available(self, service_name: str) -> bool:
+        """Check if a service is available."""
+        result = self.get_service_status(service_name)
+        if result is None:
+            return False
+        return result.status == ServiceStatus.AVAILABLE
+
+    def _monitor_loop(self):
+        """Main monitoring loop."""
+        while self._monitoring:
+            self.check_all_services()
+            # Sleep for the minimum check interval
+            if self.config.services:
+                min_interval = min(s.check_interval for s in self.config.services)
+                time.sleep(min_interval)
+            else:
+                time.sleep(30.0)
 
 
-def create_service_validator(**kwargs) -> ServiceAvailabilityValidator:
-    return ServiceAvailabilityValidator(ServiceAvailabilityConfig(**kwargs))
+def create_service_validator(config: Optional[ServiceAvailabilityConfig] = None) -> ServiceAvailabilityValidator:
+    """Factory function to create a service availability validator."""
+    return ServiceAvailabilityValidator(config)

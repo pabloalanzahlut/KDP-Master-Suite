@@ -1,226 +1,205 @@
 """
-KDP_MASTER - Surveillance Module: Thread Stability Monitor
-==========================================================
-Monitorea threads y reinicia si detectan freeze.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Thread Stability Monitor Module for KDP_MASTER Surveillance
+Monitors thread health and restarts frozen threads.
 """
 
-import logging
 import threading
 import time
-import traceback
-from typing import Optional, Dict, List, Callable
-from dataclasses import dataclass, field
-from datetime import datetime
 from enum import Enum
-from collections import deque
+from dataclasses import dataclass, field
+from typing import Optional, Callable, Dict, Any, List
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class ThreadStatus(Enum):
+    """Status of a monitored thread."""
     RUNNING = "running"
     FROZEN = "frozen"
-    DEAD = "dead"
-    UNKNOWN = "unknown"
+    STOPPED = "stopped"
+    ERROR = "error"
+    RESTARTING = "restarting"
 
 
 @dataclass
 class ThreadSnapshot:
-    name: str
+    """Snapshot of thread state."""
     thread_id: int
+    thread_name: str
     status: ThreadStatus
-    last_activity: datetime
-    cpu_time: float = 0.0
-    error_count: int = 0
-    last_error: Optional[str] = None
+    last_heartbeat: float
+    cpu_percent: float = 0.0
+    memory_usage: float = 0.0
+    stack_trace: str = ""
 
 
 @dataclass
 class ThreadMonitorConfig:
-    freeze_threshold_seconds: float = 30.0
-    check_interval: float = 5.0
-    max_restart_attempts: int = 3
-    restart_delay: float = 2.0
-    track_cpu_time: bool = True
+    """Configuration for thread stability monitor."""
+    heartbeat_interval: float = 5.0  # Expected interval between heartbeats
+    freeze_threshold: float = 15.0  # Time without heartbeat to consider frozen
+    check_interval: float = 10.0  # How often to check threads
+    max_restarts: int = 3  # Maximum restart attempts before giving up
+    restart_callback: Optional[Callable[[str, ThreadStatus], None]] = None
 
 
 class ThreadStabilityMonitor:
-    """
-    Monitor de estabilidad de threads.
-    """
+    """Monitors thread health and restarts frozen threads."""
 
     def __init__(self, config: Optional[ThreadMonitorConfig] = None):
         self.config = config or ThreadMonitorConfig()
-        self._lock = threading.Lock()
-        self._tracked_threads: Dict[str, ThreadSnapshot] = {}
-        self._thread_functions: Dict[str, Callable] = {}
-        self._activity_markers: Dict[str, datetime] = {}
-        self._callbacks: Dict[str, List[Callable]] = {
-            'on_freeze': [],
-            'on_death': [],
-            'on_restart': [],
-        }
-        self._is_monitoring = False
+        self._monitored_threads: Dict[str, Dict[str, Any]] = {}
+        self._heartbeats: Dict[str, float] = {}
+        self._restart_counts: Dict[str, int] = {}
+        self._monitoring = False
+        self._monitor_thread: Optional[threading.Thread] = None
+        self._lock = threading.RLock()
 
-    def register_thread(self, name: str, func: Callable, args: tuple = (), kwargs: dict = None) -> threading.Thread:
-        """Registra y inicia un thread para monitoreo."""
-        if kwargs is None:
-            kwargs = {}
-        
-        def wrapped():
-            self._activity_markers[name] = datetime.now()
-            try:
-                func(*args, **kwargs)
-            except Exception as e:
-                logger.error(f"Thread {name} error: {e}")
-                with self._lock:
-                    if name in self._tracked_threads:
-                        self._tracked_threads[name].error_count += 1
-                        self._tracked_threads[name].last_error = str(e)
-        
-        thread = threading.Thread(target=wrapped, name=name, daemon=True)
-        self._thread_functions[name] = func
-        self._activity_markers[name] = datetime.now()
-        
+    def get_stats(self) -> dict:
+        """Get thread monitoring statistics."""
         with self._lock:
-            self._tracked_threads[name] = ThreadSnapshot(
-                name=name,
-                thread_id=thread.ident or 0,
-                status=ThreadStatus.RUNNING,
-                last_activity=datetime.now()
-            )
-        
-        thread.start()
-        logger.info(f"Registered and started thread: {name}")
-        return thread
-
-    def mark_activity(self, name: str) -> None:
-        """Marca actividad en un thread."""
-        with self._lock:
-            self._activity_markers[name] = datetime.now()
-            if name in self._tracked_threads:
-                self._tracked_threads[name].last_activity = datetime.now()
-
-    def _check_threads(self) -> Dict[str, ThreadStatus]:
-        """Verifica estado de todos los threads."""
-        now = datetime.now()
-        statuses = {}
-        
-        with self._lock:
-            for name in list(self._tracked_threads.keys()):
-                last_activity = self._activity_markers.get(name)
-                if not last_activity:
-                    statuses[name] = ThreadStatus.UNKNOWN
-                    continue
-                
-                elapsed = (now - last_activity).total_seconds()
-                
-                if elapsed > self.config.freeze_threshold_seconds:
-                    self._tracked_threads[name].status = ThreadStatus.FROZEN
-                    statuses[name] = ThreadStatus.FROZEN
-                    self._notify_callbacks('on_freeze', name, elapsed)
-                else:
-                    self._tracked_threads[name].status = ThreadStatus.RUNNING
-                    statuses[name] = ThreadStatus.RUNNING
-        
-        return statuses
-
-    def restart_thread(self, name: str) -> bool:
-        """Reinicia un thread congelado."""
-        with self._lock:
-            if name not in self._tracked_threads:
-                return False
-            
-            snapshot = self._tracked_threads[name]
-            snapshot.error_count += 1
-            
-            if snapshot.error_count > self.config.max_restart_attempts:
-                snapshot.status = ThreadStatus.DEAD
-                self._notify_callbacks('on_death', name)
-                return False
-        
-        logger.warning(f"Restarting frozen thread: {name}")
-        
-        if name in self._thread_functions:
-            self._activity_markers[name] = datetime.now()
-            
-            thread = threading.Thread(
-                target=self._thread_functions[name],
-                name=name,
-                daemon=True
-            )
-            with self._lock:
-                self._tracked_threads[name].thread_id = thread.ident or 0
-                self._tracked_threads[name].status = ThreadStatus.RUNNING
-                self._tracked_threads[name].last_activity = datetime.now()
-            
-            thread.start()
-            self._notify_callbacks('on_restart', name)
-            return True
-        
-        return False
-
-    def register_callback(self, event: str, callback: Callable) -> None:
-        """Registra callback."""
-        if event in self._callbacks and callback not in self._callbacks[event]:
-            self._callbacks[event].append(callback)
-
-    def _notify_callbacks(self, event: str, *args) -> None:
-        for cb in self._callbacks.get(event, []):
-            try:
-                cb(*args)
-            except Exception as e:
-                logger.error(f"Callback error: {e}")
-
-    def start_monitoring(self) -> None:
-        """Inicia monitoreo de threads."""
-        if self._is_monitoring:
-            return
-        
-        self._is_monitoring = True
-        
-        def loop():
-            while self._is_monitoring:
-                self._check_threads()
-                time.sleep(self.config.check_interval)
-        
-        t = threading.Thread(target=loop, daemon=True)
-        t.start()
-        logger.info("Thread monitoring started")
-
-    def stop_monitoring(self) -> None:
-        """Detiene monitoreo."""
-        self._is_monitoring = False
-        logger.info("Thread monitoring stopped")
-
-    def get_stats(self) -> Dict:
-        with self._lock:
-            frozen = sum(1 for s in self._tracked_threads.values() if s.status == ThreadStatus.FROZEN)
-            dead = sum(1 for s in self._tracked_threads.values() if s.status == ThreadStatus.DEAD)
+            total = len(self._monitored_threads)
+            running = sum(1 for tid in self._monitored_threads if self.get_thread_status(tid) == ThreadStatus.RUNNING)
+            frozen = sum(1 for tid in self._monitored_threads if self.get_thread_status(tid) == ThreadStatus.FROZEN)
             return {
-                "total_threads": len(self._tracked_threads),
+                "total_threads": total,
+                "running": running,
                 "frozen": frozen,
-                "dead": dead,
-                "threads": {
-                    name: {
-                        "status": s.status.value,
-                        "last_activity": s.last_activity.isoformat(),
-                        "errors": s.error_count
-                    }
-                    for name, s in self._tracked_threads.items()
-                }
+                "stopped": total - running - frozen,
+                "restart_counts": dict(self._restart_counts)
             }
 
-    def unregister_thread(self, name: str) -> None:
-        """Desregistra un thread."""
+    def start_monitoring(self):
+        """Start thread monitoring."""
+        if self._monitoring:
+            return
+        self._monitoring = True
+        self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
+        self._monitor_thread.start()
+
+    def stop_monitoring(self):
+        """Stop thread monitoring."""
+        self._monitoring = False
+        if self._monitor_thread:
+            self._monitor_thread.join(timeout=2.0)
+            self._monitor_thread = None
+
+    def register_thread(self, thread_id: str, thread: threading.Thread, 
+                       heartbeat_callback: Optional[Callable] = None):
+        """Register a thread for monitoring."""
         with self._lock:
-            self._tracked_threads.pop(name, None)
-            self._activity_markers.pop(name, None)
-            self._thread_functions.pop(name, None)
+            self._monitored_threads[thread_id] = {
+                'thread': thread,
+                'heartbeat_callback': heartbeat_callback,
+                'registered_at': time.time()
+            }
+            self._heartbeats[thread_id] = time.time()
+            self._restart_counts[thread_id] = 0
+
+    def heartbeat(self, thread_id: str):
+        """Record a heartbeat from a monitored thread."""
+        with self._lock:
+            if thread_id in self._heartbeats:
+                self._heartbeats[thread_id] = time.time()
+
+    def get_thread_status(self, thread_id: str) -> ThreadStatus:
+        """Get status of a monitored thread."""
+        with self._lock:
+            if thread_id not in self._monitored_threads:
+                return ThreadStatus.STOPPED
+            
+            thread_info = self._monitored_threads[thread_id]
+            thread = thread_info['thread']
+            
+            if not thread.is_alive():
+                return ThreadStatus.STOPPED
+            
+            last_heartbeat = self._heartbeats.get(thread_id, 0)
+            time_since_heartbeat = time.time() - last_heartbeat
+            
+            if time_since_heartbeat > self.config.freeze_threshold:
+                return ThreadStatus.FROZEN
+            
+            return ThreadStatus.RUNNING
+
+    def get_snapshot(self, thread_id: str) -> Optional[ThreadSnapshot]:
+        """Get a snapshot of thread state."""
+        with self._lock:
+            if thread_id not in self._monitored_threads:
+                return None
+            
+            thread_info = self._monitored_threads[thread_id]
+            thread = thread_info['thread']
+            status = self.get_thread_status(thread_id)
+            
+            return ThreadSnapshot(
+                thread_id=id(thread),
+                thread_name=thread.name,
+                status=status,
+                last_heartbeat=self._heartbeats.get(thread_id, 0)
+            )
+
+    def restart_thread(self, thread_id: str, thread_factory: Callable[[], threading.Thread]) -> bool:
+        """Restart a frozen or stopped thread."""
+        with self._lock:
+            # Check restart limit
+            if self._restart_counts.get(thread_id, 0) >= self.config.max_restarts:
+                logger.error(f"Thread {thread_id} exceeded max restarts ({self.config.max_restarts})")
+                return False
+            
+            # Stop old thread if alive
+            if thread_id in self._monitored_threads:
+                old_thread = self._monitored_threads[thread_id]['thread']
+                if old_thread.is_alive():
+                    # Can't force stop a thread in Python, but we can try to signal it
+                    pass
+            
+            # Create and start new thread
+            try:
+                new_thread = thread_factory()
+                new_thread.daemon = True
+                new_thread.start()
+                
+                # Update monitoring info
+                self._monitored_threads[thread_id] = {
+                    'thread': new_thread,
+                    'heartbeat_callback': None,
+                    'registered_at': time.time()
+                }
+                self._heartbeats[thread_id] = time.time()
+                self._restart_counts[thread_id] = self._restart_counts.get(thread_id, 0) + 1
+                
+                logger.info(f"Thread {thread_id} restarted (attempt {self._restart_counts[thread_id]})")
+                
+                # Notify callback
+                if self.config.restart_callback:
+                    try:
+                        self.config.restart_callback(thread_id, ThreadStatus.RESTARTING)
+                    except Exception as e:
+                        logger.error(f"Error in restart callback: {e}")
+                
+                return True
+                
+            except Exception as e:
+                logger.error(f"Failed to restart thread {thread_id}: {e}")
+                return False
+
+    def _monitor_loop(self):
+        """Main monitoring loop."""
+        while self._monitoring:
+            with self._lock:
+                for thread_id in list(self._monitored_threads.keys()):
+                    status = self.get_thread_status(thread_id)
+                    
+                    if status == ThreadStatus.FROZEN:
+                        logger.warning(f"Thread {thread_id} appears to be frozen")
+                        # Could trigger automatic restart here if configured
+            
+            time.sleep(self.config.check_interval)
 
 
-def create_thread_monitor(**kwargs) -> ThreadStabilityMonitor:
-    return ThreadStabilityMonitor(ThreadMonitorConfig(**kwargs))
+def create_thread_monitor(config: Optional[ThreadMonitorConfig] = None) -> ThreadStabilityMonitor:
+    """Factory function to create a thread stability monitor."""
+    return ThreadStabilityMonitor(config)

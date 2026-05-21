@@ -1,277 +1,121 @@
 """
-KDP_MASTER - Surveillance Module 15: TLS Enforcer
-=================================================
-Fuerza conexión segura para proteger las transcripciones en tránsito.
-Implementa TLS 1.3 y valida configuraciones de seguridad.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-18
+TLS Enforcer Module for KDP_MASTER Surveillance
+Forces secure TLS connections for surveillance operations.
 """
 
-import time
-import logging
+from enum import Enum
+from dataclasses import dataclass
+from typing import Optional, Dict, Any
 import ssl
 import socket
-from typing import Optional, Dict, Any, Tuple
-from dataclasses import dataclass, field
-from datetime import datetime
-from enum import Enum
-
-logger = logging.getLogger(__name__)
 
 
 class TLSVersion(Enum):
+    """Supported TLS versions."""
     TLS_1_0 = "TLSv1"
     TLS_1_1 = "TLSv1.1"
     TLS_1_2 = "TLSv1.2"
     TLS_1_3 = "TLSv1.3"
-    UNKNOWN = "unknown"
 
 
 @dataclass
 class TLSScanResult:
+    """Result of TLS connection scan."""
     host: str
     port: int
-    tls_version: TLSVersion
+    tls_version: Optional[TLSVersion]
     cipher: str
     cert_valid: bool
-    cert_expires: Optional[datetime]
-    security_score: int  # 0-100
-    vulnerabilities: list
-    timestamp: datetime = field(default_factory=datetime.now)
+    error: Optional[str] = None
 
 
 @dataclass
 class TLSConfig:
+    """Configuration for TLS enforcement."""
     min_version: TLSVersion = TLSVersion.TLS_1_2
-    require_valid_cert: bool = True
-    check_cert_expiry: bool = True
-    expiry_warning_days: int = 30
-    timeout_seconds: float = 10.0
+    verify_certificates: bool = True
+    timeout: float = 10.0
+    cipher_suites: Optional[list] = None
 
 
 class TLSEnforcer:
-    """
-    TLS Enforcer
-    Fuerza conexión segura TLS 1.3 y valida seguridad de conexiones.
-    """
-
-    DEFAULT_CONFIG = TLSConfig()
+    """Enforces TLS connections for secure communication."""
 
     def __init__(self, config: Optional[TLSConfig] = None):
-        self.config = config or self.DEFAULT_CONFIG
-        self._stats = {
-            'total_checks': 0,
-            'secure_connections': 0,
-            'weak_connections': 0,
-            'cert_errors': 0
-        }
+        self.config = config or TLSConfig()
 
     def enforce_tls(self, host: str, port: int = 443) -> TLSScanResult:
-        """
-        Fuerza y verifica conexión TLS segura.
-
-        Args:
-            host: Hostname
-            port: Puerto (default 443)
-
-        Returns:
-            TLSScanResult con análisis de seguridad
-        """
-        self._stats['total_checks'] += 1
-        
+        """Enforce TLS connection to host:port."""
         try:
-            # Create SSL context with secure defaults
+            # Create SSL context with minimum TLS version
             context = ssl.create_default_context()
             
-            # Force minimum TLS version
-            if self.config.min_version == TLSVersion.TLS_1_3:
-                context.minimum_version = ssl.TLSVersion.TLSv1_3
-            elif self.config.min_version == TLSVersion.TLS_1_2:
+            if self.config.min_version == TLSVersion.TLS_1_2:
                 context.minimum_version = ssl.TLSVersion.TLSv1_2
+            elif self.config.min_version == TLSVersion.TLS_1_3:
+                context.minimum_version = ssl.TLSVersion.TLSv1_3
+            else:
+                context.minimum_version = ssl.TLSVersion.TLSv1_2  # Default to TLS 1.2
             
-            # Security settings
-            context.check_hostname = self.config.require_valid_cert
-            context.verify_mode = ssl.CERT_REQUIRED if self.config.require_valid_cert else ssl.CERT_NONE
+            if not self.config.verify_certificates:
+                context.check_hostname = False
+                context.verify_mode = ssl.CERT_NONE
             
-            # Connect and get info
-            with socket.create_connection((host, port), timeout=self.config.timeout_seconds) as sock:
-                with context.wrap_socket(sock, server_hostname=host) as ssock:
-                    # Get TLS version
-                    tls_version_str = ssock.version()
-                    tls_version = self._parse_tls_version(tls_version_str)
-                    
-                    # Get cipher
+            if self.config.cipher_suites:
+                context.set_ciphers(':'.join(self.config.cipher_suites))
+            
+            # Connect and get TLS info
+            with socket.create_connection((host, port), timeout=self.config.timeout) as sock:
+                with context.wrap_socket(sock, server_host=host) as ssock:
+                    tls_version = ssock.version()
                     cipher = ssock.cipher()
-                    cipher_name = cipher[0] if cipher else "Unknown"
                     
-                    # Get certificate info
-                    cert = ssock.getpeercert()
+                    # Convert TLS version string to enum
+                    version_enum = None
+                    if tls_version:
+                        if 'TLSv1.3' in tls_version:
+                            version_enum = TLSVersion.TLS_1_3
+                        elif 'TLSv1.2' in tls_version:
+                            version_enum = TLSVersion.TLS_1_2
+                        elif 'TLSv1.1' in tls_version:
+                            version_enum = TLSVersion.TLS_1_1
+                        elif 'TLSv1' in tls_version:
+                            version_enum = TLSVersion.TLS_1_0
+                    
+                    # Check certificate validity
                     cert_valid = True
-                    cert_expires = None
-                    
-                    if cert and self.config.require_valid_cert:
-                        # Check expiration
-                        if self.config.check_cert_expiry and 'notAfter' in cert:
-                            try:
-                                expires_str = cert['notAfter']
-                                # Parse ASN.1 time format: 'May 15 12:00:00 2025 GMT'
-                                cert_expires = datetime.strptime(expires_str, '%b %d %H:%M:%S %Y %Z')
-                                
-                                # Check if expired or warning period
-                                if cert_expires < datetime.now():
-                                    cert_valid = False
-                                    self._stats['cert_errors'] += 1
-                                elif (cert_expires - datetime.now()).days < self.config.expiry_warning_days:
-                                    # Warning but still valid
-                                    pass
-                            except ValueError:
-                                # If we can't parse, assume valid for now
-                                pass
-                    
-                    # Calculate security score
-                    security_score = self._calculate_security_score(tls_version, cipher_name, cert_valid)
-                    
-                    # Check for known vulnerabilities
-                    vulnerabilities = self._check_vulnerabilities(tls_version, cipher_name)
-                    
-                    if security_score >= 80:
-                        self._stats['secure_connections'] += 1
-                    else:
-                        self._stats['weak_connections'] += 1
+                    if self.config.verify_certificates:
+                        cert = ssock.getpeercert()
+                        cert_valid = bool(cert)  # Simplified check
                     
                     return TLSScanResult(
                         host=host,
                         port=port,
-                        tls_version=tls_version,
-                        cipher=cipher_name,
-                        cert_valid=cert_valid,
-                        cert_expires=cert_expires,
-                        security_score=security_score,
-                        vulnerabilities=vulnerabilities
+                        tls_version=version_enum,
+                        cipher=cipher[0] if cipher else "",
+                        cert_valid=cert_valid
                     )
                     
-        except ssl.SSLError as e:
-            self._stats['cert_errors'] += 1
-            logger.warning(f"TLS/SSL error for {host}:{port}: {e}")
-            return TLSScanResult(
-                host=host,
-                port=port,
-                tls_version=TLSVersion.UNKNOWN,
-                cipher="",
-                cert_valid=False,
-                cert_expires=None,
-                security_score=0,
-                vulnerabilities=[f"SSL Error: {str(e)}"],
-                timestamp=datetime.now()
-            )
         except Exception as e:
-            logger.warning(f"TLS check failed for {host}:{port}: {e}")
             return TLSScanResult(
                 host=host,
                 port=port,
-                tls_version=TLSVersion.UNKNOWN,
+                tls_version=None,
                 cipher="",
                 cert_valid=False,
-                cert_expires=None,
-                security_score=0,
-                vulnerabilities=[f"Connection Error: {str(e)}"],
-                timestamp=datetime.now()
+                error=str(e)
             )
 
-    def _parse_tls_version(self, version_str: str) -> TLSVersion:
-        """Convierte string de versión a enum."""
-        version_map = {
-            'TLSv1.3': TLSVersion.TLS_1_3,
-            'TLSv1.2': TLSVersion.TLS_1_2,
-            'TLSv1.1': TLSVersion.TLS_1_1,
-            'TLSv1': TLSVersion.TLS_1_0
-        }
-        return version_map.get(version_str, TLSVersion.UNKNOWN)
-
-    def _calculate_security_score(self, tls_version: TLSVersion, cipher: str, cert_valid: bool) -> int:
-        """Calcula puntuación de seguridad (0-100)."""
-        score = 0
-        
-        # TLS version points (40 max)
-        tls_scores = {
-            TLSVersion.TLS_1_3: 40,
-            TLSVersion.TLS_1_2: 30,
-            TLSVersion.TLS_1_1: 15,
-            TLSVersion.TLS_1_0: 5,
-            TLSVersion.UNKNOWN: 0
-        }
-        score += tls_scores.get(tls_version, 0)
-        
-        # Cipher points (30 max)
-        # Simplified - in reality would check against weak cipher list
-        if any(weak in cipher.upper() for weak in ['RC4', 'DES', '3DES', 'MD5']):
-            score += 0  # Weak cipher
-        elif 'AES' in cipher.upper() and ('GCM' in cipher.upper() or 'CCM' in cipher.upper()):
-            score += 30  # Strong cipher
-        elif 'AES' in cipher.upper():
-            score += 20  # Good cipher
-        else:
-            score += 10  # Unknown/Others
-        
-        # Certificate points (20 max)
-        if cert_valid:
-            score += 20
-        # else: 0 points for invalid cert
-        
-        # Protocol handling (10 max) - simplified
-        score += 10  # Assume good for now
-        
-        return min(100, max(0, score))
-
-    def _check_vulnerabilities(self, tls_version: TLSVersion, cipher: str) -> list:
-        """Verifica vulnerabilidades conocidas."""
-        vulns = []
-        
-        # Known weak configurations
-        if tls_version in [TLSVersion.TLS_1_0, TLSVersion.TLS_1_1]:
-            vulns.append("OUTDATED_TLS_VERSION")
-        
-        if any(weak in cipher.upper() for weak in ['RC4', 'DES', '3DES', 'MD5']):
-            vulns.append("WEAK_CIPHER")
-        
-        # In a real implementation, this would check against CVE database
-        return vulns
-
-    def is_connection_secure(self, host: str, port: int = 443) -> bool:
-        """
-        Verifica rápidamente si una conexión es segura.
-
-        Args:
-            host: Hostname
-            port: Puerto
-
-        Returns:
-            True si la conexión cumple estándares de seguridad
-        """
+    def is_tls_enforced(self, host: str, port: int = 443) -> bool:
+        """Check if TLS is properly enforced for host:port."""
         result = self.enforce_tls(host, port)
-        return result.security_score >= 80 and result.cert_valid
-
-    def get_stats(self) -> Dict:
-        """Obtiene estadísticas del enforcer."""
-        total = self._stats['total_checks']
-        return {
-            **self._stats,
-            'secure_rate': self._stats['secure_connections'] / total if total > 0 else 0,
-            'weak_rate': self._stats['weak_connections'] / total if total > 0 else 0,
-            'cert_error_rate': self._stats['cert_errors'] / total if total > 0 else 0
-        }
-
-    def reset_stats(self) -> None:
-        """Resetea las estadísticas."""
-        self._stats = {
-            'total_checks': 0,
-            'secure_connections': 0,
-            'weak_connections': 0,
-            'cert_errors': 0
-        }
+        return (
+            result.tls_version is not None and
+            result.tls_version.value >= self.config.min_version.value and
+            result.cert_valid
+        )
 
 
 def create_tls_enforcer(config: Optional[TLSConfig] = None) -> TLSEnforcer:
-    """Factory function para crear TLSEnforcer."""
-    return TLSEnforcer(config=config)
+    """Factory function to create a TLS enforcer."""
+    return TLSEnforcer(config)

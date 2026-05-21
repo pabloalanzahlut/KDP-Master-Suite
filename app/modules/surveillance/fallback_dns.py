@@ -1,137 +1,176 @@
 """
-KDP_MASTER - Surveillance Module: Fallback DNS
-===============================================
-DNS alternativos si falla el servidor primario.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Fallback DNS Module for KDP_MASTER Surveillance
+Provides DNS resolution with fallback servers when primary DNS fails.
 """
 
-import logging
 import socket
-import threading
-from typing import Optional, Dict, List
+import time
+from enum import Enum
 from dataclasses import dataclass
-from datetime import datetime
+from typing import Optional, List, Callable
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
+class DNSResult(Enum):
+    """Result of DNS resolution attempt."""
+    SUCCESS = "success"
+    FAILED = "failed"
+    TIMEOUT = "timeout"
+
+
 @dataclass
-class DNSResult:
-    ip: Optional[str]
-    source: str
-    latency_ms: float
-    timestamp: datetime
-    success: bool
+class DNSQueryResult:
+    """Result of a DNS query."""
+    result: DNSResult
+    ip_address: str = ""
+    query_time: float = 0.0  # in seconds
+    server_used: str = ""
+    error_message: str = ""
 
 
 @dataclass
 class FallbackDNSConfig:
+    """Configuration for fallback DNS resolver."""
     primary_servers: List[str] = None
     fallback_servers: List[str] = None
-    timeout: float = 3.0
-    max_retries: int = 2
-    cache_ttl: int = 300
+    timeout: float = 5.0
+    retries: int = 2
+    fallback_threshold: int = 2  # Switch to fallback after this many consecutive failures
+
+    def __post_init__(self):
+        if self.primary_servers is None:
+            self.primary_servers = ["8.8.8.8", "8.8.4.4"]  # Google DNS
+        if self.fallback_servers is None:
+            self.fallback_servers = [
+                "1.1.1.1",      # Cloudflare DNS
+                "9.9.9.9",      # Quad9 DNS
+                "208.67.222.222" # OpenDNS
+            ]
 
 
 class FallbackDNSResolver:
-    """
-    Resolver DNS con fallback automático.
-    """
-
-    DEFAULT_PRIMARY = ['8.8.8.8', '1.1.1.1', '9.9.9.9']
-    DEFAULT_FALLBACK = ['208.67.222.222', '208.67.220.220', '64.6.64.6']
+    """DNS resolver with fallback capabilities."""
 
     def __init__(self, config: Optional[FallbackDNSConfig] = None):
         self.config = config or FallbackDNSConfig()
-        if self.config.primary_servers is None:
-            self.config.primary_servers = self.DEFAULT_PRIMARY
-        if self.config.fallback_servers is None:
-            self.config.fallback_servers = self.DEFAULT_FALLBACK
-        self._lock = threading.Lock()
-        self._cache: Dict[str, DNSResult] = {}
-        self._failure_counts: Dict[str, int] = {}
-        self._current_server_idx = 0
+        self._consecutive_failures = 0
+        self._using_fallback = False
+        self._last_query_time = 0.0
+        self._stats = {
+            "primary_queries": 0,
+            "fallback_queries": 0,
+            "failures": 0,
+            "successes": 0
+        }
 
-    def resolve(self, hostname: str) -> DNSResult:
-        """Resuelve hostname con fallback."""
-        with self._lock:
-            if hostname in self._cache:
-                cached = self._cache[hostname]
-                age = (datetime.now() - cached.timestamp).total_seconds()
-                if age < self.config.cache_ttl:
-                    logger.debug(f"Cache hit for {hostname}")
-                    return cached
-
-        for server in self.config.primary_servers:
-            result = self._try_resolve(hostname, server)
-            if result.success:
-                self._cache[hostname] = result
-                self._reset_failure_count(server)
-                return result
-
-        for server in self.config.fallback_servers:
-            result = self._try_resolve(hostname, server)
-            if result.success:
-                self._cache[hostname] = result
-                self._reset_failure_count(server)
-                logger.warning(f"Using fallback DNS server {server} for {hostname}")
-                return result
-
-        self._increment_failure_count(self.config.primary_servers[0])
-        return DNSResult(
-            ip=None, source="none", latency_ms=0,
-            timestamp=datetime.now(), success=False
+    def resolve(self, hostname: str) -> DNSQueryResult:
+        """Resolve a hostname using primary or fallback DNS servers."""
+        start_time = time.time()
+        
+        # Determine which servers to use
+        if self._should_use_fallback():
+            servers = self.fallback_servers
+            server_type = "fallback"
+        else:
+            servers = self.primary_servers
+            server_type = "primary"
+        
+        # Try each server until one works
+        for server_ip in servers:
+            try:
+                # Set timeout for this operation
+                old_timeout = socket.getdefaulttimeout()
+                socket.setdefaulttimeout(self.config.timeout)
+                
+                # Try to resolve the hostname
+                result = socket.getaddrinfo(hostname, None, socket.AF_INET)
+                ip_address = result[0][4][0]  # Extract IP address
+                
+                # Restore timeout
+                socket.setdefaulttimeout(old_timeout)
+                
+                # Success!
+                query_time = time.time() - start_time
+                self._last_query_time = time.time()
+                
+                if server_type == "fallback":
+                    self._stats["fallback_queries"] += 1
+                else:
+                    self._stats["primary_queries"] += 1
+                self._stats["successes"] += 1
+                self._consecutive_failures = 0  # Reset failure counter on success
+                self._using_fallback = (server_type == "fallback")
+                
+                return DNSQueryResult(
+                    result=DNSResult.SUCCESS,
+                    ip_address=ip_address,
+                    query_time=query_time,
+                    server_used=server_ip,
+                    error_message=""
+                )
+                
+            except Exception as e:
+                # Restore timeout in case of exception
+                try:
+                    socket.setdefaulttimeout(old_timeout)
+                except:
+                    pass
+                
+                logger.debug(f"DNS query to {server_ip} failed for {hostname}: {e}")
+                continue  # Try next server
+        
+        # All servers failed
+        query_time = time.time() - start_time
+        self._last_query_time = time.time()
+        self._consecutive_failures += 1
+        self._stats["failures"] += 1
+        if self._using_fallback:
+            self._stats["fallback_queries"] += 1
+        else:
+            self._stats["primary_queries"] += 1
+        
+        return DNSQueryResult(
+            result=DNSResult.FAILED,
+            query_time=query_time,
+            server_used=servers[0] if servers else "",
+            error_message=f"Failed to resolve {hostname} after trying all {len(servers)} servers"
         )
 
-    def _try_resolve(self, hostname: str, server: str) -> DNSResult:
-        """Intenta resolver con un servidor DNS específico."""
-        import time
-        start = time.time()
-        
-        try:
-            socket.setdefaulttimeout(self.config.timeout)
-            ip = socket.gethostbyname(hostname)
-            latency = (time.time() - start) * 1000
-            
-            return DNSResult(
-                ip=ip, source=server, latency_ms=latency,
-                timestamp=datetime.now(), success=True
-            )
-        except socket.gaierror as e:
-            self._increment_failure_count(server)
-            logger.debug(f"DNS resolution failed for {hostname} via {server}: {e}")
-            return DNSResult(
-                ip=None, source=server, latency_ms=0,
-                timestamp=datetime.now(), success=False
-            )
-        except Exception as e:
-            logger.debug(f"DNS error {server}: {e}")
-            return DNSResult(
-                ip=None, source=server, latency_ms=0,
-                timestamp=datetime.now(), success=False
-            )
+    def _should_use_fallback(self) -> bool:
+        """Determine if we should use fallback DNS servers."""
+        return self._consecutive_failures >= self.config.fallback_threshold
 
-    def _increment_failure_count(self, server: str) -> None:
-        self._failure_counts[server] = self._failure_counts.get(server, 0) + 1
+    def is_using_fallback(self) -> bool:
+        """Check if currently using fallback DNS servers."""
+        return self._using_fallback
 
-    def _reset_failure_count(self, server: str) -> None:
-        self._failure_counts[server] = 0
+    def get_stats(self) -> dict:
+        """Get DNS resolution statistics."""
+        return {
+            "primary_servers": self.config.primary_servers,
+            "fallback_servers": self.config.fallback_servers,
+            "primary_queries": self._stats["primary_queries"],
+            "fallback_queries": self._stats["fallback_queries"],
+            "failures": self._stats["failures"],
+            "successes": self._stats["successes"],
+            "using_fallback": self._using_fallback,
+            "consecutive_failures": self._consecutive_failures
+        }
 
-    def clear_cache(self) -> None:
-        with self._lock:
-            self._cache.clear()
-
-    def get_stats(self) -> Dict:
-        with self._lock:
-            return {
-                "cached_entries": len(self._cache),
-                "failure_counts": dict(self._failure_counts),
-                "primary_servers": self.config.primary_servers,
-                "fallback_servers": self.config.fallback_servers
-            }
+    def reset_stats(self):
+        """Reset DNS statistics."""
+        self._stats = {
+            "primary_queries": 0,
+            "fallback_queries": 0,
+            "failures": 0,
+            "successes": 0
+        }
+        self._consecutive_failures = 0
 
 
-def create_fallback_dns(**kwargs) -> FallbackDNSResolver:
-    return FallbackDNSResolver(FallbackDNSConfig(**kwargs))
+def create_fallback_dns(config: Optional[FallbackDNSConfig] = None) -> FallbackDNSResolver:
+    """Factory function to create a fallback DNS resolver."""
+    return FallbackDNSResolver(config)

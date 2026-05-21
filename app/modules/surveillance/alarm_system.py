@@ -1,81 +1,166 @@
 """
-Alarm System - Notifies if >3 consecutive failures
-CRÍTICO - Módulo de alertas
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Alarm System Module for KDP_MASTER Surveillance
+Triggers alarms when consecutive failures exceed thresholds.
 """
 
-import logging
 import time
-from typing import Dict, List, Optional, Callable
-from dataclasses import dataclass, field
+from enum import Enum
+from dataclasses import dataclass
+from typing import Optional, Callable, List
+import threading
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
+class Alarm(Enum):
+    """Types of alarms that can be triggered."""
+    CONSECUTIVE_FAILURES = "consecutive_failures"
+    RESPONSE_TIME_HIGH = "response_time_high"
+    DNS_FAILURES = "dns_failures"
+    CONNECTION_FAILURES = "connection_failures"
+    RESOURCE_EXHAUSTION = "resource_exhaustion"
+
+
 @dataclass
-class Alarm:
-    alarm_id: str
-    severity: str
-    message: str
-    timestamp: float
-    source: str
+class AlarmConfig:
+    """Configuration for alarm system."""
+    failure_threshold: int = 3          # Number of consecutive failures to trigger alarm
+    consecutive_failure_threshold: int = 3  # Alias for failure_threshold
+    failure_reset_time: float = 300.0   # Seconds after which failure count resets
+    check_interval: float = 60.0        # How often to check for alarm conditions
+    enable_notifications: bool = True   # Whether to send notifications
+    notification_callback: Optional[Callable[[Alarm, dict], None]] = None
+    cooldown_period: float = 0.0      # Seconds to wait before re-triggering same alarm
+
+    def __post_init__(self):
+        # Sync the two threshold fields
+        if self.consecutive_failure_threshold != 3:
+            self.failure_threshold = self.consecutive_failure_threshold
+        else:
+            self.consecutive_failure_threshold = self.failure_threshold
+
+
+# Alias for backward compatibility
+AlarmSystemConfig = AlarmConfig
 
 
 class AlarmSystem:
-    """
-    Sistema de alarmas para detectar fallos consecutivos.
-    """
+    """System for tracking failures and triggering alarms."""
 
-    def __init__(self, failure_threshold: int = 3):
-        self.failure_threshold = failure_threshold
-        self._consecutive_failures = 0
-        self._alarm_callback: Optional[Callable] = None
-        self._alarms: List[Alarm] = []
-        self._last_alarm_time = 0
-        self._cooldown_seconds = 60
+    def __init__(self, config: Optional[AlarmConfig] = None):
+        self.config = config or AlarmConfig()
+        self._failure_counts: dict = {}  # Track failures by type
+        self._last_failure_time: dict = {}  # Last time each failure type occurred
+        self._last_alarm_time: dict = {}  # Last time each alarm was triggered
+        self._lock = threading.RLock()
+        self._monitoring = False
+        self._monitor_thread: Optional[threading.Thread] = None
+        # Alias for backward compatibility
+        self._failure_counters = self._failure_counts
 
-    def record_failure(self, source: str, error_message: str) -> Optional[Alarm]:
-        self._consecutive_failures += 1
-        
-        if self._consecutive_failures >= self.failure_threshold:
-            # Check cooldown
-            if time.time() - self._last_alarm_time < self._cooldown_seconds:
-                return None
+    def start_monitoring(self):
+        """Start alarm monitoring in a background thread."""
+        if self._monitoring:
+            return
+        self._monitoring = True
+        self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
+        self._monitor_thread.start()
 
-            alarm = Alarm(
-                alarm_id=f"alarm_{int(time.time())}",
-                severity="CRITICAL",
-                message=f"{self._consecutive_failures} fallos consecutivos en {source}: {error_message}",
-                timestamp=time.time(),
-                source=source
-            )
+    def stop_monitoring(self):
+        """Stop alarm monitoring."""
+        self._monitoring = False
+        if self._monitor_thread:
+            self._monitor_thread.join(timeout=2.0)
+            self._monitor_thread = None
+
+    def record_failure(self, failure_type: str = "general"):
+        """Record a failure of the specified type."""
+        with self._lock:
+            current_time = time.time()
+            self._failure_counts[failure_type] = self._failure_counts.get(failure_type, 0) + 1
+            self._last_failure_time[failure_type] = current_time
+            logger.debug(f"Recorded failure of type '{failure_type}'. Count: {self._failure_counts[failure_type]}")
             
-            self._alarms.append(alarm)
-            self._last_alarm_time = time.time()
-            
-            logger.critical(f"ALARM: {alarm.message}")
-            
-            if self._alarm_callback:
-                self._alarm_callback(alarm)
-            
+            # Check if we should trigger an alarm immediately
+            alarm = self._check_and_trigger_alarm(failure_type, current_time)
             return alarm
 
+    def record_success(self, failure_type: str = "general"):
+        """Record a success, which resets the failure count for that type."""
+        with self._lock:
+            if failure_type in self._failure_counts:
+                logger.debug(f"Resetting failure count for type '{failure_type}' (was {self._failure_counts[failure_type]})")
+                self._failure_counts[failure_type] = 0
+                # Note: We don't reset last_failure_time on success, only on threshold
+
+    def _check_and_trigger_alarm(self, failure_type: str, current_time: float):
+        """Check if an alarm should be triggered for the given failure type."""
+        count = self._failure_counts.get(failure_type, 0)
+        last_time = self._last_failure_time.get(failure_type, 0)
+        last_alarm = self._last_alarm_time.get(failure_type, 0)
+        
+        # Check if we've reached the threshold
+        if count >= self.config.failure_threshold:
+            # Check if we're in cooldown period for this alarm type
+            if (current_time - last_alarm) < self.config.cooldown_period:
+                return None  # Still in cooldown
+            
+            # Check if failures are recent enough (within reset time)
+            if (current_time - last_time) <= self.config.failure_reset_time:
+                # Trigger the alarm
+                alarm = self._trigger_alarm(Alarm.CONSECUTIVE_FAILURES, {
+                    'failure_type': failure_type,
+                    'count': count,
+                    'threshold': self.config.failure_threshold,
+                    'time_window': self.config.failure_reset_time
+                })
+                self._last_alarm_time[failure_type] = current_time
+                return alarm
+        
         return None
 
-    def record_success(self) -> None:
-        self._consecutive_failures = 0
+    def _trigger_alarm(self, alarm_type: Alarm, details: dict):
+        """Trigger an alarm of the specified type."""
+        logger.warning(f"ALARM TRIGGERED: {alarm_type.value} - {details}")
+        
+        alarm = {"type": alarm_type, "details": details, "timestamp": time.time()}
+        
+        if self.config.enable_notifications and self.config.notification_callback:
+            try:
+                self.config.notification_callback(alarm_type, details)
+            except Exception as e:
+                logger.error(f"Error in alarm notification callback: {e}")
+        
+        return alarm
 
-    def set_alarm_callback(self, callback: Callable) -> None:
-        self._alarm_callback = callback
+    def get_failure_count(self, failure_type: str = "general") -> int:
+        """Get current failure count for a type."""
+        with self._lock:
+            return self._failure_counts.get(failure_type, 0)
 
-    def get_active_alarms(self) -> List[Alarm]:
-        return [a for a in self._alarms if time.time() - a.timestamp < 3600]
+    def reset_failure_count(self, failure_type: str = "general"):
+        """Manually reset failure count for a type."""
+        with self._lock:
+            if failure_type in self._failure_counts:
+                self._failure_counts[failure_type] = 0
 
-    def clear_alarms(self) -> None:
-        self._alarms.clear()
+    def _monitor_loop(self):
+        """Main monitoring loop to check for stale failures."""
+        while self._monitoring:
+            current_time = time.time()
+            with self._lock:
+                # Check each failure type for reset conditions
+                for failure_type, last_time in list(self._last_failure_time.items()):
+                    # If failures are old enough, reset the count
+                    if (current_time - last_time) > self.config.failure_reset_time:
+                        if self._failure_counts.get(failure_type, 0) > 0:
+                            logger.debug(f"Resetting stale failure count for '{failure_type}' after {self.config.failure_reset_time}s")
+                            self._failure_counts[failure_type] = 0
+            time.sleep(self.config.check_interval)
 
 
-def create_alarm_system(failure_threshold: int = 3) -> AlarmSystem:
-    return AlarmSystem(failure_threshold)
+def create_alarm_system(config: Optional[AlarmConfig] = None) -> AlarmSystem:
+    """Factory function to create an alarm system."""
+    return AlarmSystem(config)

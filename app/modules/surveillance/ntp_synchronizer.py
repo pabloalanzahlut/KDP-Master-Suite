@@ -1,163 +1,173 @@
 """
-KDP_MASTER - Surveillance Module: NTP Synchronizer
-===================================================
-Asegura timestamps correctos sincronizando con servidores NTP.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+NTP Synchronizer Module for KDP_MASTER Surveillance
+Synchronizes time with NTP servers and handles time drift.
 """
 
-import logging
 import time
 import threading
-from typing import Optional, Dict, Tuple
-from dataclasses import dataclass
-from datetime import datetime, timezone
 from enum import Enum
+from dataclasses import dataclass
+from typing import Optional, Callable
+import ntplib
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class SyncStatus(Enum):
-    SYNCED = "synced"
-    DRIFTING = "drifting"
-    UNSYNCED = "unsynced"
-    ERROR = "error"
+    """Status of NTP synchronization."""
+    UNSYNCHRONIZED = "unsynchronized"
+    SYNCHRONIZED = "synchronized"
+    FAILED = "failed"
 
 
 @dataclass
 class NTPResult:
-    server: str
-    offset_ms: float
-    delay_ms: float
-    timestamp: datetime
+    """Result of an NTP synchronization attempt."""
     status: SyncStatus
-    stratum: int = 0
+    offset: float = 0.0  # Offset in seconds
+    delay: float = 0.0   # Round trip delay
+    timestamp: float = 0.0  # Local timestamp of the sync
+    server: str = ""     # NTP server used
+    error_message: str = ""  # Error message if status is FAILED
 
 
 @dataclass
 class NTPSynchronizerConfig:
+    """Configuration for NTP synchronization."""
     servers: list = None
-    check_interval: int = 300
-    max_offset_ms: float = 1000.0
-    drift_threshold_ms: float = 100.0
-    auto_adjust: bool = True
+    sync_interval: float = 3600.0  # Sync every hour by default
+    timeout: float = 5.0
+    retry_attempts: int = 3
+    retry_delay: float = 1.0
+    offset_threshold: float = 0.1  # Threshold to consider offset significant (seconds)
+
+    def __post_init__(self):
+        if self.servers is None:
+            self.servers = [
+                "time.google.com",
+                "time.windows.com",
+                "time.nist.gov",
+                "pool.ntp.org"
+            ]
 
 
 class NTPSynchronizer:
-    """
-    Sincronizador NTP para timestamps precisos.
-    """
-
-    DEFAULT_SERVERS = [
-        'pool.ntp.org',
-        'time.google.com',
-        'time.cloudflare.com',
-        'ntp.ubuntu.com'
-    ]
+    """Synchronizes system time with NTP servers."""
 
     def __init__(self, config: Optional[NTPSynchronizerConfig] = None):
         self.config = config or NTPSynchronizerConfig()
-        if self.config.servers is None:
-            self.config.servers = self.DEFAULT_SERVERS
-        self._lock = threading.Lock()
-        self._last_sync: Optional[datetime] = None
-        self._last_offset: float = 0.0
-        self._status: SyncStatus = SyncStatus.UNSYNCED
-        self._is_syncing = False
+        self._last_sync_result: Optional[NTPResult] = None
+        self._last_sync_time: float = 0.0
+        self._monitoring = False
+        self._monitor_thread: Optional[threading.Thread] = None
+        self._offset_callback: Optional[Callable[[float], None]] = None
 
-    def _get_ntp_time(self, server: str) -> Optional[Tuple[float, float]]:
-        """Obtiene tiempo NTP (retorna offset, delay)."""
-        try:
-            import socket
-            import struct
-            
-            NTP_PACKET = b'\x1b' + 47 * b'\0'
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            sock.settimeout(5.0)
-            
-            t1 = time.time()
-            sock.sendto(NTP_PACKET, (server, 123))
-            data, _ = sock.recvfrom(1024)
-            t4 = time.time()
-            sock.close()
-            
-            t2, t3 = struct.unpack('!8I', data)[-2:]
-            t2 -= 2208988800
-            t3 -= 2208988800
-            
-            offset = ((t2 - t1) + (t3 - t4)) / 2
-            delay = (t4 - t1) - (t3 - t2)
-            
-            return offset, delay * 1000
-        except Exception as e:
-            logger.debug(f"NTP request to {server} failed: {e}")
-            return None
+    def start_monitoring(self):
+        """Start NTP synchronization monitoring in a background thread."""
+        if self._monitoring:
+            return
+        self._monitoring = True
+        self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
+        self._monitor_thread.start()
 
-    def sync(self) -> Optional[NTPResult]:
-        """Sincroniza con servidor NTP."""
-        with self._lock:
-            if self._is_syncing:
-                return None
-            self._is_syncing = True
+    def stop_monitoring(self):
+        """Stop NTP synchronization monitoring."""
+        self._monitoring = False
+        if self._monitor_thread:
+            self._monitor_thread.join(timeout=2.0)
+            self._monitor_thread = None
 
-        try:
-            for server in self.config.servers:
-                result = self._get_ntp_time(server)
-                if result:
-                    offset, delay = result
-                    offset_ms = offset * 1000
-                    
-                    with self._lock:
-                        self._last_offset = offset_ms
-                        self._last_sync = datetime.now()
-                        
-                        if abs(offset_ms) < self.config.drift_threshold_ms:
-                            self._status = SyncStatus.SYNCED
-                        elif abs(offset_ms) < self.config.max_offset_ms:
-                            self._status = SyncStatus.DRIFTING
-                        else:
-                            self._status = SyncStatus.UNSYNCED
-                    
-                    return NTPResult(
-                        server=server,
-                        offset_ms=offset_ms,
-                        delay_ms=delay,
-                        timestamp=datetime.now(),
-                        status=self._status
-                    )
-            
-            with self._lock:
-                self._status = SyncStatus.ERROR
-            
-            return None
+    def set_offset_callback(self, callback: Callable[[float], None]):
+        """Set a callback to be called when significant time offset is detected."""
+        self._offset_callback = callback
 
-        finally:
-            with self._lock:
-                self._is_syncing = False
+    def get_status(self) -> SyncStatus:
+        """Get current sync status."""
+        if self._last_sync_result:
+            return self._last_sync_result.status
+        return SyncStatus.UNSYNCHRONIZED
 
-    def get_corrected_time(self) -> datetime:
-        """Retorna tiempo corregido según offset."""
-        with self._lock:
-            offset = self._last_offset
+    def sync_now(self) -> NTPResult:
+        """Perform an immediate NTP synchronization."""
+        return self._perform_sync()
+
+    def get_last_sync_result(self) -> Optional[NTPResult]:
+        """Get the result of the last synchronization attempt."""
+        return self._last_sync_result
+
+    def need_sync(self) -> bool:
+        """Check if time synchronization is needed."""
+        if self._last_sync_time == 0.0:
+            return True
+        return (time.time() - self._last_sync_time) > self.config.sync_interval
+
+    def _perform_sync(self) -> NTPResult:
+        """Perform NTP synchronization with retry logic."""
+        start_time = time.time()
         
-        uncorrected = datetime.now(timezone.utc)
-        corrected = uncorrected.timestamp() + (offset / 1000)
-        return datetime.fromtimestamp(corrected, tz=timezone.utc)
+        for attempt in range(self.config.retry_attempts):
+            for server in self.config.servers:
+                try:
+                    client = ntplib.NTPClient()
+                    response = client.request(server, version=3, timeout=self.config.timeout)
+                    
+                    offset = response.offset
+                    delay = response.delay
+                    timestamp = response.tx_time
+                    
+                    result = NTPResult(
+                        status=SyncStatus.SYNCHRONIZED,
+                        offset=offset,
+                        delay=delay,
+                        timestamp=timestamp,
+                        server=server,
+                        error_message=""
+                    )
+                    
+                    self._last_sync_result = result
+                    self._last_sync_time = time.time()
+                    
+                    # Check if offset is significant and trigger callback
+                    if self._offset_callback and abs(offset) > self.config.offset_threshold:
+                        try:
+                            self._offset_callback(offset)
+                        except Exception as e:
+                            logger.warning(f"Error in offset callback: {e}")
+                    
+                    logger.info(f"NTP sync successful with {server}: offset={offset:.3f}s")
+                    return result
+                    
+                except ntplib.NTPException as e:
+                    logger.debug(f"NTP error with {server}: {e}")
+                    continue
+                except Exception as e:
+                    logger.debug(f"Unexpected error with {server}: {e}")
+                    continue
+            
+            # If we got here, all servers failed for this attempt
+            if attempt < self.config.retry_attempts - 1:
+                time.sleep(self.config.retry_delay)
+        
+        # All attempts failed
+        result = NTPResult(
+            status=SyncStatus.FAILED,
+            error_message=f"Failed to synchronize with any NTP server after {self.config.retry_attempts} attempts"
+        )
+        self._last_sync_result = result
+        self._last_sync_time = time.time()
+        logger.warning("NTP synchronization failed")
+        return result
 
-    def get_status(self) -> Dict:
-        with self._lock:
-            return {
-                "status": self._status.value,
-                "last_sync": self._last_sync.isoformat() if self._last_sync else None,
-                "last_offset_ms": self._last_offset,
-                "servers": self.config.servers
-            }
-
-    def is_synced(self) -> bool:
-        with self._lock:
-            return self._status == SyncStatus.SYNCED
+    def _monitor_loop(self):
+        """Main monitoring loop."""
+        while self._monitoring:
+            if self.need_sync():
+                self.sync_now()
+            time.sleep(min(60, self.config.sync_interval))  # Check at least every minute
 
 
-def create_ntp_synchronizer(**kwargs) -> NTPSynchronizer:
-    return NTPSynchronizer(NTPSynchronizerConfig(**kwargs))
+def create_ntp_synchronizer(config: Optional[NTPSynchronizerConfig] = None) -> NTPSynchronizer:
+    """Factory function to create an NTP synchronizer."""
+    return NTPSynchronizer(config)

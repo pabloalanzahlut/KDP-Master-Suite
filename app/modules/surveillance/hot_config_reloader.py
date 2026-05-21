@@ -1,244 +1,196 @@
 """
-KDP_MASTER - Surveillance Module: Hot Config Reloader
-====================================================
-Aplica cambios de configuración sin reiniciar.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Hot Config Reloader Module for KDP_MASTER Surveillance
+Reloads configuration without restarting the surveillance process.
 """
 
 import os
-import json
-import logging
-import threading
 import time
-import hashlib
-from typing import Optional, Dict, Any, Callable
-from dataclasses import dataclass
-from datetime import datetime
+import json
+from enum import Enum
+from dataclasses import dataclass, field
+from typing import Optional, Callable, Dict, Any, List
+import threading
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
+class ConfigChangeType(Enum):
+    """Type of configuration change."""
+    ADDED = "added"
+    MODIFIED = "modified"
+    DELETED = "deleted"
+
+
 @dataclass
 class ConfigChange:
+    """Represents a configuration change."""
     key: str
-    old_value: Any
-    new_value: Any
-    timestamp: datetime
-    source: str = "manual"
+    change_type: ConfigChangeType
+    old_value: Any = None
+    new_value: Any = None
+    timestamp: float = field(default_factory=time.time)
 
 
 @dataclass
 class HotReloaderConfig:
-    config_file: str = "config.json"
-    check_interval: int = 5
-    auto_backup: bool = True
-    backup_dir: str = "backups"
+    """Configuration for hot config reloader."""
+    config_file: str = "surveillance_config.json"
+    check_interval: float = 5.0  # How often to check for changes
+    auto_reload: bool = True
+    callback: Optional[Callable[[ConfigChange], None]] = None
+    validate_before_reload: bool = True
 
 
 class HotConfigReloader:
-    """
-    Recargador de configuración en caliente.
-    """
+    """Reloads configuration without restarting."""
 
     def __init__(self, config: Optional[HotReloaderConfig] = None):
         self.config = config or HotReloaderConfig()
-        self._lock = threading.Lock()
-        self._config: Dict[str, Any] = {}
-        self._last_hash: Optional[str] = None
-        self._callbacks: Dict[str, list] = {}
-        self._change_history: list = []
-        self._is_monitoring = False
+        self._current_config: Dict[str, Any] = {}
+        self._last_modified: float = 0.0
+        self._monitoring = False
         self._monitor_thread: Optional[threading.Thread] = None
+        self._lock = threading.RLock()
+        self._change_history: List[ConfigChange] = []
 
-    def load(self) -> Dict[str, Any]:
-        """Carga configuración desde archivo."""
-        if not os.path.exists(self.config.config_file):
-            logger.warning(f"Config file not found: {self.config.config_file}")
-            return {}
-        
-        try:
-            with open(self.config.config_file, 'r') as f:
-                self._config = json.load(f)
-            self._last_hash = self._compute_hash()
-            logger.info(f"Configuration loaded from {self.config.config_file}")
-            return self._config
-        except Exception as e:
-            logger.error(f"Failed to load config: {e}")
-            return {}
-
-    def save(self) -> bool:
-        """Guarda configuración a archivo."""
-        try:
-            if self.config.auto_backup:
-                self._create_backup()
-            
-            with open(self.config.config_file, 'w') as f:
-                json.dump(self._config, f, indent=2)
-            
-            self._last_hash = self._compute_hash()
-            logger.info(f"Configuration saved to {self.config.config_file}")
-            return True
-        except Exception as e:
-            logger.error(f"Failed to save config: {e}")
-            return False
-
-    def get(self, key: str, default: Any = None) -> Any:
-        """Obtiene valor de configuración."""
-        return self._config.get(key, default)
-
-    def set(self, key: str, value: Any, save: bool = True) -> None:
-        """Establece valor de configuración."""
-        with self._lock:
-            old_value = self._config.get(key)
-            self._config[key] = value
-            
-            change = ConfigChange(
-                key=key,
-                old_value=old_value,
-                new_value=value,
-                timestamp=datetime.now()
-            )
-            self._change_history.append(change)
-            
-            self._notify_callbacks('on_change', change)
-        
-        if save:
-            self.save()
-
-    def update(self, updates: Dict[str, Any], save: bool = True) -> None:
-        """Actualiza múltiples valores."""
-        changes = []
-        
-        with self._lock:
-            for key, value in updates.items():
-                old_value = self._config.get(key)
-                self._config[key] = value
-                changes.append(ConfigChange(
-                    key=key,
-                    old_value=old_value,
-                    new_value=value,
-                    timestamp=datetime.now()
-                ))
-            
-            self._change_history.extend(changes)
-            
-            for change in changes:
-                self._notify_callbacks('on_change', change)
-        
-        if save:
-            self.save()
-
-    def _compute_hash(self) -> Optional[str]:
-        """Computa hash del archivo."""
-        if not os.path.exists(self.config.config_file):
-            return None
-        try:
-            with open(self.config.config_file, 'rb') as f:
-                return hashlib.md5(f.read()).hexdigest()
-        except Exception:
-            return None
-
-    def _has_changes(self) -> bool:
-        """Verifica si hay cambios en el archivo."""
-        current_hash = self._compute_hash()
-        return current_hash != self._last_hash
-
-    def _create_backup(self) -> None:
-        """Crea backup de configuración."""
-        if not os.path.exists(self.config.config_file):
+    def start_monitoring(self):
+        """Start monitoring for configuration changes."""
+        if self._monitoring:
             return
-        
-        import shutil
-        os.makedirs(self.config.backup_dir, exist_ok=True)
-        
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        backup_path = os.path.join(self.config.backup_dir, f"config_{timestamp}.json")
-        shutil.copy2(self.config.config_file, backup_path)
-        
-        backups = sorted([
-            f for f in os.listdir(self.config.backup_dir)
-            if f.startswith("config_")
-        ], reverse=True)
-        
-        while len(backups) > 10:
-            os.remove(os.path.join(self.config.backup_dir, backups.pop()))
-
-    def check_for_changes(self) -> bool:
-        """Verifica cambios y recarga si es necesario."""
-        if not self._has_changes():
-            return False
-        
-        logger.info("Configuration file changed, reloading...")
-        
-        old_config = dict(self._config)
-        self.load()
-        
-        changes = []
-        for key in set(list(old_config.keys()) + list(self._config.keys())):
-            if old_config.get(key) != self._config.get(key):
-                changes.append(ConfigChange(
-                    key=key,
-                    old_value=old_config.get(key),
-                    new_value=self._config.get(key),
-                    timestamp=datetime.now()
-                ))
-        
-        for change in changes:
-            self._notify_callbacks('on_change', change)
-        
-        self._notify_callbacks('on_reload', old_config, dict(self._config))
-        
-        return True
-
-    def register_callback(self, event: str, callback: Callable) -> None:
-        """Registra callback para eventos."""
-        if event not in self._callbacks:
-            self._callbacks[event] = []
-        if callback not in self._callbacks[event]:
-            self._callbacks[event].append(callback)
-
-    def _notify_callbacks(self, event: str, *args) -> None:
-        for cb in self._callbacks.get(event, []):
-            try:
-                cb(*args)
-            except Exception as e:
-                logger.error(f"Callback error: {e}")
-
-    def start_monitoring(self) -> None:
-        """Inicia monitoreo de cambios."""
-        if self._is_monitoring:
-            return
-        
-        self._is_monitoring = True
+        self._monitoring = True
+        # Load initial config
+        self._load_config()
         self._monitor_thread = threading.Thread(target=self._monitor_loop, daemon=True)
         self._monitor_thread.start()
-        logger.info("Hot config monitoring started")
 
-    def stop_monitoring(self) -> None:
-        """Detiene monitoreo."""
-        self._is_monitoring = False
-        logger.info("Hot config monitoring stopped")
+    def stop_monitoring(self):
+        """Stop monitoring for configuration changes."""
+        self._monitoring = False
+        if self._monitor_thread:
+            self._monitor_thread.join(timeout=2.0)
+            self._monitor_thread = None
 
-    def _monitor_loop(self) -> None:
-        """Loop de monitoreo."""
-        while self._is_monitoring:
-            self.check_for_changes()
+    def set(self, key: str, value: Any):
+        """Set a configuration value."""
+        with self._lock:
+            self._current_config[key] = value
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Get a configuration value."""
+        with self._lock:
+            return self._current_config.get(key, default)
+
+    def reload(self) -> bool:
+        """Manually reload configuration."""
+        return self._load_config()
+
+    def get_config(self) -> Dict[str, Any]:
+        """Get current configuration."""
+        with self._lock:
+            return self._current_config.copy()
+
+    def get_change_history(self) -> List[ConfigChange]:
+        """Get history of configuration changes."""
+        with self._lock:
+            return list(self._change_history)
+
+    def _load_config(self) -> bool:
+        """Load configuration from file."""
+        try:
+            if not os.path.exists(self.config.config_file):
+                logger.debug(f"Config file {self.config.config_file} does not exist")
+                return False
+            
+            # Check modification time
+            mtime = os.path.getmtime(self.config.config_file)
+            if mtime <= self._last_modified:
+                return False  # No change
+            
+            # Read new config
+            with open(self.config.config_file, 'r') as f:
+                new_config = json.load(f)
+            
+            # Detect changes
+            changes = self._detect_changes(self._current_config, new_config)
+            
+            # Validate if configured
+            if self.config.validate_before_reload:
+                if not self._validate_config(new_config):
+                    logger.warning("New configuration failed validation, skipping reload")
+                    return False
+            
+            # Apply new config
+            with self._lock:
+                self._current_config = new_config
+                self._last_modified = mtime
+                self._change_history.extend(changes)
+            
+            # Notify callback for each change
+            if self.config.callback:
+                for change in changes:
+                    try:
+                        self.config.callback(change)
+                    except Exception as e:
+                        logger.error(f"Error in config change callback: {e}")
+            
+            if changes:
+                logger.info(f"Configuration reloaded with {len(changes)} changes")
+            
+            return True
+            
+        except Exception as e:
+            logger.error(f"Failed to reload configuration: {e}")
+            return False
+
+    def _detect_changes(self, old_config: Dict[str, Any], 
+                        new_config: Dict[str, Any]) -> List[ConfigChange]:
+        """Detect changes between old and new configuration."""
+        changes = []
+        
+        # Check for added/modified keys
+        for key, new_value in new_config.items():
+            if key not in old_config:
+                changes.append(ConfigChange(
+                    key=key,
+                    change_type=ConfigChangeType.ADDED,
+                    new_value=new_value
+                ))
+            elif old_config[key] != new_value:
+                changes.append(ConfigChange(
+                    key=key,
+                    change_type=ConfigChangeType.MODIFIED,
+                    old_value=old_config[key],
+                    new_value=new_value
+                ))
+        
+        # Check for deleted keys
+        for key in old_config:
+            if key not in new_config:
+                changes.append(ConfigChange(
+                    key=key,
+                    change_type=ConfigChangeType.DELETED,
+                    old_value=old_config[key]
+                ))
+        
+        return changes
+
+    def _validate_config(self, config: Dict[str, Any]) -> bool:
+        """Validate configuration before applying."""
+        # Basic validation - can be extended
+        if not isinstance(config, dict):
+            return False
+        return True
+
+    def _monitor_loop(self):
+        """Main monitoring loop."""
+        while self._monitoring:
+            if self.config.auto_reload:
+                self._load_config()
             time.sleep(self.config.check_interval)
 
-    def get_change_history(self) -> list:
-        """Retorna historial de cambios."""
-        return list(self._change_history)
 
-    def rollback(self, key: str) -> bool:
-        """Revierte un cambio específico."""
-        for change in reversed(self._change_history):
-            if change.key == key:
-                self.set(key, change.old_value)
-                return True
-        return False
-
-
-def create_hot_reloader(**kwargs) -> HotConfigReloader:
-    return HotConfigReloader(HotReloaderConfig(**kwargs))
+def create_hot_reloader(config: Optional[HotReloaderConfig] = None) -> HotConfigReloader:
+    """Factory function to create a hot config reloader."""
+    return HotConfigReloader(config)

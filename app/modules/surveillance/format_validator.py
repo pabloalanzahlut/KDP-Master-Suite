@@ -1,299 +1,255 @@
 """
-KDP_MASTER - Surveillance Module 19: Format Validator
-=====================================================
-Validador de Formato de Transcripción: Verifica que el archivo descargado 
-sea texto válido antes de guardarlo.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-18
+Format Validator Module for KDP_MASTER Surveillance
+Validates format of transcription files (SRT, VTT, etc.).
 """
 
-import time
-import logging
 import re
-import chardet
-from typing import Optional, Dict, Any, List, Tuple
-from dataclasses import dataclass, field
-from datetime import datetime
 from enum import Enum
+from dataclasses import dataclass
+from typing import Optional, List, Pattern
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class FormatStatus(Enum):
-    VALID_TEXT = "valid_text"
-    BINARY_DATA = "binary_data"
-    EMPTY = "empty"
-    TOO_LARGE = "too_large"
-    INVALID_ENCODING = "invalid_encoding"
-    UNKNOWN = "unknown"
+    """Status of format validation."""
+    VALID = "valid"
+    INVALID_FORMAT = "invalid_format"
+    EMPTY_FILE = "empty_file"
+    UNSUPPORTED_FORMAT = "unsupported_format"
+    ERROR = "error"
 
 
 @dataclass
 class FormatValidationResult:
+    """Result of format validation."""
     status: FormatStatus
-    is_valid: bool
-    encoding: Optional[str]
-    confidence: float
-    size_bytes: int
-    line_count: int
-    char_count: int
-    has_null_bytes: bool
-    sample_text: Optional[str] = None
-    error_message: Optional[str] = None
-    timestamp: datetime = field(default_factory=datetime.now)
+    format_type: str = ""  # 'srt', 'vtt', 'txt', etc.
+    line_count: int = 0
+    error_lines: List[int] = None
+    error_message: str = ""
+    suggestions: List[str] = None
+
+    def __post_init__(self):
+        if self.error_lines is None:
+            self.error_lines = []
+        if self.suggestions is None:
+            self.suggestions = []
 
 
 @dataclass
 class FormatConfig:
-    max_size_mb: float = 10.0
-    min_size_bytes: int = 1
-    allowed_encodings: List[str] = None
-    binary_threshold: float = 0.3  # Ratio of non-text bytes to consider binary
-    sample_size: int = 1024  # Bytes to sample for format detection
-    require_printable: bool = True
-    max_control_chars_ratio: float = 0.1  # Max ratio of control characters
+    """Configuration for format validation."""
+    allowed_formats: List[str] = None
+    max_line_length: int = 1000
+    require_timestamps: bool = True
+    ignore_whitespace_lines: bool = True
+
+    def __post_init__(self):
+        if self.allowed_formats is None:
+            self.allowed_formats = ['srt', 'vtt', 'txt']
 
 
 class FormatValidator:
-    """
-    Validador de Formato de Transcripción
-    Verifica que el contenido sea texto válido antes de procesarlo.
-    """
-
-    DEFAULT_CONFIG = FormatConfig(
-        allowed_encodings=['utf-8', 'ascii', 'latin-1', 'cp1252']
-    )
+    """Validates transcription file formats."""
 
     def __init__(self, config: Optional[FormatConfig] = None):
-        self.config = config or self.DEFAULT_CONFIG
-        if self.config.allowed_encodings is None:
-            self.config.allowed_encodings = ['utf-8', 'ascii']
+        self.config = config or FormatConfig()
+        self._format_patterns = self._compile_patterns()
+
+    def _compile_patterns(self) -> dict:
+        """Compile regex patterns for each format."""
+        patterns = {}
+        # SRT pattern: number, timestamp, text, blank line
+        patterns['srt'] = re.compile(
+            r'^\d+\s*$'  # sequence number
+            r'|^\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*$'  # timestamp
+            r'|^.+$'  # text lines (non-empty)
+            r'|^\s*$'  # blank line
+        , re.MULTILINE)
         
-        self._stats = {
-            'total_validations': 0,
-            'valid_text': 0,
-            'binary_data': 0,
-            'empty': 0,
-            'too_large': 0,
-            'invalid_encoding': 0
-        }
-
-    def validate_format(self, data: bytes) -> FormatValidationResult:
-        """
-        Valida el formato de los datos.
-
-        Args:
-            data: Bytes a validar
-
-        Returns:
-            FormatValidationResult con resultado de validación
-        """
-        self._stats['total_validations'] += 1
+        # VTT pattern: optional header, then timestamp lines
+        patterns['vtt'] = re.compile(
+            r'^WEBVTT.*$'  # header
+            r'|^\d{2}:\d{2}:\d{2}[.\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[.\.]\d{3}\s*$'  # timestamp
+            r'|^.+$'  # text
+            r'|^\s*$'  # blank
+        , re.MULTILINE)
         
-        # Check size
-        size_bytes = len(data)
-        if size_bytes == 0:
-            self._stats['empty'] += 1
+        # TXT pattern: just lines of text
+        patterns['txt'] = re.compile(r'.*', re.MULTILINE)
+        
+        return patterns
+
+    def validate_format(self, content: str, filename: Optional[str] = None) -> FormatValidationResult:
+        """Validate the format of transcription content."""
+        if not content or not content.strip():
             return FormatValidationResult(
-                status=FormatStatus.EMPTY,
-                is_valid=False,
-                encoding=None,
-                confidence=0.0,
-                size_bytes=0,
+                status=FormatStatus.EMPTY_FILE,
+                format_type="",
                 line_count=0,
-                char_count=0,
-                has_null_bytes=False,
-                error_message="Empty data"
+                error_message="File is empty",
+                suggestions=["Provide a non-empty transcription file"]
             )
         
-        max_size_bytes = int(self.config.max_size_mb * 1024 * 1024)
-        if size_bytes > max_size_bytes:
-            self._stats['too_large'] += 1
+        # Detect format from filename or content
+        format_type = self._detect_format(content, filename)
+        
+        if format_type not in self.config.allowed_formats:
             return FormatValidationResult(
-                status=FormatStatus.TOO_LARGE,
-                is_valid=False,
-                encoding=None,
-                confidence=0.0,
-                size_bytes=size_bytes,
-                line_count=0,
-                char_count=0,
-                has_null_bytes=False,
-                error_message=f"Data too large: {size_bytes} bytes (max: {max_size_bytes})"
+                status=FormatStatus.UNSUPPORTED_FORMAT,
+                format_type=format_type,
+                line_count=len(content.splitlines()),
+                error_message=f"Format '{format_type}' is not supported",
+                suggestions=[f"Allowed formats: {', '.join(self.config.allowed_formats)}"]
             )
         
-        # Check for null bytes
-        has_null_bytes = b'\x00' in data
-        
-        # Detect encoding
-        encoding_info = chardet.detect(data)
-        encoding = encoding_info['encoding']
-        confidence = encoding_info['confidence']
-        
-        # Try to decode with detected encoding
+        # Validate content against format pattern
         try:
-            if encoding:
-                text = data.decode(encoding)
-            else:
-                # Try common encodings
-                for enc in self.config.allowed_encodings:
-                    try:
-                        text = data.decode(enc)
-                        encoding = enc
-                        confidence = 0.8  # Assume good confidence if we succeed
-                        break
-                    except UnicodeDecodeError:
-                        continue
-                else:
-                    # None of the allowed encodings worked
-                    self._stats['invalid_encoding'] += 1
-                    return FormatValidationResult(
-                        status=FormatStatus.INVALID_ENCODING,
-                        is_valid=False,
-                        encoding=encoding,
-                        confidence=confidence,
-                        size_bytes=size_bytes,
-                        line_count=0,
-                        char_count=0,
-                        has_null_bytes=has_null_bytes,
-                        error_message=f"Unable to decode with allowed encodings: {self.config.allowed_encodings}"
-                    )
+            return self._validate_content(content, format_type)
         except Exception as e:
-            self._stats['invalid_encoding'] += 1
+            logger.error(f"Error validating format: {e}")
             return FormatValidationResult(
-                status=FormatStatus.INVALID_ENCODING,
-                is_valid=False,
-                encoding=encoding,
-                confidence=confidence,
-                size_bytes=size_bytes,
-                line_count=0,
-                char_count=0,
-                has_null_bytes=has_null_bytes,
-                error_message=str(e)
+                status=FormatStatus.ERROR,
+                format_type=format_type,
+                line_count=len(content.splitlines()),
+                error_message=f"Validation error: {str(e)}",
+                suggestions=["Check file content and try again"]
+            )
+
+    def _detect_format(self, content: str, filename: Optional[str]) -> str:
+        """Detect format from filename extension or content."""
+        if filename:
+            ext = filename.lower().split('.')[-1] if '.' in filename else ''
+            if ext in ['srt', 'vtt', 'txt']:
+                return ext
+        
+        # Detect from content
+        lines = content.splitlines()
+        if not lines:
+            return 'txt'
+            
+        # Check for SRT pattern (starts with number)
+        if lines[0].strip().isdigit() and len(lines) > 1:
+            # Look for timestamp pattern in second or third line
+            for line in lines[1:min(4, len(lines))]:
+                if re.match(r'\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}', line):
+                    return 'srt'
+        
+        # Check for VTT pattern
+        if content.startswith('WEBVTT'):
+            return 'vtt'
+            
+        # Default to txt
+        return 'txt'
+
+    def _validate_content(self, content: str, format_type: str) -> FormatValidationResult:
+        """Validate content against format-specific rules."""
+        lines = content.splitlines()
+        line_count = len(lines)
+        error_lines = []
+        suggestions = []
+        
+        pattern = self._format_patterns.get(format_type)
+        if not pattern:
+            return FormatValidationResult(
+                status=FormatStatus.UNSUPPORTED_FORMAT,
+                format_type=format_type,
+                line_count=line_count,
+                error_message=f"No validation pattern for format {format_type}",
+                suggestions=[]
             )
         
-        # Analyze text content
-        line_count = text.count('\n') + (1 if text and not text.endswith('\n') else 0)
-        char_count = len(text)
+        # For SRT and VTT, do more specific validation
+        if format_type in ['srt', 'vtt']:
+            i = 0
+            while i < line_count:
+                line = lines[i].rstrip('\n\r')
+                
+                # Skip empty lines if configured
+                if self.config.ignore_whitespace_lines and not line.strip():
+                    i += 1
+                    continue
+                
+                # Expect sequence number (SRT only) or timestamp
+                if format_type == 'srt':
+                    # Expect a number line
+                    if not line.strip().isdigit():
+                        error_lines.append(i + 1)
+                        suggestions.append(f"Line {i+1}: Expected sequence number")
+                    else:
+                        # Move to timestamp line
+                        i += 1
+                        if i >= line_count:
+                            error_lines.append(i)
+                            suggestions.append("Missing timestamp after sequence number")
+                            break
+                        timestamp_line = lines[i].rstrip('\n\r')
+                        if not re.match(r'\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}', timestamp_line):
+                            error_lines.append(i + 1)
+                            suggestions.append(f"Line {i+1}: Invalid timestamp format")
+                        else:
+                            # Skip to text lines
+                            i += 1
+                            # Collect text lines until empty line or end
+                            while i < line_count and lines[i].rstrip('\n\r').strip():
+                                i += 1
+                            # Expect empty line after text (optional at end)
+                            if i < line_count and lines[i].rstrip('\n\r').strip():
+                                error_lines.append(i + 1)
+                                suggestions.append(f"Line {i+1}: Expected empty line after text block")
+                            i += 1  # Move past empty line or continue
+                else:  # VTT
+                    # Similar but without sequence numbers
+                    if re.match(r'\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}', line):
+                        # Timestamp line, skip to text
+                        i += 1
+                        while i < line_count and lines[i].rstrip('\n\r').strip():
+                            i += 1
+                        # Expect empty line after text
+                        if i < line_count and lines[i].rstrip('\n\r').strip():
+                            error_lines.append(i + 1)
+                            suggestions.append(f"Line {i+1}: Expected empty line after text block")
+                        i += 1
+                    elif line.strip() and not line.startswith('WEBVTT'):
+                        # Unexpected text line
+                        error_lines.append(i + 1)
+                        suggestions.append(f"Line {i+1}: Unexpected text outside of cue")
+                        i += 1
+                    else:
+                        i += 1
+        else:
+            # For TXT, just check line length if configured
+            for i, line in enumerate(lines):
+                if len(line) > self.config.max_line_length:
+                    error_lines.append(i + 1)
+                    suggestions.append(f"Line {i+1}: Exceeds maximum line length of {self.config.max_line_length}")
         
-        # Check for binary content (high ratio of non-printable/control chars)
-        if self.config.require_printable:
-            printable_chars = sum(1 for c in text if c.isprintable() or c.isspace())
-            control_chars = sum(1 for c in text if ord(c) < 32 and c not in ['\n', '\r', '\t'])
-            
-            printable_ratio = printable_chars / len(text) if text else 0
-            control_ratio = control_chars / len(text) if text else 0
-            
-            # Check for excessive control characters (potential binary)
-            if control_ratio > self.config.max_control_chars_ratio:
-                self._stats['binary_data'] += 1
-                return FormatValidationResult(
-                    status=FormatStatus.BINARY_DATA,
-                    is_valid=False,
-                    encoding=encoding,
-                    confidence=confidence,
-                    size_bytes=size_bytes,
-                    line_count=line_count,
-                    char_count=char_count,
-                    has_null_bytes=has_null_bytes,
-                    sample_text=text[:100] + "..." if len(text) > 100 else text,
-                    error_message=f"High ratio of control characters: {control_ratio:.2%}"
-                )
-            
-            # Check if enough printable content
-            if printable_ratio < 0.7:  # At least 70% printable
-                self._stats['binary_data'] += 1
-                return FormatValidationResult(
-                    status=FormatStatus.BINARY_DATA,
-                    is_valid=False,
-                    encoding=encoding,
-                    confidence=confidence,
-                    size_bytes=size_bytes,
-                    line_count=line_count,
-                    char_count=char_count,
-                    has_null_bytes=has_null_bytes,
-                    sample_text=text[:100] + "..." if len(text) > 100 else text,
-                    error_message=f"Low ratio of printable characters: {printable_ratio:.2%}"
-                )
+        # Determine status
+        if error_lines:
+            status = FormatStatus.INVALID_FORMAT
+            error_message = f"Found {len(error_lines)} formatting error(s)"
+        else:
+            status = FormatStatus.VALID
+            error_message = ""
         
-        # If we got here, it's valid text
-        self._stats['valid_text'] += 1
         return FormatValidationResult(
-            status=FormatStatus.VALID_TEXT,
-            is_valid=True,
-            encoding=encoding,
-            confidence=confidence,
-            size_bytes=size_bytes,
+            status=status,
+            format_type=format_type,
             line_count=line_count,
-            char_count=char_count,
-            has_null_bytes=has_null_bytes,
-            sample_text=text[:200] + "..." if len(text) > 200 else text
+            error_lines=error_lines,
+            error_message=error_message,
+            suggestions=suggestions
         )
 
-    def validate_file(self, file_path: str) -> FormatValidationResult:
-        """
-        Valida el formato de un archivo.
-
-        Args:
-            file_path: Ruta al archivo a validar
-
-        Returns:
-            FormatValidationResult
-        """
-        try:
-            with open(file_path, 'rb') as f:
-                data = f.read()
-            return self.validate_format(data)
-        except Exception as e:
-            return FormatValidationResult(
-                status=FormatStatus.UNKNOWN,
-                is_valid=False,
-                encoding=None,
-                confidence=0.0,
-                size_bytes=0,
-                line_count=0,
-                char_count=0,
-                has_null_bytes=False,
-                error_message=f"Error reading file: {e}"
-            )
-
-    def is_valid_text(self, data: bytes) -> bool:
-        """
-        Verificación rápida si los datos son texto válido.
-
-        Args:
-            data: Bytes a verificar
-
-        Returns:
-            True si es texto válido
-        """
-        result = self.validate_format(data)
-        return result.is_valid
-
-    def get_stats(self) -> Dict:
-        """Obtiene estadísticas del validador."""
-        total = self._stats['total_validations']
-        return {
-            **self._stats,
-            'valid_text_rate': self._stats['valid_text'] / total if total > 0 else 0,
-            'binary_data_rate': self._stats['binary_data'] / total if total > 0 else 0,
-            'empty_rate': self._stats['empty'] / total if total > 0 else 0,
-            'too_large_rate': self._stats['too_large'] / total if total > 0 else 0,
-            'invalid_encoding_rate': self._stats['invalid_encoding'] / total if total > 0 else 0
-        }
-
-    def reset_stats(self) -> None:
-        """Resetea las estadísticas."""
-        self._stats = {
-            'total_validations': 0,
-            'valid_text': 0,
-            'binary_data': 0,
-            'empty': 0,
-            'too_large': 0,
-            'invalid_encoding': 0
-        }
+    def is_valid(self, content: str, filename: Optional[str] = None) -> bool:
+        """Check if content is valid format."""
+        result = self.validate_format(content, filename)
+        return result.status == FormatStatus.VALID
 
 
 def create_format_validator(config: Optional[FormatConfig] = None) -> FormatValidator:
-    """Factory function para crear FormatValidator."""
-    return FormatValidator(config=config)
+    """Factory function to create a format validator."""
+    return FormatValidator(config)

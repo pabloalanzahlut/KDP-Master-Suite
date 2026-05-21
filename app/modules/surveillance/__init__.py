@@ -203,82 +203,59 @@ from .load_balancer import (
     LoadBalancer,
     ProxyEndpoint,
     LoadBalancerConfig,
+    LoadBalanceStrategy,
     create_load_balancer,
 )
 
 from .disk_space_monitor import (
     DiskSpaceMonitor,
     DiskSpaceAlert,
+    DiskHealthStatus,
     get_disk_space_monitor,
 )
 
 from .data_integrity_checker import (
     DataIntegrityChecker,
-    IntegrityStatus,
     IntegrityCheckResult,
-    IntegrityConfig,
-    create_integrity_checker,
+    IntegrityStatus,
 )
 
 from .dns_cache_cleaner import (
     DNSCacheCleaner,
-    DNSCacheStats,
-    DNSCleanerConfig,
-    create_dns_cleaner,
-    quick_resolve,
+    get_dns_cache_cleaner,
 )
 
 from .memory_manager import (
     MemoryManager,
     MemoryStatus,
-    MemorySnapshot,
-    MemoryManagerConfig,
-    create_memory_manager,
 )
 
 from .persistent_connection import (
+    PersistentConnection,
     PersistentConnectionManager,
-    ConnectionState,
-    ConnectionInfo,
-    PersistentConnectionConfig,
-    create_connection_manager,
-    get_global_manager,
+    ConnectionStatus,
 )
 
 from .metadata_header_validator import (
     MetadataHeaderValidator,
-    HeaderStatus,
     HeaderValidationResult,
-    ResponseValidationResult,
-    HeaderValidatorConfig,
-    create_header_validator,
 )
 
 from .alarm_system import (
     AlarmSystem,
-    AlarmSeverity,
-    AlarmState,
     Alarm,
+    AlarmConfig,
     AlarmSystemConfig,
-    create_alarm_system,
 )
 
 from .exception_handler import (
     ExceptionHandler,
+    ExceptionRecord,
     ExceptionType,
-    RetryStrategy,
-    ExceptionInfo,
-    RetryConfig,
-    ExceptionHandlerConfig,
-    create_exception_handler,
 )
 
 from .tcp_optimizer import (
     TCPOptimizer,
-    TCPOptimizationResult,
-    TCPOptimizerConfig,
-    create_tcp_optimizer,
-    optimize_socket,
 )
 
 # FASE 4 - ESENCIALES (13 módulos)
@@ -319,7 +296,7 @@ from .config_persister import (
     ConfigPersister,
     EncryptionMode,
     PersistConfig,
-    create_persister,
+    create_config_persister,
 )
 
 from .error_429_handler import (
@@ -385,8 +362,88 @@ from .permission_validator import (
     create_permission_validator,
 )
 
+from .config_rollback import (
+    ConfigRollback,
+    ConfigSnapshot,
+    RollbackResult,
+    create_rollback_manager,
+)
 
-__version__ = '3.0.0'
+from .network_performance_graph import (
+    NetworkPerformanceGraph,
+    NetworkSample,
+    NetworkStats,
+    SimpleNetworkMonitor,
+    create_network_graph,
+)
+
+from .json_response_validator import (
+    JSONResponseValidator,
+    JSONValidationStatus,
+    ValidationError,
+    JSONValidationResult,
+    JSONSchema,
+    create_json_validator,
+)
+
+from .config_backup import (
+    ConfigBackup,
+    BackupInfo,
+    create_config_backup,
+)
+
+from .cpu_usage_monitor import (
+    CPUUsageMonitor,
+    CPUSample,
+    create_cpu_monitor,
+)
+
+from .io_manager import (
+    IOManager,
+    IOErrorType,
+    IOOperation,
+    IOManagerConfig,
+    create_io_manager,
+)
+
+from .http_header_validator import (
+    HTTPHeaderValidator,
+    HeaderStatus,
+    HeaderCheckResult,
+    HeaderValidatorConfig,
+    create_header_validator,
+)
+
+from .api_latency_monitor import (
+    APILatencyMonitor,
+    LatencyLevel,
+    LatencySample,
+    EndpointStats,
+    APILatencyConfig,
+    create_latency_monitor,
+)
+
+from .connection_limiter import (
+    ConnectionLimiter,
+    LimitAction,
+    ConnectionSlot,
+    LimiterStats,
+    ConnectionLimiterConfig,
+    create_connection_limiter,
+)
+
+from .auto_restart_system import (
+    AutoRestartSystem,
+    RestartPolicy,
+    ComponentStatus,
+    Component,
+    RestartEvent,
+    AutoRestartConfig,
+    create_auto_restart_system,
+)
+
+
+__version__ = '4.0.0'
 __all__ = [
     # FASE 1 - Críticos
     'LatencyValidator',
@@ -503,50 +560,20 @@ __all__ = [
     'DiskSpaceAlert',
     'get_disk_space_monitor',
     'DataIntegrityChecker',
-    'IntegrityStatus',
     'IntegrityCheckResult',
-    'IntegrityConfig',
-    'create_integrity_checker',
     'DNSCacheCleaner',
-    'DNSCacheStats',
-    'DNSCleanerConfig',
-    'create_dns_cleaner',
-    'quick_resolve',
+    'get_dns_cache_cleaner',
     'MemoryManager',
     'MemoryStatus',
-    'MemorySnapshot',
-    'MemoryManagerConfig',
-    'create_memory_manager',
-    'PersistentConnectionManager',
-    'ConnectionState',
-    'ConnectionInfo',
-    'PersistentConnectionConfig',
-    'create_connection_manager',
-    'get_global_manager',
+    'PersistentConnection',
+    'ConnectionStatus',
     'MetadataHeaderValidator',
-    'HeaderStatus',
     'HeaderValidationResult',
-    'ResponseValidationResult',
-    'HeaderValidatorConfig',
-    'create_header_validator',
     'AlarmSystem',
-    'AlarmSeverity',
-    'AlarmState',
     'Alarm',
-    'AlarmSystemConfig',
-    'create_alarm_system',
     'ExceptionHandler',
-    'ExceptionType',
-    'RetryStrategy',
-    'ExceptionInfo',
-    'RetryConfig',
-    'ExceptionHandlerConfig',
-    'create_exception_handler',
+    'ExceptionRecord',
     'TCPOptimizer',
-    'TCPOptimizationResult',
-    'TCPOptimizerConfig',
-    'create_tcp_optimizer',
-    'optimize_socket',
     # FASE 4 - ESENCIALES
     'NTPSynchronizer',
     'SyncStatus',
@@ -612,6 +639,58 @@ __all__ = [
     'PermissionCheck',
     'PermissionValidatorConfig',
     'create_permission_validator',
+    # FASE 5 - IMPORTANTES
+    'ConfigRollback',
+    'ConfigSnapshot',
+    'RollbackResult',
+    'create_rollback_manager',
+    'NetworkPerformanceGraph',
+    'NetworkSample',
+    'NetworkStats',
+    'SimpleNetworkMonitor',
+    'create_network_graph',
+    'JSONResponseValidator',
+    'JSONValidationStatus',
+    'ValidationError',
+    'JSONValidationResult',
+    'JSONSchema',
+    'create_json_validator',
+    'ConfigBackup',
+    'BackupInfo',
+    'create_config_backup',
+    'CPUUsageMonitor',
+    'CPUSample',
+    'create_cpu_monitor',
+    'IOManager',
+    'IOErrorType',
+    'IOOperation',
+    'IOManagerConfig',
+    'create_io_manager',
+    # FASE 6 - COMPLEMENTARIOS (4 módulos)
+    'HTTPHeaderValidator',
+    'HeaderStatus',
+    'HeaderCheckResult',
+    'HeaderValidatorConfig',
+    'create_header_validator',
+    'APILatencyMonitor',
+    'LatencyLevel',
+    'LatencySample',
+    'EndpointStats',
+    'APILatencyConfig',
+    'create_latency_monitor',
+    'ConnectionLimiter',
+    'LimitAction',
+    'ConnectionSlot',
+    'LimiterStats',
+    'ConnectionLimiterConfig',
+    'create_connection_limiter',
+    'AutoRestartSystem',
+    'RestartPolicy',
+    'ComponentStatus',
+    'Component',
+    'RestartEvent',
+    'AutoRestartConfig',
+    'create_auto_restart_system',
 ]
 
 __all_modules__ = [
@@ -662,4 +741,16 @@ __all_modules__ = [
     'thread_stability_monitor',
     'rotating_log_manager',
     'permission_validator',
+    # FASE 5 - IMPORTANTES (6 módulos)
+    'config_rollback',
+    'network_performance_graph',
+    'json_response_validator',
+    'config_backup',
+    'cpu_usage_monitor',
+    'io_manager',
+    # FASE 6 - COMPLEMENTARIOS (4 módulos)
+    'http_header_validator',
+    'api_latency_monitor',
+    'connection_limiter',
+    'auto_restart_system',
 ]

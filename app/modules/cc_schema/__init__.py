@@ -515,48 +515,68 @@ from .url_blacklist_checker import (
 
 from .network_connectivity import (
     NetworkConnectivityChecker,
-    ConnectivityStatus,
+    NetworkStatus,
     ConnectivityResult,
     create_network_connectivity_checker,
 )
 
-from .meta_tags_analyzer import (
-    MetaTagsAnalyzer,
-    MetaTagType,
-    MetaAnalysisResult,
-    create_meta_tags_analyzer,
+from .session_persistence import (
+    SessionPersistenceManager,
+    SessionState,
+    DownloadPointer,
+    SessionCheckpoint,
+    create_session_persistence,
 )
 
-from .social_media_card import (
-    SocialMediaCardValidator,
-    CardType,
-    Platform,
-    ValidationSeverity,
-    SocialCardResult,
-    create_social_card_validator,
+from .network_throttler import (
+    NetworkThrottler,
+    GlobalThrottler,
+    TokenBucket,
+    ThrottleConfig,
+    ThrottleMode,
+    ThrottleStats,
+    create_throttler,
+    get_global_throttler,
 )
 
-from .accessibility_language import (
-    AccessibilityLanguageChecker,
-    AccessibilityLevel,
-    LanguageCode,
-    A11yLanguageResult,
-    create_a11y_checker,
+from .cpu_affinity import (
+    CPUAffinitySetter,
+    ThreadPoolLimiter,
+    CPUAffinityConfig,
+    CPUAffinityMode,
+    create_cpu_affinity,
+    get_thread_limiter,
 )
 
-from .duplicate_url_detector import (
-    DuplicateURLDetector,
-    DuplicateCheckScope,
-    DuplicateCheckResult,
-    create_duplicate_detector,
+from .industrial_retry import (
+    IndustrialRetryProtocol,
+    RetryContext,
+    RetryConfig,
+    RetryStrategy,
+    RetryResult,
+    RetryAttempt,
+    ErrorType,
+    create_retry_protocol,
+    create_aggressive_retry,
+    create_conservative_retry,
 )
 
-from .playlist_channel_parser import (
-    PlaylistChannelParser,
-    URLType,
-    ContentType,
-    URLParseResult,
-    create_playlist_parser,
+from .checksum_validator import (
+    ChecksumManifestValidator,
+    ValidationStatus,
+    FileChecksum,
+    ManifestEntry,
+    ManifestResult,
+    create_checksum_validator,
+)
+
+from .priority_engine import (
+    DynamicPriorityEngine,
+    Priority,
+    ItemStatus,
+    QueueItem,
+    PriorityResult,
+    create_priority_engine,
 )
 
 
@@ -616,95 +636,20 @@ def create_manifest_generator(output_dir=None):
 def create_persistence_manager(db_path=None):
     return AtomicPersistenceManager(db_path=db_path)
 
-def create_syntax_validator(strict: bool = False):
-    return URLSyntaxValidator(strict_mode=strict)
+def create_session_persistence(db_path=None):
+    return SessionPersistenceManager(db_path=db_path)
 
-def create_video_id_extractor():
-    return VideoIDExtractor()
+def create_throttler(config=None):
+    return NetworkThrottler(config=config)
 
-def create_domain_whitelist(whitelist=None, allow_subdomains=True):
-    return DomainWhitelist(whitelist=whitelist, allow_subdomains=allow_subdomains)
+def get_global_throttler(config=None):
+    return GlobalThrottler(config=config)
 
-def create_dns_resolver(timeout: float = 3.0, cache_ttl: int = 300):
-    return DNSResolver(timeout=timeout, cache_ttl=cache_ttl)
+def create_cpu_affinity(config=None):
+    return CPUAffinitySetter(config=config)
 
-def create_http_head_validator(timeout: float = 10.0, follow_redirects: bool = True):
-    return HTTPHeadValidator(timeout=timeout, follow_redirects=follow_redirects)
-
-def create_ssl_validator(timeout: float = 5.0, warning_days: int = 30):
-    return SSLValidator(timeout=timeout, warning_days=warning_days)
-
-def create_http_status_interpreter():
-    return HTTPStatusInterpreter()
-
-def create_redirect_chain(max_hops: int = 10, timeout: float = 10.0):
-    return RedirectChain(max_hops=max_hops, timeout=timeout)
-
-def create_user_agent_rotator(mobile_weight: float = 0.1, rotation_strategy: str = "round_robin"):
-    return UserAgentRotator(mobile_weight=mobile_weight, rotation_strategy=rotation_strategy)
-
-def create_connection_pool(pool_size: int = 10, max_retries: int = 3):
-    return ConnectionPool(pool_size=pool_size, max_retries=max_retries)
-
-def create_rate_limit_detector(requests_limit: int = 100, time_window: int = 60):
-    return RateLimitDetector(requests_limit=requests_limit, time_window=time_window)
-
-def create_proxy_config_validator():
-    return ProxyConfigValidator()
-
-def create_response_time_measurer(timeout: float = 10.0, slow_threshold_ms: int = 3000):
-    return ResponseTimeMeasurer(timeout=timeout, slow_threshold_ms=slow_threshold_ms)
-
-def create_content_type_validator():
-    return ContentTypeValidator()
-
-def create_captcha_detector():
-    return CaptchaDetector()
-
-def create_login_requirement_detector():
-    return LoginRequirementDetector()
-
-def create_age_restriction_checker():
-    return AgeRestrictionChecker()
-
-def create_region_restriction_validator():
-    return RegionRestrictionValidator()
-
-def create_privacy_status_checker():
-    return PrivacyStatusChecker()
-
-def create_embed_restriction_detector():
-    return EmbedRestrictionDetector()
-
-def create_video_duration_parser(min_duration: int = 30, max_duration: int = 14400):
-    return VideoDurationParser(min_duration=min_duration, max_duration=max_duration)
-
-def create_file_size_estimator(default_quality: str = '720p'):
-    return FileSizeEstimator(default_quality=default_quality)
-
-def create_upload_date_validator(recent_days: int = 30, old_days: int = 365):
-    return UploadDateValidator(recent_days=recent_days, old_days=old_days)
-
-def create_view_count_verifier(min_views: int = 100, suspicious_threshold: int = 10):
-    return ViewCountVerifier(min_views=min_views, suspicious_threshold=suspicious_threshold)
-
-def create_channel_existence_validator():
-    return ChannelExistenceValidator()
-
-def create_channel_status_checker():
-    return ChannelStatusChecker()
-
-def create_subtitle_availability_checker():
-    return SubtitleAvailabilityChecker()
-
-def create_subtitle_language_detector(target_languages=None):
-    return SubtitleLanguageDetector(target_languages=target_languages)
-
-def create_format_availability_checker():
-    return FormatAvailabilityChecker()
-
-def create_quality_options_detector(min_quality: str = '480p'):
-    return QualityOptionsDetector(min_quality=min_quality)
+def get_thread_limiter(max_workers=4):
+    return ThreadPoolLimiter(max_workers=max_workers)
 
 def create_cookie_jar_manager():
     from .cookie_jar import CookieJarManager
@@ -771,6 +716,222 @@ def create_playlist_parser(strict: bool = True, extract_all: bool = False):
 
 __all__ = [
     'CCAvailabilityValidator',
+    'CCCheckResult',
+    'CCFormat',
+    'ParallelSubtitleFetcher',
+    'SubtitleFormat',
+    'SubtitleDownloadResult',
+    'ParallelFetchConfig',
+    'SpaceValidator',
+    'SpaceCheckResult',
+    'ContentDeduplicator',
+    'ContentHasher',
+    'DeduplicationResult',
+    'SubtitleQualityFilter',
+    'QualityLevel',
+    'QualityMetrics',
+    'QualityFilterResult',
+    'PostExtractionValidator',
+    'IntegrityStatus',
+    'IntegrityIssue',
+    'IntegrityValidationResult',
+    'ImmutableAuditLedger',
+    'ExtractionAuditEntry',
+    'DomainRateLimiter',
+    'AdaptiveRateLimiter',
+    'DomainStats',
+    'RateLimitResult',
+    'CCMetadataCacheManager',
+    'CCMetadataCache',
+    'ThumbnailOCRExtractor',
+    'LightweightOCRExtractor',
+    'OCRFrameResult',
+    'OCRExtractionResult',
+    'LogCompressor',
+    'CompressionResult',
+    'LogFileInfo',
+    'ParagraphStructureValidator',
+    'ParagraphInfo',
+    'StructureValidationResult',
+    'LanguageDetector',
+    'LanguageInfo',
+    'DetectionResult',
+    'MultiLanguageSegmenter',
+    'NoiseCleaner',
+    'NoiseType',
+    'CleaningResult',
+    'RetryHandler',
+    'RetryConfig',
+    'RetryResult',
+    'RetryStrategy',
+    'FTS5Validator',
+    'FTS5ValidationResult',
+    'ManifestGenerator',
+    'ExtractionMetadata',
+    'AtomicPersistenceManager',
+    'PersistedTranscription',
+    'TransactionState',
+    'URLSyntaxValidator',
+    'URLSyntaxStatus',
+    'SyntaxValidationResult',
+    'VideoIDExtractor',
+    'Platform',
+    'VideoIDResult',
+    'DomainWhitelist',
+    'DomainStatus',
+    'DomainValidationResult',
+    'DNSResolver',
+    'DNSStatus',
+    'DNSResult',
+    'HTTPHeadValidator',
+    'HTTPValidationStatus',
+    'HTTPHeadResult',
+    'SSLValidator',
+    'SSLStatus',
+    'SSLValidationResult',
+    'HTTPStatusInterpreter',
+    'HTTPStatusCategory',
+    'RecommendedAction',
+    'HTTPStatusInterpretation',
+    'RedirectChain',
+    'RedirectType',
+    'RedirectHop',
+    'RedirectChainResult',
+    'UserAgentRotator',
+    'UserAgentInfo',
+    'ConnectionPool',
+    'PoolStats',
+    'ConnectionPoolRegistry',
+    'RateLimitDetector',
+    'RateLimitInfo',
+    'ProxyConfigValidator',
+    'ProxyConfig',
+    'ProxyStatus',
+    'ProxyValidationResult',
+    'ResponseTimeMeasurer',
+    'ResponseSpeed',
+    'ResponseTimeResult',
+    'ContentTypeValidator',
+    'ContentTypeStatus',
+    'ContentTypeResult',
+    'CaptchaDetector',
+    'CaptchaStatus',
+    'CaptchaResult',
+    'LoginRequirementDetector',
+    'LoginStatus',
+    'LoginResult',
+    'AgeRestrictionChecker',
+    'AgeRestrictionStatus',
+    'AgeRestrictionResult',
+    'RegionRestrictionValidator',
+    'RegionRestrictionStatus',
+    'RegionRestrictionResult',
+    'PrivacyStatusChecker',
+    'PrivacyStatus',
+    'PrivacyResult',
+    'EmbedRestrictionDetector',
+    'EmbedStatus',
+    'EmbedRestrictionResult',
+    'VideoDurationParser',
+    'DurationResult',
+    'FileSizeEstimator',
+    'FileSizeEstimate',
+    'UploadDateValidator',
+    'RecencyStatus',
+    'UploadDateResult',
+    'ViewCountVerifier',
+    'ViewCountResult',
+    'ChannelExistenceValidator',
+    'ChannelStatus',
+    'ChannelExistenceResult',
+    'ChannelStatusChecker',
+    'VerificationStatus',
+    'ChannelStatusResult',
+    'SubtitleAvailabilityChecker',
+    'SubtitleAvailabilityStatus',
+    'SubtitleAvailabilityResult',
+    'SubtitleLanguageDetector',
+    'SubtitleLanguageResult',
+    'FormatAvailabilityChecker',
+    'FormatType',
+    'FormatAvailabilityResult',
+    'QualityOptionsDetector',
+    'QualityOptionsResult',
+    'create_validator',
+    'create_fetcher',
+    'create_space_validator',
+    'create_deduplicator',
+    'create_filter',
+    'create_integrity_validator',
+    'create_ledger',
+    'create_limiter',
+    'create_cache_manager',
+    'create_ocr_extractor',
+    'create_compressor',
+    'create_structure_validator',
+    'create_detector',
+    'create_cleaner',
+    'create_retry_handler',
+    'create_fts5_validator',
+    'create_manifest_generator',
+    'create_persistence_manager',
+    'create_rate_limiter',
+    'create_circuit_breaker',
+    'create_health_checker',
+    'create_config_validator',
+    'create_syntax_validator',
+    'create_video_id_extractor',
+    'create_domain_whitelist',
+    'create_dns_resolver',
+    'create_http_head_validator',
+    'create_ssl_validator',
+    'create_http_status_interpreter',
+    'create_redirect_chain',
+    'create_user_agent_rotator',
+    'create_connection_pool',
+    'create_rate_limit_detector',
+    'create_proxy_config_validator',
+    'create_response_time_measurer',
+    'create_content_type_validator',
+    'create_captcha_detector',
+    'create_login_requirement_detector',
+    'create_age_restriction_checker',
+    'create_region_restriction_validator',
+    'create_privacy_status_checker',
+    'create_embed_restriction_detector',
+    'create_video_duration_parser',
+    'create_file_size_estimator',
+    'create_upload_date_validator',
+    'create_view_count_verifier',
+    'create_channel_existence_validator',
+    'create_channel_status_checker',
+    'create_subtitle_availability_checker',
+    'create_subtitle_language_detector',
+    'create_format_availability_checker',
+    'create_quality_options_detector',
+    # URL Intelligence Modules 31-40
+    'create_cookie_jar_manager',
+    'create_request_queue_manager',
+    'create_retry_logic_engine',
+    'create_timeout_config',
+    'create_bandwidth_throttler',
+    'create_response_cache',
+    'create_verification_report',
+    'create_batch_url_validator',
+    'create_url_normalization_engine',
+    'create_url_blacklist_checker',
+    'create_network_connectivity_checker',
+    # Batch Infrastructure Modules 45-47
+    'create_session_persistence',
+    'create_throttler',
+    'get_global_throttler',
+    'create_cpu_affinity',
+    'get_thread_limiter',
+]
+
+__version__ = '4.6.0'
+__all_modules__ = [
+    'cc_availability_validator',
     'parallel_subtitle_fetcher',
     'space_validator',
     'content_deduplicator',
@@ -834,10 +995,8 @@ __all__ = [
     'url_normalization',
     'url_blacklist_checker',
     'network_connectivity',
-    # New Modules 48-50
-    'meta_tags_analyzer',
-    'social_media_card',
-    'accessibility_language',
-    'duplicate_url_detector',
-    'playlist_channel_parser',
+    # Batch Infrastructure Modules 45-47
+    'session_persistence',
+    'network_throttler',
+    'cpu_affinity',
 ]

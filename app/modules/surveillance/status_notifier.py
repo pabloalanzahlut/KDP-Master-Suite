@@ -1,200 +1,157 @@
 """
-KDP_MASTER - Surveillance Module: Status Notifier
-==================================================
-Envía notificaciones cuando cambia el estado.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Status Notifier Module for KDP_MASTER Surveillance
+Sends notifications when surveillance state changes.
 """
 
-import logging
-import threading
-from typing import Optional, Dict, List, Callable, Any
-from dataclasses import dataclass, field
-from datetime import datetime
+import time
 from enum import Enum
-from collections import deque
+from dataclasses import dataclass, field
+from typing import Optional, Callable, List, Dict, Any
+import threading
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class NotificationLevel(Enum):
-    DEBUG = "debug"
+    """Levels of notifications."""
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
     CRITICAL = "critical"
+    SUCCESS = "success"
 
 
 @dataclass
 class Notification:
-    id: str
+    """A notification message."""
     level: NotificationLevel
-    title: str
     message: str
-    source: str
-    timestamp: datetime
-    metadata: Dict = field(default_factory=dict)
-    read: bool = False
-    dismissed: bool = False
+    timestamp: float = field(default_factory=time.time)
+    source: str = ""
+    details: Dict[str, Any] = None
+
+    def __post_init__(self):
+        if self.details is None:
+            self.details = {}
 
 
 @dataclass
 class StatusNotifierConfig:
+    """Configuration for status notifier."""
+    enable_toast: bool = True
+    enable_log: bool = True
+    enable_callback: bool = False
+    callback: Optional[Callable[[Notification], None]] = None
     max_history: int = 100
-    max_per_source: int = 20
-    enable_callbacks: bool = True
     min_level: NotificationLevel = NotificationLevel.INFO
 
 
 class StatusNotifier:
-    """
-    Sistema de notificaciones para cambios de estado.
-    """
+    """Sends notifications when surveillance state changes."""
 
     def __init__(self, config: Optional[StatusNotifierConfig] = None):
         self.config = config or StatusNotifierConfig()
-        self._lock = threading.Lock()
-        self._notifications: deque = deque(maxlen=self.config.max_history)
-        self._callbacks: Dict[str, List[Callable]] = {
-            'on_notification': [],
-            'on_state_change': [],
-        }
-        self._last_states: Dict[str, str] = {}
+        self._history: List[Notification] = []
+        self._lock = threading.RLock()
+        self._subscribers: List[Callable[[Notification], None]] = []
 
-    def notify(
-        self,
-        level: NotificationLevel,
-        title: str,
-        message: str,
-        source: str = "system",
-        metadata: Optional[Dict] = None
-    ) -> Notification:
-        """Envía notificación."""
-        if level.value < self.config.min_level.value:
-            return None
-        
+    def notify(self, level: NotificationLevel, message: str, 
+               source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send a notification."""
         notification = Notification(
-            id=f"{source}_{datetime.now().timestamp()}",
             level=level,
-            title=title,
             message=message,
             source=source,
-            timestamp=datetime.now(),
-            metadata=metadata or {}
+            details=details or {}
         )
         
+        # Add to history
         with self._lock:
-            self._notifications.append(notification)
+            self._history.append(notification)
+            # Trim history if needed
+            if len(self._history) > self.config.max_history:
+                self._history = self._history[-self.config.max_history:]
         
-        self._notify_callbacks('on_notification', notification)
+        # Log if enabled
+        if self.config.enable_log:
+            log_func = {
+                NotificationLevel.INFO: logger.info,
+                NotificationLevel.WARNING: logger.warning,
+                NotificationLevel.ERROR: logger.error,
+                NotificationLevel.CRITICAL: logger.critical,
+                NotificationLevel.SUCCESS: logger.info,
+            }.get(level, logger.info)
+            log_func(f"[{level.value.upper()}] {message}")
         
-        log_level = {
-            NotificationLevel.DEBUG: logging.DEBUG,
-            NotificationLevel.INFO: logging.INFO,
-            NotificationLevel.WARNING: logging.WARNING,
-            NotificationLevel.ERROR: logging.ERROR,
-            NotificationLevel.CRITICAL: logging.CRITICAL,
-        }.get(level, logging.INFO)
-        
-        logger.log(log_level, f"[{source}] {title}: {message}")
-        
-        return notification
-
-    def state_change(self, source: str, old_state: str, new_state: str, metadata: Optional[Dict] = None) -> None:
-        """Notifica cambio de estado."""
-        with self._lock:
-            self._last_states[source] = new_state
-        
-        self.notify(
-            level=NotificationLevel.INFO,
-            title=f"State Changed: {source}",
-            message=f"{old_state} → {new_state}",
-            source=source,
-            metadata={**(metadata or {}), 'old_state': old_state, 'new_state': new_state}
-        )
-        
-        self._notify_callbacks('on_state_change', source, old_state, new_state)
-
-    def get_unread(self) -> List[Notification]:
-        """Obtiene notificaciones no leídas."""
-        with self._lock:
-            return [n for n in self._notifications if not n.read]
-
-    def mark_read(self, notification_id: str) -> bool:
-        """Marca notificación como leída."""
-        with self._lock:
-            for n in self._notifications:
-                if n.id == notification_id:
-                    n.read = True
-                    return True
-        return False
-
-    def mark_all_read(self) -> int:
-        """Marca todas como leídas."""
-        count = 0
-        with self._lock:
-            for n in self._notifications:
-                if not n.read:
-                    n.read = True
-                    count += 1
-        return count
-
-    def dismiss(self, notification_id: str) -> bool:
-        """Descarta notificación."""
-        with self._lock:
-            for n in self._notifications:
-                if n.id == notification_id:
-                    n.dismissed = True
-                    return True
-        return False
-
-    def register_callback(self, event: str, callback: Callable) -> None:
-        """Registra callback."""
-        if event in self._callbacks and callback not in self._callbacks[event]:
-            self._callbacks[event].append(callback)
-
-    def _notify_callbacks(self, event: str, *args) -> None:
-        if not self.config.enable_callbacks:
-            return
-        for cb in self._callbacks.get(event, []):
+        # Call callback if enabled
+        if self.config.enable_callback and self.config.callback:
             try:
-                cb(*args)
+                self.config.callback(notification)
             except Exception as e:
-                logger.error(f"Callback error: {e}")
+                logger.error(f"Error in notification callback: {e}")
+        
+        # Notify subscribers
+        for subscriber in self._subscribers:
+            try:
+                subscriber(notification)
+            except Exception as e:
+                logger.error(f"Error notifying subscriber: {e}")
 
-    def get_history(self, limit: int = 50) -> List[Notification]:
-        """Obtiene historial de notificaciones."""
+    def info(self, message: str, source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send an info notification."""
+        self.notify(NotificationLevel.INFO, message, source, details)
+
+    def warning(self, message: str, source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send a warning notification."""
+        self.notify(NotificationLevel.WARNING, message, source, details)
+
+    def error(self, message: str, source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send an error notification."""
+        self.notify(NotificationLevel.ERROR, message, source, details)
+
+    def critical(self, message: str, source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send a critical notification."""
+        self.notify(NotificationLevel.CRITICAL, message, source, details)
+
+    def success(self, message: str, source: str = "", details: Optional[Dict[str, Any]] = None):
+        """Send a success notification."""
+        self.notify(NotificationLevel.SUCCESS, message, source, details)
+
+    def subscribe(self, callback: Callable[[Notification], None]):
+        """Subscribe to notifications."""
+        self._subscribers.append(callback)
+
+    def unsubscribe(self, callback: Callable[[Notification], None]):
+        """Unsubscribe from notifications."""
+        if callback in self._subscribers:
+            self._subscribers.remove(callback)
+
+    def get_history(self, level: Optional[NotificationLevel] = None) -> List[Notification]:
+        """Get notification history, optionally filtered by level."""
         with self._lock:
-            return list(self._notifications)[-limit:]
+            if level:
+                return [n for n in self._history if n.level == level]
+            return list(self._history)
 
-    def get_stats(self) -> Dict:
+    def clear_history(self):
+        """Clear notification history."""
         with self._lock:
-            unread = len([n for n in self._notifications if not n.read])
-            by_level = {}
-            for n in self._notifications:
-                by_level[n.level.value] = by_level.get(n.level.value, 0) + 1
-            return {
-                "total": len(self._notifications),
-                "unread": unread,
-                "by_level": by_level,
-                "last_states": dict(self._last_states)
-            }
-
-    def clear(self) -> None:
-        """Limpia historial."""
-        with self._lock:
-            self._notifications.clear()
+            self._history.clear()
 
 
-def create_notifier(**kwargs) -> StatusNotifier:
-    return StatusNotifier(StatusNotifierConfig(**kwargs))
+def create_notifier(config: Optional[StatusNotifierConfig] = None) -> StatusNotifier:
+    """Factory function to create a status notifier."""
+    return StatusNotifier(config)
 
 
+# Global notifier instance
 _global_notifier: Optional[StatusNotifier] = None
 
 def get_global_notifier() -> StatusNotifier:
+    """Get or create the global notifier instance."""
     global _global_notifier
     if _global_notifier is None:
-        _global_notifier = create_notifier()
+        _global_notifier = StatusNotifier()
     return _global_notifier

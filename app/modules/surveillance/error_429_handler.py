@@ -1,182 +1,175 @@
 """
-KDP_MASTER - Surveillance Module: Error 429 Handler
-====================================================
-Maneja errores de rate limit (429) automáticamente.
-
-Autor: KDP_MASTER AI Team
-Fecha: 2026-05-20
+Error 429 Handler Module for KDP_MASTER Surveillance
+Handles rate limiting errors (HTTP 429) and implements appropriate backoff strategies.
 """
 
-import logging
-import threading
 import time
-from typing import Optional, Dict, Callable
-from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import Enum
+from dataclasses import dataclass
+from typing import Optional, Dict, Callable, Any
+import threading
+import logging
+
 
 logger = logging.getLogger(__name__)
 
 
 class RateLimitState(Enum):
+    """State of rate limiting."""
     NORMAL = "normal"
-    LIMITED = "limited"
-    COOLDOWN = "cooldown"
+    WARNING = "warning"  # Approaching limit
+    LIMITED = "limited"  # Currently rate limited
+    BACKOFF = "backoff"  # In backoff period
 
 
 @dataclass
 class RateLimitInfo:
-    domain: str
+    """Information about rate limiting."""
     state: RateLimitState
-    retry_after: Optional[datetime]
-    remaining_requests: int
-    reset_time: Optional[datetime]
+    requests_made: int = 0
+    requests_remaining: int = 0
+    reset_time: float = 0.0  # When rate limit resets
+    retry_after: float = 0.0  # How long to wait before retrying
+    limit: int = 0  # Total requests allowed
+    window: float = 0.0  # Time window for rate limit
 
 
 @dataclass
 class Error429HandlerConfig:
-    default_backoff: int = 60
-    max_backoff: int = 3600
-    exponential_factor: float = 2.0
+    """Configuration for 429 error handling."""
     max_retries: int = 5
-    check_retry_after: bool = True
+    base_delay: float = 1.0
+    max_delay: float = 300.0
+    exponential_base: float = 2.0
+    jitter: bool = True
+    respect_retry_after: bool = True
+    warning_threshold: float = 0.8  # 80% of limit triggers warning
 
 
 class Error429Handler:
-    """
-    Manejador de errores 429 (Too Many Requests).
-    """
+    """Handles HTTP 429 Too Many Requests errors."""
 
     def __init__(self, config: Optional[Error429HandlerConfig] = None):
         self.config = config or Error429HandlerConfig()
-        self._lock = threading.Lock()
-        self._limits: Dict[str, RateLimitInfo] = {}
-        self._callbacks: Dict[str, list] = {
-            'on_limit': [],
-            'on_recovery': [],
-        }
-        self._retry_counts: Dict[str, int] = {}
+        self._state = RateLimitState.NORMAL
+        self._retry_count = 0
+        self._last_request_time = 0.0
+        self._requests_in_window = 0
+        self._lock = threading.RLock()
+        self._rate_limit_info: Optional[RateLimitInfo] = None
 
-    def handle_429(self, domain: str, retry_after: Optional[int] = None) -> bool:
-        """
-        Maneja respuesta 429.
+    def is_limited(self, host: str = "") -> bool:
+        """Check if we are currently rate limited."""
+        return self._state in [RateLimitState.LIMITED, RateLimitState.BACKOFF]
 
-        Args:
-            domain: Dominio que限流
-            retry_after: Segundos hasta retry (del header)
-
-        Returns:
-            True si debe reintentar
-        """
+    def handle_429(self, response_headers: Optional[Dict[str, str]] = None) -> RateLimitInfo:
+        """Handle a 429 Too Many Requests response."""
         with self._lock:
-            if domain not in self._retry_counts:
-                self._retry_counts[domain] = 0
+            self._state = RateLimitState.LIMITED
+            self._retry_count += 1
             
-            self._retry_counts[domain] += 1
+            # Parse rate limit headers if available
+            retry_after = 0.0
+            reset_time = 0.0
+            limit = 0
+            remaining = 0
             
-            if self._retry_counts[domain] > self.config.max_retries:
-                logger.error(f"Max retries exceeded for {domain}")
-                return False
+            if response_headers:
+                # Retry-After header (seconds)
+                if 'Retry-After' in response_headers:
+                    try:
+                        retry_after = float(response_headers['Retry-After'])
+                    except (ValueError, TypeError):
+                        pass
+                
+                # X-RateLimit headers
+                if 'X-RateLimit-Limit' in response_headers:
+                    try:
+                        limit = int(response_headers['X-RateLimit-Limit'])
+                    except (ValueError, TypeError):
+                        pass
+                        
+                if 'X-RateLimit-Remaining' in response_headers:
+                    try:
+                        remaining = int(response_headers['X-RateLimit-Remaining'])
+                    except (ValueError, TypeError):
+                        pass
+                        
+                if 'X-RateLimit-Reset' in response_headers:
+                    try:
+                        reset_time = float(response_headers['X-RateLimit-Reset'])
+                    except (ValueError, TypeError):
+                        pass
             
-            retry_seconds = retry_after or self.config.default_backoff
+            # Calculate delay
+            if self.config.respect_retry_after and retry_after > 0:
+                delay = retry_after
+            else:
+                # Exponential backoff
+                delay = min(
+                    self.config.base_delay * (self.config.exponential_base ** self._retry_count),
+                    self.config.max_delay
+                )
+                
+                # Add jitter if enabled
+                if self.config.jitter:
+                    import random
+                    delay *= (0.5 + random.random() * 0.5)
             
-            backoff = retry_seconds
-            if retry_after is None:
-                backoff = int(self.config.default_backoff * (self.config.exponential_factor ** (self._retry_counts[domain] - 1)))
-                backoff = min(backoff, self.config.max_backoff)
-            
-            self._limits[domain] = RateLimitInfo(
-                domain=domain,
-                state=RateLimitState.LIMITED,
-                retry_after=datetime.now() + timedelta(seconds=backoff),
-                remaining_requests=0,
-                reset_time=datetime.now() + timedelta(seconds=backoff)
+            # Update rate limit info
+            self._rate_limit_info = RateLimitInfo(
+                state=self._state,
+                requests_made=self._requests_in_window,
+                requests_remaining=remaining,
+                reset_time=reset_time,
+                retry_after=delay,
+                limit=limit,
+                window=0.0
             )
             
-            logger.warning(f"Rate limited by {domain}. Backoff: {backoff}s (attempt {self._retry_counts[domain]})")
-            self._notify_callbacks('on_limit', domain, backoff)
-            return True
+            logger.warning(f"Rate limited. Retry after {delay:.1f}s (attempt {self._retry_count})")
+            return self._rate_limit_info
 
-    def should_wait(self, domain: str) -> tuple[bool, int]:
-        """
-        Verifica si debe esperar antes de request.
-
-        Returns:
-            (should_wait, wait_seconds)
-        """
+    def record_request(self):
+        """Record a successful request."""
         with self._lock:
-            if domain not in self._limits:
-                return False, 0
+            self._last_request_time = time.time()
+            self._requests_in_window += 1
             
-            info = self._limits[domain]
-            
-            if info.retry_after and datetime.now() < info.retry_after:
-                remaining = (info.retry_after - datetime.now()).total_seconds()
-                return True, int(remaining)
-            
-            if info.state == RateLimitState.LIMITED:
-                self._limits[domain].state = RateLimitState.COOLDOWN
-            
-            return False, 0
+            # Check if we're approaching the limit
+            if self._rate_limit_info and self._rate_limit_info.limit > 0:
+                usage_ratio = self._requests_in_window / self._rate_limit_info.limit
+                if usage_ratio >= self.config.warning_threshold:
+                    self._state = RateLimitState.WARNING
+                    logger.debug(f"Approaching rate limit: {self._requests_in_window}/{self._rate_limit_info.limit}")
 
-    def record_success(self, domain: str) -> None:
-        """Registra éxito y limpia rate limit."""
+    def should_retry(self) -> bool:
+        """Check if we should retry the request."""
+        return self._retry_count < self.config.max_retries
+
+    def get_delay(self) -> float:
+        """Get the delay before next retry."""
+        if self._rate_limit_info:
+            return self._rate_limit_info.retry_after
+        return 0.0
+
+    def reset(self):
+        """Reset rate limiting state."""
         with self._lock:
-            if domain in self._limits:
-                prev_state = self._limits[domain].state
-                del self._limits[domain]
-                
-                if domain in self._retry_counts:
-                    self._retry_counts[domain] = 0
-                
-                if prev_state == RateLimitState.LIMITED:
-                    logger.info(f"Rate limit recovered for {domain}")
-                    self._notify_callbacks('on_recovery', domain)
+            self._state = RateLimitState.NORMAL
+            self._retry_count = 0
+            self._requests_in_window = 0
+            self._rate_limit_info = None
 
-    def is_limited(self, domain: str) -> bool:
-        """Verifica si un dominio está limitado."""
-        with self._lock:
-            if domain not in self._limits:
-                return False
-            info = self._limits[domain]
-            return info.state == RateLimitState.LIMITED and info.retry_after and datetime.now() < info.retry_after
+    def get_state(self) -> RateLimitState:
+        """Get current rate limit state."""
+        return self._state
 
-    def get_wait_time(self, domain: str) -> int:
-        """Retorna tiempo de espera en segundos."""
-        should_wait, wait = self.should_wait(domain)
-        return wait
-
-    def register_callback(self, event: str, callback: Callable) -> None:
-        """Registra callback."""
-        if event in self._callbacks and callback not in self._callbacks[event]:
-            self._callbacks[event].append(callback)
-
-    def _notify_callbacks(self, event: str, domain: str, value: int = 0) -> None:
-        for cb in self._callbacks.get(event, []):
-            try:
-                cb(domain, value)
-            except Exception as e:
-                logger.error(f"Callback error: {e}")
-
-    def get_stats(self) -> Dict:
-        with self._lock:
-            limited = [d for d, info in self._limits.items() if info.state == RateLimitState.LIMITED]
-            return {
-                "limited_domains": len(limited),
-                "limited_list": limited,
-                "retry_counts": dict(self._retry_counts)
-            }
-
-    def reset(self, domain: Optional[str] = None) -> None:
-        """Resetea rate limits."""
-        with self._lock:
-            if domain:
-                self._limits.pop(domain, None)
-                self._retry_counts.pop(domain, None)
-            else:
-                self._limits.clear()
-                self._retry_counts.clear()
+    def get_info(self) -> Optional[RateLimitInfo]:
+        """Get current rate limit information."""
+        return self._rate_limit_info
 
 
-def create_429_handler(**kwargs) -> Error429Handler:
-    return Error429Handler(Error429HandlerConfig(**kwargs))
+def create_429_handler(config: Optional[Error429HandlerConfig] = None) -> Error429Handler:
+    """Factory function to create a 429 error handler."""
+    return Error429Handler(config)
