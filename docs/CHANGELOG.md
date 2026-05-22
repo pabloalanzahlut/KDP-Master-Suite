@@ -1,3 +1,13 @@
+## v3.4.13 (2026-05-22) - FASE P2: Tcl/Tk Build Modular Elite Corporate
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P2)
+- ✅ **P2-8: Soporte multi-plataforma** — `detect_tcl_tk_paths()` ahora detecta Tcl/Tk en Linux (`/usr/lib/tcl*`, `/usr/lib/x86_64-linux-gnu/tcl*`, `/usr/share/tcl*`), macOS (`/Library/Frameworks/Tcl.framework/*`, `/opt/homebrew/lib/tcl*`, `/usr/local/lib/tcl*`), y Conda environments (`CONDA_PREFIX/Library/lib/tcl` en Windows, `CONDA_PREFIX/lib/tcl` en Linux/macOS).
+- ✅ **P2-9: Alertas de obsolescencia** — Nueva `_check_obsolescence()` que verifica Python EOL (tabla completa 3.8→2024 hasta 3.14→2030) y Tcl mínimo configurable en `build_config.json:validation.minimum_tcl_version`. Advertencias visibles en pre-build.
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +80 líneas: 20+ rutas multi-plataforma + `_check_obsolescence()` + `PYTHON_EOL` dict
+
+---
+
 ## v3.4.12 (2026-05-22) - FASE P1: Tcl/Tk Build Modular Elite Corporate
 ### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P1)
 - ✅ **P1-4: Validación de schema `build_config.json`** — Define `BUILD_CONFIG_SCHEMA` con todos los campos esperados y sus tipos. Detecta secciones/campos desconocidos o con tipo incorrecto, emitiendo advertencias claras en consola.

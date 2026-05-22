@@ -250,9 +250,11 @@ class BuildPipeline:
             else:
                 self._log_strategy("config_override", False, detail=f"Overrides not found: {tcl_path}, {tk_path}")
 
-        # Strategy 2: Common installation locations based on platform
+        # Strategy 2: Common installation locations based on platform (multi-platform)
         system = platform.system()
-        candidates = []
+        base_paths = []
+        conda_prefix = os.environ.get('CONDA_PREFIX') or os.environ.get('CONDA_BUILD')
+
         if system == "Windows":
             base_paths = [
                 Path(sys.prefix) / 'tcl',
@@ -261,32 +263,66 @@ class BuildPipeline:
                 Path("C:/Program Files/Python{}{}/tcl".format(sys.version_info.major, sys.version_info.minor)),
                 Path("C:/Users/{}/AppData/Local/Programs/Python/Python{}/tcl".format(os.getlogin(), sys.version_info.major)),
             ]
-            for base in base_paths:
-                if base.exists() and base.is_dir():
-                    if self.verbose_tcl or self.debug_tcl:
-                        print(f"   Checking base path: {base}")
-                    # Try exact version first
-                    tcl_exact = base / f'tcl{sys.version_info.major}.{sys.version_info.minor}'
-                    tk_exact = base / f'tk{sys.version_info.major}.{sys.version_info.minor}'
-                    if tcl_exact.exists() and tk_exact.exists():
-                        self._log_strategy("common_paths_exact", True, tcl_exact, tk_exact, f"Exact version match at {base}")
-                        if self.debug_tcl:
-                            self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_exact), "tk_path": str(tk_exact), "from_cache": False}
-                        return (str(tcl_exact), str(tk_exact))
+            # Conda en Windows
+            if conda_prefix:
+                base_paths.append(Path(conda_prefix) / 'Library' / 'lib' / 'tcl')
+        elif system == "Linux":
+            ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+            base_paths = [
+                Path(sys.prefix) / 'lib' / 'tcl',
+                Path('/usr/lib/tcl' + ver),
+                Path('/usr/lib/tcl'),
+                Path('/usr/lib/x86_64-linux-gnu/tcl' + ver),
+                Path('/usr/lib/x86_64-linux-gnu/tcl'),
+                Path('/usr/lib/aarch64-linux-gnu/tcl' + ver),
+                Path('/usr/lib/aarch64-linux-gnu/tcl'),
+                Path('/usr/share/tcl' + ver),
+                Path('/usr/share/tk' + ver),
+            ]
+            if conda_prefix:
+                base_paths.append(Path(conda_prefix) / 'lib' / 'tcl')
+        elif system == "Darwin":
+            ver = f"{sys.version_info.major}.{sys.version_info.minor}"
+            base_paths = [
+                Path(sys.prefix) / 'lib' / 'tcl',
+                Path('/Library/Frameworks/Tcl.framework/Versions/Current/Resources/tcl'),
+                Path('/Library/Frameworks/Tk.framework/Versions/Current/Resources/tk'),
+                Path('/System/Library/Frameworks/Tcl.framework/Versions/Current/Resources/tcl'),
+                Path('/System/Library/Frameworks/Tk.framework/Versions/Current/Resources/tk'),
+                Path('/usr/lib/tcl' + ver),
+                Path('/usr/local/lib/tcl' + ver),
+                Path('/opt/homebrew/lib/tcl' + ver),
+            ]
+            if conda_prefix:
+                base_paths.append(Path(conda_prefix) / 'lib' / 'tcl')
 
-                    # Then try any tcl and tk directories (sort to get the highest version)
-                    tcl_dirs = [d for d in base.glob('tcl*') if d.is_dir()]
-                    tk_dirs = [d for d in base.glob('tk*') if d.is_dir()]
-                    if tcl_dirs and tk_dirs:
-                        tcl_dirs.sort()
-                        tk_dirs.sort()
-                        tcl_candidate = tcl_dirs[-1]
-                        tk_candidate = tk_dirs[-1]
-                        self._log_strategy("common_paths_latest", True, tcl_candidate, tk_candidate, f"Latest version at {base}: {tcl_candidate.name}")
-                        if self.debug_tcl:
-                            self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_candidate), "tk_path": str(tk_candidate), "from_cache": False}
-                        return (str(tcl_candidate), str(tk_candidate))
-            self._log_strategy("common_paths", False, detail=f"No valid Tcl/Tk found in Windows paths (checked {len(base_paths)} locations)")
+        # Try all base paths
+        for base in base_paths:
+            if base.exists() and base.is_dir():
+                if self.verbose_tcl or self.debug_tcl:
+                    print(f"   Checking base path: {base}")
+                # Try exact version first
+                tcl_exact = base / f'tcl{sys.version_info.major}.{sys.version_info.minor}'
+                tk_exact = base / f'tk{sys.version_info.major}.{sys.version_info.minor}'
+                if tcl_exact.exists() and tk_exact.exists():
+                    self._log_strategy("common_paths_exact", True, tcl_exact, tk_exact, f"Exact version match at {base}")
+                    if self.debug_tcl:
+                        self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_exact), "tk_path": str(tk_exact), "from_cache": False}
+                    return (str(tcl_exact), str(tk_exact))
+
+                # Then try any tcl and tk directories (sort to get the highest version)
+                tcl_dirs = [d for d in base.glob('tcl*') if d.is_dir()]
+                tk_dirs = [d for d in base.glob('tk*') if d.is_dir()]
+                if tcl_dirs and tk_dirs:
+                    tcl_dirs.sort()
+                    tk_dirs.sort()
+                    tcl_candidate = tcl_dirs[-1]
+                    tk_candidate = tk_dirs[-1]
+                    self._log_strategy("common_paths_latest", True, tcl_candidate, tk_candidate, f"Latest version at {base}: {tcl_candidate.name}")
+                    if self.debug_tcl:
+                        self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_candidate), "tk_path": str(tk_candidate), "from_cache": False}
+                    return (str(tcl_candidate), str(tk_candidate))
+        self._log_strategy("common_paths", False, detail=f"No valid Tcl/Tk found in {system} paths (checked {len(base_paths)} locations)")
 
         # Strategy 3: Use tkinter's library variables (if available)
         try:
@@ -388,13 +424,84 @@ class BuildPipeline:
                 sha256.update(chunk)
         return sha256.hexdigest()
 
+    # EOL dates for Python versions (year of end-of-life)
+    PYTHON_EOL = {
+        (3, 8): 2024,
+        (3, 9): 2025,
+        (3, 10): 2026,
+        (3, 11): 2027,
+        (3, 12): 2028,
+        (3, 13): 2029,
+        (3, 14): 2030,
+    }
+
+    def _check_obsolescence(self):
+        """
+        Verifica obsolescencia de Tcl/Tk y Python.
+        Emite advertencias si versiones están próximas a EOL o son inseguras.
+        """
+        current_year = datetime.now().year
+        warnings = []
+
+        # Python EOL check
+        py_major = sys.version_info.major
+        py_minor = sys.version_info.minor
+        py_eol = self.PYTHON_EOL.get((py_major, py_minor))
+        if py_eol:
+            years_left = py_eol - current_year
+            if years_left <= 0:
+                warnings.append(f"[!] OBSOLESCENCIA: Python {py_major}.{py_minor} alcanzo su EOL en {py_eol}. "
+                                f"Actualiza a una version mas reciente.")
+            elif years_left <= 1:
+                warnings.append(f"[!] OBSOLESCENCIA: Python {py_major}.{py_minor} estara EOL en {py_eol} "
+                                f"(queda {years_left} anio{'s' if years_left != 1 else ''}). "
+                                "Planifica la migracion.")
+            elif self.debug_tcl:
+                warnings.append(f"   Python {py_major}.{py_minor} soportado hasta {py_eol} ({years_left} años restantes).")
+
+        # Tcl/Tk version check
+        try:
+            tcl_ver = tkinter.TclVersion if hasattr(tkinter, 'TclVersion') else None
+            if tcl_ver:
+                tcl_ver_str = str(tcl_ver)
+                min_tcl = self.build_config.get('validation', {}).get('minimum_tcl_version', '8.6')
+                # Parse version tuple for comparison
+                try:
+                    tcl_ver_tuple = tuple(int(x) for x in tcl_ver_str.split('.'))
+                    min_tcl_tuple = tuple(int(x) for x in min_tcl.split('.'))
+                    if tcl_ver_tuple < min_tcl_tuple:
+                        warnings.append(f"[!] OBSOLESCENCIA: Tcl {tcl_ver_str} es menor que el minimo "
+                                        f"recomendado {min_tcl}. Pueden ocurrir errores de compatibilidad.")
+                    else:
+                        if self.debug_tcl:
+                            warnings.append(f"   Tcl {tcl_ver_str} OK (mínimo {min_tcl})")
+                except (ValueError, TypeError):
+                    pass
+            else:
+                warnings.append("   No se pudo determinar la versión de Tcl.")
+        except Exception as e:
+            warnings.append(f"   Error verificando versión Tcl: {e}")
+
+        # Emitir advertencias
+        for w in warnings:
+            print(f"   {w}")
+
+        # Registrar en build_info
+        if warnings:
+            self.build_info["obsolescence_warnings"] = warnings
+
+        return len([w for w in warnings if w.startswith(" [!]")]) == 0
+
     def validate_tcl_tk_pre_build(self):
         """
         Validate that Tcl/Tk libraries are accessible before building.
-        Includes existence check, version validation, and integrity checksum.
+        Includes existence check, version validation, integrity checksum,
+        and obsolescence alerts.
         Returns True if validation passes, False otherwise.
         """
         print(" Validando Tcl/Tk antes del build...")
+        # Obsolescencia check
+        self._check_obsolescence()
         tcl_path, tk_path = self.detect_tcl_tk_paths()
         print(f"   Detected Tcl path: {tcl_path}")
         print(f"   Detected Tk path: {tk_path}")

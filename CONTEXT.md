@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-22 (v3.4.12)
+## Last Updated: 2026-05-22 (v3.4.13)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4)**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -107,6 +107,12 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | P1-5 | Runtime Tcl/Tk version en Settings UI | `gui_app.py` | ✅ NUEVO |
 | P1-6 | Modo diagnóstico completo con `_inspect_tcl_tk_files()` | `run_build.py` | ✅ NUEVO |
 | P1-7 | Validación de integridad pre-build (SHA256) | `run_build.py` | ✅ NUEVO |
+
+### ✅ FASE P2 — Tcl/Tk Build Modular Elite Corporate (v3.4.13)
+| # | Funcionalidad | Archivo | Estado |
+|---|--------------|---------|--------|
+| P2-8 | Soporte multi-plataforma (Linux, macOS, Conda) | `run_build.py` | ✅ NUEVO |
+| P2-9 | Alertas de obsolescencia (Python EOL, Tcl mínimo) | `run_build.py` | ✅ NUEVO |
 
 ### Nuevos Módulos v3.4.10
 - **8 servicios core de orquestación**: `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py`

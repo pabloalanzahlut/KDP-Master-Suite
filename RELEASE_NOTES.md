@@ -1,7 +1,24 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 3.4.12  
+**Versión actual:** 3.4.13  
 **Última actualización:** 2026-05-22
+
+---
+
+## v3.4.13 - FASE P2: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22  
+**Estado:** Producción Estable (Stable)
+
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P2)
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P2-8 | **Soporte multi-plataforma** — detección en Linux (`/usr/lib/tcl*`), macOS (`/Library/Frameworks/Tcl*`), Conda envs | `run_build.py` | Portabilidad total |
+| P2-9 | **Alertas de obsolescencia** — Python EOL por versión, Tcl mínimo configurable, advertencias tempranas | `run_build.py` | Compliance enterprise |
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — Plataformas: Linux (7 rutas), macOS (8 rutas), Conda (Windows/Linux/macOS); Obsolescencia: `_check_obsolescence()` con Python EOL table + Tcl min version
 
 ---
 
