@@ -31,6 +31,9 @@ class SettingsTab(ctk.CTkFrame):
         scroll.pack(fill=ctk.BOTH, expand=True, padx=20, pady=(0, 20))
         
         self._create_notification_section(scroll)
+        self._create_summary_section(scroll)
+        self._create_channel_filter_section(scroll)
+        self._create_elite_filter_section(scroll)
         self._create_general_section(scroll)
     
     def _create_notification_section(self, parent):
@@ -269,6 +272,169 @@ class SettingsTab(ctk.CTkFrame):
     def _on_ia_analysis_toggle_changed(self):
         self._save_settings()
     
+    def _create_elite_filter_section(self, parent):
+        section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
+        section.pack(fill=ctk.X, pady=(0, 15))
+
+        ctk.CTkLabel(
+            section,
+            text="🏢 Filtros Elite Corporate",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).pack(anchor="w", pady=(0, 10))
+
+        self.elite_hybrid_enabled_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            section,
+            text="Filtro híbrido (incluir/excluir por keywords)",
+            variable=self.elite_hybrid_enabled_var,
+            command=self._save_settings
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+
+        ctk.CTkLabel(section, text="Umbral de confianza híbrido:").pack(anchor="w", padx=20, pady=(10, 0))
+        self.elite_threshold_var = ctk.DoubleVar(value=0.7)
+        threshold_slider = ctk.CTkSlider(
+            section, from_=0.0, to=1.0, number_of_steps=20,
+            variable=self.elite_threshold_var,
+            command=self._on_elite_threshold_changed
+        )
+        threshold_slider.pack(fill=ctk.X, padx=20, pady=5)
+        self.elite_threshold_label = ctk.CTkLabel(section, text=f"{self.elite_threshold_var.get():.2f}")
+        self.elite_threshold_label.pack(anchor="w", padx=20)
+
+        ctk.CTkLabel(section, text="Cooldown entre notificaciones (minutos):").pack(anchor="w", padx=20, pady=(10, 0))
+        self.elite_cooldown_var = ctk.IntVar(value=60)
+        cooldown_slider = ctk.CTkSlider(
+            section, from_=5, to=480, number_of_steps=95,
+            variable=self.elite_cooldown_var,
+            command=self._on_elite_cooldown_changed
+        )
+        cooldown_slider.pack(fill=ctk.X, padx=20, pady=5)
+        self.elite_cooldown_label = ctk.CTkLabel(section, text=f"{self.elite_cooldown_var.get()} min")
+        self.elite_cooldown_label.pack(anchor="w", padx=20)
+
+        ctk.CTkLabel(section, text="Umbral de alerta de rendimiento (%):").pack(anchor="w", padx=20, pady=(10, 0))
+        self.elite_alert_var = ctk.DoubleVar(value=50.0)
+        alert_slider = ctk.CTkSlider(
+            section, from_=10.0, to=100.0, number_of_steps=18,
+            variable=self.elite_alert_var,
+            command=self._on_elite_alert_changed
+        )
+        alert_slider.pack(fill=ctk.X, padx=20, pady=5)
+        self.elite_alert_label = ctk.CTkLabel(section, text=f"{self.elite_alert_var.get():.0f}%")
+        self.elite_alert_label.pack(anchor="w", padx=20)
+
+        self.elite_perf_alerts_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            section,
+            text="Alertas de rendimiento del filtro",
+            variable=self.elite_perf_alerts_var,
+            command=self._save_settings
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+
+        self.elite_compound_var = ctk.StringVar(value="any")
+        ctk.CTkLabel(section, text="Modo filtros compuestos:").pack(anchor="w", padx=20, pady=(10, 0))
+        compound_combo = ctk.CTkComboBox(
+            section, values=["any", "all"],
+            variable=self.elite_compound_var,
+            command=self._save_settings
+        )
+        compound_combo.pack(fill=ctk.X, padx=20, pady=5)
+
+        self.elite_log_decisions_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(
+            section,
+            text="Registrar historial de decisiones de filtros",
+            variable=self.elite_log_decisions_var,
+            command=self._save_settings
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+
+        btn_frame = ctk.CTkFrame(section, fg_color="transparent")
+        btn_frame.pack(fill=ctk.X, padx=20, pady=(10, 5))
+
+        ctk.CTkButton(
+            btn_frame, text="📊 Ver Dashboard Métricas",
+            command=self._open_elite_metrics
+        ).pack(side="left", padx=(0, 10))
+
+        ctk.CTkButton(
+            btn_frame, text="📜 Ver Historial Decisiones",
+            command=self._open_elite_history
+        ).pack(side="left", padx=(0, 10))
+
+        ctk.CTkButton(
+            btn_frame, text="📤 Exportar Config Filtros",
+            command=self._export_filter_config
+        ).pack(side="left")
+
+    def _on_elite_threshold_changed(self, value):
+        self.elite_threshold_label.configure(text=f"{float(value):.2f}")
+        self._save_settings()
+
+    def _on_elite_cooldown_changed(self, value):
+        self.elite_cooldown_label.configure(text=f"{int(value)} min")
+        self._save_settings()
+
+    def _on_elite_alert_changed(self, value):
+        self.elite_alert_label.configure(text=f"{float(value):.0f}%")
+        self._save_settings()
+
+    def _open_elite_metrics(self):
+        try:
+            from app.services.elite_corporate_features import FilterMetricsDashboard
+            db = FilterMetricsDashboard()
+            stats = db.get_stats_summary()
+            msg = (
+                f"📊 Dashboard de Métricas de Filtros\n"
+                f"{'='*35}\n"
+                f"✅ Aceptados: {stats['accepted']}\n"
+                f"❌ Rechazados: {stats['rejected']}\n"
+                f"📊 Total evaluados: {stats['total']}\n"
+                f"📈 Tasa aceptación: {stats['acceptance_rate']}%\n"
+                f"⚠️ Falsos negativos: {stats['false_negative_rate']}%\n"
+            )
+            if stats.get("top_keywords"):
+                msg += f"\n🏆 Top keywords:\n"
+                for kw, cnt in list(stats["top_keywords"].items())[:5]:
+                    msg += f"   • {kw}: {cnt} hits\n"
+            messagebox.showinfo("📊 Dashboard de Métricas de Filtros", msg)
+        except Exception as e:
+            messagebox.showwarning("Métricas", f"No hay datos de métricas aún.\n{e}")
+
+    def _open_elite_history(self):
+        try:
+            from app.services.elite_corporate_features import FilterDecisionHistory
+            db = FilterDecisionHistory()
+            decisions = db.query(limit=20)
+            if not decisions:
+                messagebox.showinfo("Historial", "No hay decisiones registradas aún.")
+                return
+            msg = "📜 Últimas Decisiones de Filtros:\n" + "="*35 + "\n"
+            for d in decisions[:20]:
+                msg += f"• {d.get('video_id','?')[:20]:20s} | {d.get('action','?'):10s} | {d.get('rule_triggered','?'):20s}\n"
+            messagebox.showinfo("Historial de Decisiones", msg)
+        except Exception as e:
+            messagebox.showwarning("Historial", f"Error al cargar: {e}")
+
+    def _export_filter_config(self):
+        try:
+            from app.services.elite_corporate_features import FilterConfigIO
+            from tkinter import filedialog
+            filepath = filedialog.asksaveasfilename(
+                title="Exportar Configuración de Filtros",
+                defaultextension=".json",
+                filetypes=[("JSON", "*.json")]
+            )
+            if filepath:
+                settings = {}
+                if hasattr(self.app, 'settings'):
+                    settings = self.app.settings
+                if FilterConfigIO.export(settings, filepath):
+                    messagebox.showinfo("Éxito", f"Configuración exportada a:\n{filepath}")
+                else:
+                    messagebox.showerror("Error", "No se pudo exportar la configuración")
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
     def _create_general_section(self, parent):
         section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
         section.pack(fill=ctk.X, pady=(15, 0))
