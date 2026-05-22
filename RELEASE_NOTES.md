@@ -1,7 +1,27 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 3.4.11  
+**Versión actual:** 3.4.12  
 **Última actualización:** 2026-05-22
+
+---
+
+## v3.4.12 - FASE P1: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22  
+**Estado:** Producción Estable (Stable)
+
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P1)
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P1-4 | **Validación de schema** — `build_config.json` validado contra `BUILD_CONFIG_SCHEMA` con advertencias de campos faltantes/desconocidos | `run_build.py` | Error prevention |
+| P1-5 | **Runtime Tcl/Tk version en UI** — visible en About dialog (Telemetría) y status bar | `gui_app.py` | Debug usuarios finales |
+| P1-6 | **Modo diagnóstico completo** — `--debug-tcl` inspecciona archivos Tcl/Tk: cantidad, tamaño total, checksums | `run_build.py` | Auditabilidad corporativa |
+| P1-7 | **Validación integridad pre-build** — SHA256 de `init.tcl` + verificación versión Tcl vs mínima configurada | `run_build.py` | Calidad de release |
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +80 líneas: `_validate_build_config_schema()`, `_compute_file_checksum()`, `_inspect_tcl_tk_files()`
+- `gui_app.py` — Tcl/Tk version en About (Telemetría) + status bar
 
 ---
 

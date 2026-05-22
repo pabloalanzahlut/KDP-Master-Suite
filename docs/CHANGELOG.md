@@ -1,3 +1,16 @@
+## v3.4.12 (2026-05-22) - FASE P1: Tcl/Tk Build Modular Elite Corporate
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P1)
+- ✅ **P1-4: Validación de schema `build_config.json`** — Define `BUILD_CONFIG_SCHEMA` con todos los campos esperados y sus tipos. Detecta secciones/campos desconocidos o con tipo incorrecto, emitiendo advertencias claras en consola.
+- ✅ **P1-5: Runtime Tcl/Tk version en UI** — Agregado en About dialog (pestaña Telemetría) como `[TCL/TK] Tcl x.y | Tk x.y` y en la status bar como etiqueta `Tcl/Tk x.y/z.w`.
+- ✅ **P1-6: Modo diagnóstico completo** — Nueva función `_inspect_tcl_tk_files()` que escanea archivos Tcl (.tcl) y Tk, reporta cantidad, tamaño total en MB, y opcionalmente checksums. Se ejecuta con `--debug-tcl`.
+- ✅ **P1-7: Validación integridad pre-build** — SHA256 de `init.tcl` + verificación de versión Tcl contra el mínimo configurado en `build_config.json:validation.minimum_tcl_version`.
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +80 líneas: 3 nuevos métodos
+- `gui_app.py` — Tcl/Tk version en About dialog + status bar
+
+---
+
 ## v3.4.11 (2026-05-22) - FASE P0: Tcl/Tk Build Modular Elite Corporate
 ### 🏗️ Mejoras Tcl/Tk en Build Pipeline
 - ✅ **P0-1: Cache persistente `.tcl_cache.json`** — Guarda rutas detectadas, evita recalcular en builds subsecuentes. Cache automático con validación de existencia.

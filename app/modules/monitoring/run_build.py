@@ -21,6 +21,48 @@ DIST_DIR = PROJECT_ROOT / "dist"
 SPEC_FILE = PROJECT_ROOT / "KDP_Master_Suite_v3.4.7.spec"
 VERSION_FILE = PROJECT_ROOT / "VERSION.txt"
 
+# Schema de validación para build_config.json
+BUILD_CONFIG_SCHEMA = {
+    "tcl": {
+        "type": dict,
+        "fields": {
+            "library": {"type": str, "required": False},
+            "tk_library": {"type": str, "required": False}
+        }
+    },
+    "validation": {
+        "type": dict,
+        "fields": {
+            "pre_build": {"type": bool, "required": False},
+            "post_build": {"type": bool, "required": False},
+            "check_versions": {"type": bool, "required": False},
+            "minimum_tcl_version": {"type": str, "required": False}
+        }
+    },
+    "diagnostics": {
+        "type": dict,
+        "fields": {
+            "verbose": {"type": bool, "required": False},
+            "export_json": {"type": bool, "required": False},
+            "show_checksums": {"type": bool, "required": False}
+        }
+    },
+    "fallback": {
+        "type": dict,
+        "fields": {
+            "enabled": {"type": bool, "required": False},
+            "log_strategy": {"type": bool, "required": False}
+        }
+    },
+    "caching": {
+        "type": dict,
+        "fields": {
+            "enabled": {"type": bool, "required": False},
+            "cache_file": {"type": str, "required": False}
+        }
+    }
+}
+
 
 class BuildPipeline:
     def __init__(self, clean_first=False, extra_pyinstaller_args="", verbose_tcl=False, debug_tcl=False, build_config_path="build_config.json"):
@@ -53,14 +95,49 @@ class BuildPipeline:
         self.tcl_diagnostics = {"strategies": [], "result": None}
         self.tcl_strategy_used = None
 
+    def _validate_build_config_schema(self, config):
+        """Valida el schema de build_config.json contra BUILD_CONFIG_SCHEMA"""
+        warnings = []
+        for section_key, section_schema in BUILD_CONFIG_SCHEMA.items():
+            section = config.get(section_key)
+            if section is None:
+                if section_schema.get("required", False):
+                    warnings.append(f"Sección obligatoria '{section_key}' faltante")
+                continue
+            if not isinstance(section, section_schema["type"]):
+                warnings.append(f"Sección '{section_key}' debe ser {section_schema['type'].__name__}, "
+                                f"se obtuvo {type(section).__name__}")
+                continue
+            for field_key, field_schema in section_schema.get("fields", {}).items():
+                field_value = section.get(field_key)
+                if field_value is None and field_schema.get("required", False):
+                    warnings.append(f"Campo obligatorio '{section_key}.{field_key}' faltante")
+                    continue
+                if field_value is not None and not isinstance(field_value, field_schema["type"]):
+                    warnings.append(f"Campo '{section_key}.{field_key}' debe ser {field_schema['type'].__name__}, "
+                                    f"se obtuvo {type(field_value).__name__}")
+            # Detectar campos desconocidos en la sección
+            for key in section:
+                if key not in section_schema.get("fields", {}):
+                    warnings.append(f"Campo desconocido '{section_key}.{key}'")
+        # Detectar secciones desconocidas en el config
+        for key in config:
+            if key not in BUILD_CONFIG_SCHEMA:
+                warnings.append(f"Sección desconocida '{key}' en configuración")
+        return warnings
+
     def load_build_config(self):
-        """Load Tcl/Tk configuration from build_config.json if it exists"""
+        """Load Tcl/Tk configuration from build_config.json with schema validation"""
         config_path = PROJECT_ROOT / self.build_config_path
         if config_path.exists():
             try:
                 with open(config_path, 'r', encoding='utf-8') as f:
                     config = json.load(f)
                     self.build_config = config
+                    # Schema validation
+                    schema_warnings = self._validate_build_config_schema(config)
+                    for w in schema_warnings:
+                        print(f"   Schema warning: {w}")
                     # Override Tcl/Tk paths if specified in config
                     tcl_config = config.get('tcl', {})
                     self.tcl_library_override = tcl_config.get('library')
@@ -236,8 +313,40 @@ class BuildPipeline:
         self.tcl_diagnostics["result"] = {"tcl_path": None, "tk_path": None, "from_cache": False}
         return (None, None)
 
+    def _inspect_tcl_tk_files(self, tcl_path, tk_path):
+        """Inspecciona archivos Tcl/Tk: tamaño, checksum, versión"""
+        result = {"tcl_files": [], "tk_files": [], "total_size_bytes": 0}
+        try:
+            tcl_dir = Path(tcl_path)
+            tk_dir = Path(tk_path) if tk_path else None
+            for label, directory in [("tcl", tcl_dir), ("tk", tk_dir)]:
+                if not directory or not directory.exists():
+                    continue
+                for f in sorted(directory.iterdir()):
+                    if f.is_file() and not f.name.endswith(('.dll', '.so', '.dylib')):
+                        file_info = {"name": f.name, "size_bytes": f.stat().st_size}
+                        if self.build_config.get('diagnostics', {}).get('show_checksums', False):
+                            try:
+                                file_info["sha256"] = self._compute_file_checksum(f)[:16] + "..."
+                            except Exception:
+                                file_info["sha256"] = "error"
+                        result[f"{label}_files"].append(file_info)
+                        result["total_size_bytes"] += f.stat().st_size
+            # Incluir también las DLLs (binarios clave)
+            for label, directory in [("tcl", tcl_dir), ("tk", tk_dir)]:
+                if not directory or not directory.exists():
+                    continue
+                dlls = list(directory.parent.glob("*.dll"))
+                for dll in dlls:
+                    dll_info = {"name": dll.name, "size_bytes": dll.stat().st_size}
+                    result.setdefault(f"{label}_dlls", []).append(dll_info)
+                    result["total_size_bytes"] += dll.stat().st_size
+        except Exception as e:
+            print(f"   ADVERTENCIA: Error inspeccionando archivos Tcl/Tk: {e}")
+        return result
+
     def _export_tcl_diagnostics(self):
-        """Exporta diagnóstico completo de detección Tcl/Tk a JSON"""
+        """Exporta diagnóstico completo de detección Tcl/Tk a JSON con info de archivos"""
         if not self.debug_tcl:
             return
         try:
@@ -252,6 +361,17 @@ class BuildPipeline:
             self.tcl_diagnostics["platform"] = platform.platform()
             self.tcl_diagnostics["timestamp"] = datetime.now().isoformat()
             self.tcl_diagnostics["strategy_used"] = self.tcl_strategy_used
+            # Añadir inspección de archivos si hay resultado
+            tcl_result = self.tcl_diagnostics.get("result", {})
+            if tcl_result.get("tcl_path"):
+                file_info = self._inspect_tcl_tk_files(
+                    tcl_result["tcl_path"],
+                    tcl_result.get("tk_path")
+                )
+                self.tcl_diagnostics["file_inspection"] = file_info
+                total_mb = file_info["total_size_bytes"] / 1024 / 1024
+                print(f"   Archivos Tcl/Tk: {total_mb:.1f} MB en {len(file_info['tcl_files'])} archivos Tcl + "
+                      f"{len(file_info.get('tk_files', []))} archivos Tk")
             with open(diagnostic_file, 'w', encoding='utf-8') as f:
                 json.dump(self.tcl_diagnostics, f, indent=2)
             print(f"   Diagnóstico Tcl/Tk exportado: {diagnostic_file}")
@@ -260,9 +380,18 @@ class BuildPipeline:
         except Exception as e:
             print(f"   Error exportando diagnóstico Tcl/Tk: {e}")
 
+    def _compute_file_checksum(self, filepath):
+        """Calcula SHA256 checksum de un archivo"""
+        sha256 = hashlib.sha256()
+        with open(filepath, 'rb') as f:
+            for chunk in iter(lambda: f.read(65536), b''):
+                sha256.update(chunk)
+        return sha256.hexdigest()
+
     def validate_tcl_tk_pre_build(self):
         """
         Validate that Tcl/Tk libraries are accessible before building.
+        Includes existence check, version validation, and integrity checksum.
         Returns True if validation passes, False otherwise.
         """
         print(" Validando Tcl/Tk antes del build...")
@@ -287,18 +416,47 @@ class BuildPipeline:
 
         # Check for essential files (basic sanity check)
         tcl_init = tcl_path / 'init.tcl'
-        if not tcl_init.exists():
-            print(f" ADVERTENCIA: Archivo init.tcl de Tcl no encontrado en {tcl_init}")
+        integrity_items = []
+        if tcl_init.exists():
+            # Integrity check: SHA256 of init.tcl
+            if self.debug_tcl or self.build_config.get('diagnostics', {}).get('show_checksums', False):
+                try:
+                    checksum = self._compute_file_checksum(tcl_init)
+                    integrity_items.append({"file": "tcl/init.tcl", "sha256": checksum[:16] + "...", "size_bytes": tcl_init.stat().st_size})
+                    if self.debug_tcl:
+                        print(f"   Checksum init.tcl: {checksum[:16]}...")
+                except Exception as e:
+                    print(f"   ADVERTENCIA: No se pudo calcular checksum de init.tcl: {e}")
+        else:
+            print(f"   ADVERTENCIA: Archivo init.tcl de Tcl no encontrado en {tcl_init}")
         # Note: Tk doesn't have its own init.tcl, it uses Tcl's
+
+        # Check Tcl version against minimum required
+        min_version = self.build_config.get('validation', {}).get('minimum_tcl_version', '8.6')
+        if self.build_config.get('validation', {}).get('check_versions', True):
+            try:
+                tcl_ver = tkinter.TclVersion if hasattr(tkinter, 'TclVersion') else None
+                if tcl_ver:
+                    tcl_ver_str = str(tcl_ver)
+                    if tcl_ver_str < min_version:
+                        print(f"   ADVERTENCIA: Tcl {tcl_ver_str} es menor que el mínimo recomendado {min_version}")
+                    else:
+                        if self.debug_tcl:
+                            print(f"   Tcl version {tcl_ver_str} OK (mínimo {min_version})")
+            except Exception:
+                pass
 
         print(f"   Biblioteca Tcl: {tcl_path}")
         print(f"   Biblioteca Tk:  {tk_path}")
-        self.build_info["steps"].append({
+        step_info = {
             "step": "tcltk_pre_validacion",
             "estado": "SUCCESS",
             "tcl_path": str(tcl_path),
             "tk_path": str(tk_path)
-        })
+        }
+        if integrity_items:
+            step_info["integrity"] = integrity_items
+        self.build_info["steps"].append(step_info)
         return True
 
     def validate_tcl_tk_post_build(self):

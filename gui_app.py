@@ -2726,12 +2726,19 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         tech_txt.pack(fill=tk.BOTH, expand=True)
         
         # Módulos: Integridad Binaria, Licencias, Firma Digital
+        try:
+            tcl_ver = f"{tk.TclVersion}" if hasattr(tk, 'TclVersion') else "N/A"
+            tk_ver = f"{tk.TkVersion}" if hasattr(tk, 'TkVersion') else "N/A"
+            tcl_tk_info = f"[TCL/TK] Tcl {tcl_ver} | Tk {tk_ver}"
+        except Exception:
+            tcl_tk_info = "[TCL/TK] No disponible"
         tech_data = [
             "[MOD_03] INTEGRIDAD: Hash SHA-256 Verificado ✅",
             f"[MOD_01] HARDWARE: {psutil.cpu_count() if psutil else 'N/A'} Cores | {round(psutil.virtual_memory().total / (2**30), 2) if psutil else 'N/A'} GB RAM",
             "[MOD_02] LICENCIAS: MIT (yt-dlp, FFmpeg, SQLite, Ollama)",
             "[MOD_08] FIRMA: Certificado KDP-MASTER-TRUST activo",
-            f"[MOD_09] DIAGNÓSTICO: Reporte generado en logs/diag_{int(time.time())}.json"
+            f"[MOD_09] DIAGNÓSTICO: Reporte generado en logs/diag_{int(time.time())}.json",
+            tcl_tk_info
         ]
         tech_txt.insert(tk.END, "\n".join(tech_data))
         tech_txt.config(state=tk.DISABLED)
@@ -3742,6 +3749,15 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.version_label = ttk.Label(status_bar, text="v3.4.6-ELITE", font=("Inter", 8), foreground="#64748b")
         self.version_label = ttk.Label(status_bar, text="v3.4.7-ELITE", font=("Inter", 8), foreground="#64748b")
         self.version_label.pack(side=tk.RIGHT, padx=10)
+        # Tcl/Tk version in status bar
+        try:
+            tcl_ver = f"{tk.TclVersion}" if hasattr(tk, 'TclVersion') else "?"
+            tk_ver = f"{tk.TkVersion}" if hasattr(tk, 'TkVersion') else "?"
+            tcltk_text = f"Tcl/Tk {tcl_ver}/{tk_ver}"
+        except Exception:
+            tcltk_text = "Tcl/Tk ?/?"
+        self.tcltk_label = ttk.Label(status_bar, text=tcltk_text, font=("Inter", 8), foreground="#64748b")
+        self.tcltk_label.pack(side=tk.RIGHT, padx=5)
         # Barra de progreso global sutil (Permanente)
         self.progress_bar = ttk.Progressbar(status_bar, orient=tk.HORIZONTAL, length=200, mode='determinate', variable=self.progress_var)
         self.progress_bar.pack(side=tk.RIGHT, padx=15)

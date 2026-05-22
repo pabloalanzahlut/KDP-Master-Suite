@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-22 (v3.4.11)
+## Last Updated: 2026-05-22 (v3.4.12)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3)**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -99,6 +99,14 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | P0-1 | Cache persistente `.tcl_cache.json` | `run_build.py` | ✅ NUEVO |
 | P0-2 | Fallback inteligente con logging de estrategia | `run_build.py` | ✅ NUEVO |
 | P0-3 | Export JSON diagnóstico (`--debug-tcl`) | `run_build.py` | ✅ NUEVO |
+
+### ✅ FASE P1 — Tcl/Tk Build Modular Elite Corporate (v3.4.12)
+| # | Funcionalidad | Archivo | Estado |
+|---|--------------|---------|--------|
+| P1-4 | Validación de schema `build_config.json` | `run_build.py` | ✅ NUEVO |
+| P1-5 | Runtime Tcl/Tk version en Settings UI | `gui_app.py` | ✅ NUEVO |
+| P1-6 | Modo diagnóstico completo con `_inspect_tcl_tk_files()` | `run_build.py` | ✅ NUEVO |
+| P1-7 | Validación de integridad pre-build (SHA256) | `run_build.py` | ✅ NUEVO |
 
 ### Nuevos Módulos v3.4.10
 - **8 servicios core de orquestación**: `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py`
