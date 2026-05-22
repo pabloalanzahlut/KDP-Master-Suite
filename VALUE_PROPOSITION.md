@@ -68,3 +68,8 @@ a diferencia de **investigación manual, herramientas genéricas o notas dispers
 ---
 
 **Diferenciador Clave**: La única plataforma que integra un pipeline completo YouTube → Transcripción → Clasificación IA → Base de Conocimiento, diseñado específicamente para el ecosistema KDP.
+
+---
+
+## v3.4.10 — 8 Servicios Core de Orquestación + 10 Elite Corporate Features
+Nuevos servicios modulares en app/services/ que implementan 120+ módulos de inteligencia (60 SIN IA + 60 CON IA) más 10 funcionalidades Elite Corporate para filtrado inteligente, métricas y gobierno de datos.

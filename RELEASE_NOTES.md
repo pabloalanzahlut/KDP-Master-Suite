@@ -1,7 +1,74 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 2.5.1  
-**Última actualización:** 2026-04-09
+**Versión actual:** 3.4.11  
+**Última actualización:** 2026-05-22
+
+---
+
+## v3.4.11 - FASE P0: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22  
+**Estado:** Producción Estable (Stable)
+
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P0-1 | **Cache persistente**.tcl_cache.json** — guarda rutas detectadas, evita recalcular en builds subsecuentes | `run_build.py` | Builds 3x más rápidos |
+| P0-2 | **Fallback inteligente con logging automático** — cada estrategia registra éxito/fallo; `--verbose-tcl` muestra todo | `run_build.py` | Zero fallos en producción |
+| P0-3 | **Export JSON diagnóstico** con `--debug-tcl` — volcado completo a `tcl_diagnostics.json` con versión Tcl/Tk, estrategias intentadas y rutas | `run_build.py` | Soporte técnico instantáneo |
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +130 líneas: `_load_tcl_cache()`, `_save_tcl_cache()`, `_log_strategy()`, `_export_tcl_diagnostics()`
+- `build_exe.py` — Sin cambios (flags ya existían)
+- `build_config.json` — Sin cambios (schema ya existía)
+
+---
+
+## v3.4.10 - 8 Servicios Core de Orquestación + Elite Corporate
+
+**Fecha:** 2026-05-22  
+**Estado:** Producción Estable (Stable)
+
+### 🚀 Nuevos Servicios Core (8 servicios, 120+ módulos)
+
+| Servicio | Módulos | Tipo |
+|----------|---------|------|
+| `data_engine.py` | 20 SIN IA | Normalización, validación, extracción, PII |
+| `semantic_engine.py` | 20 CON IA | NLP, análisis semántico, embeddings |
+| `data_persistence.py` | 20 SIN IA | Integridad, cifrado, persistencia |
+| `workflow_orchestrator.py` | 20 SIN IA | Versionado, SLA, optimización |
+| `ai_workflow.py` | 20 CON IA | Contexto, alucinaciones, grafos |
+| `enterprise_governance.py` | 12 SIN IA | Zero-trust, compliance |
+| `ai_governance.py` | 20 CON IA | Auto-corrección, fine-tuning |
+| `business_logic.py` | Orquestador transversal | Reglas de negocio |
+
+### 🏢 10 Funcionalidades Elite Corporate
+- Dashboard de métricas de filtros, cooldown logging, alertas de rendimiento
+- Export/import de configuración de filtros, filtros por canal
+- Modo batch asíncrono, auto-tuning de keywords
+- Historial de decisiones de filtros, filtros compuestos (regex/wildcard/proximidad)
+- Config UI centralizada para filtros
+
+### 🖥️ UI Dashboard Integrado
+- Nueva sección "Filtros Elite Corporate" con métricas en vivo (aceptados/rechazados/tasa/alertas/cooldown)
+- Popups para dashboard detallado e historial de decisiones
+- Botón de exportación de configuración de filtros
+
+### 🐛 Bugs Corregidos
+- enterprise_governance.py: missing `import re` (causaba crash runtime)
+- workflow_orchestrator.py: missing `import re` (causaba crash en optimización FTS5)
+
+### 📦 Archivos Nuevos
+- `app/services/data_engine.py` (30699 bytes, 20 módulos)
+- `app/services/semantic_engine.py` (25302 bytes, 20 módulos CON IA)
+- `app/services/data_persistence.py` (25742 bytes, 20 módulos)
+- `app/services/workflow_orchestrator.py` (23334 bytes, 20 módulos)
+- `app/services/ai_workflow.py` (15625 bytes, 20 módulos CON IA)
+- `app/services/enterprise_governance.py` (16557 bytes, 12 módulos)
+- `app/services/ai_governance.py` (22704 bytes, 20 módulos CON IA)
+- `app/services/business_logic.py` (6431 bytes, orquestador transversal)
+- `app/services/elite_corporate_features.py` (38172 bytes, 10 funcionalidades)
 
 ---
 

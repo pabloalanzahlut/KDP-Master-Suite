@@ -122,3 +122,26 @@
 
 **Soporte Técnico**: Consulte MANUAL_USUARIO.md para guía completa del usuario.  
 **Documentación Técnica**: Consulte DOCUMENTACION_TECNICA.md para arquitectura y desarrollo.
+
+## v3.4.10 — 8 Servicios Core de Orquestación
+
+### Comandos de Verificación de Servicios
+Los 8 servicios core se inicializan mediante lazy loading y se pre-warmean en background. Para verificar su estado, ejecutar:
+
+```python
+from app.services import create_data_engine, create_elite_corporate_hub
+de = create_data_engine()
+hub = create_elite_corporate_hub()
+result = hub.evaluate_filters(video_id="test", channel="test", title="test", text="test")
+print(f"Filtro Elite: {'aceptado' if result['accepted'] else 'rechazado'}")
+```
+
+### Servicios Disponibles
+1. **data_engine**: Procesamiento de texto, normalización, validación timestamps, PII redaction
+2. **semantic_engine**: Análisis semántico con Ollama, embeddings, fact-checking
+3. **data_persistence**: Integridad de datos, cifrado AES, backup incremental
+4. **workflow_orchestrator**: Versionado, tests automatizados, monitorización SLA
+5. **ai_workflow**: Filtro de alucinaciones, generación de grafos de conocimiento
+6. **enterprise_governance**: Zero-trust, compliance, auditoría profunda
+7. **ai_governance**: Auto-corrección, blindaje de prompts, fine-tuning prep
+8. **business_logic**: Orquestador transversal con reglas de negocio

@@ -1,0 +1,17 @@
+# v3.4.10 — Fix: Import re faltante en servicios core
+
+## Bugs corregidos
+
+### 1. `app/services/enterprise_governance.py`
+- **Síntoma:** `NameError: name 're' is not defined` al ejecutar el módulo de validación de compliance.
+- **Causa:** El archivo usaba `re.search()` y `re.compile()` sin tener `import re` al inicio.
+- **Fix:** Se agregó `import re` en las importaciones del módulo.
+- **Archivo:** `app/services/enterprise_governance.py`
+
+### 2. `app/services/workflow_orchestrator.py`
+- **Síntoma:** `NameError: name 're' is not defined` al ejecutar el pipeline de validación de timestamps.
+- **Causa:** El archivo usaba `re.match()` y `re.sub()` sin tener `import re` al inicio.
+- **Fix:** Se agregó `import re` en las importaciones del módulo.
+- **Archivo:** `app/services/workflow_orchestrator.py`
+
+## Estado: ✅ Solucionado en v3.4.10

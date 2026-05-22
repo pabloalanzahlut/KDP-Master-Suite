@@ -232,3 +232,22 @@ PROYECTO/
 **Documento generado automáticamente desde PRODUCT_BACKLOG.md, PRODUCT_ROADMAP.md y ANALISIS_EXPERTOS.md**
 
 *Última actualización: 2026-04-09*
+
+---
+
+## v3.4.10 — 8 Servicios Core de Orquestación
+
+### Módulos SIN IA (6 servicios, 112 módulos)
+- **data_engine.py**: TextNormalizer, TimestampValidator, HashDeduplicator, RegexSpeakerTagger, ComplianceScanner, PIIRedactor, MetadataExtractor, RuleChunker, CrossRefIndexer, PipelineExecutor, TaxonomyAssigner, ReadabilityCalc, HeaderGenerator, CitationFormatter, StateMachineCtrl, DependencyResolver, BatchQueueMgr, ResourceThrottler, RetryFramework
+- **data_persistence.py**: IntegrityChecksum, SchemaEnforcer, AuditLogger, DataRBAC, RetentionMgr, EncryptionAtRest, ExportTokenGen, PerfTelemetry, HistBenchmark, VolumeAnalyzer, AnomalyRuleDet, ResourceCalc, MemOptimizer, IncBackupSched, SyncResolver, RateLimitAdapter, OfflineFallback, SchemaMigrator, FieldMapper, SandboxExecutor
+- **workflow_orchestrator.py**: BizLogicVersioner, AutoTestSuite, StressSim, LineageTracker, ProvenanceEnricher, ComplianceReport, PolicyException, DynamicRouter, PriorityQueue, SLAMonitor, PostCleaner, FTS5Optimizer, CacheWarmup, MemPoolMgr, GarbageCollector, LogAggregator, HealthExec, EncodingValidator, TextCompressor, PromptTemplateMgr
+- **enterprise_governance.py**: ZeroTrustDataFlow, MultiTenantIsolator, AdvancedCompliance, CloudSyncReady, PredictiveCache, SelfHealingPipe, FederatedPrep, DeepAudit, PolicyAsCode, DataWatermarker, ImmutableLog, EntropyMonitor
+- **business_logic.py**: Orquestador transversal con motor de reglas de negocio
+
+### Módulos CON IA (3 servicios, 60 módulos)
+- **semantic_engine.py**: OllamaClient, LLMCleaner, PunctuationRestorer, TopicSegmenter, ZeroShotExtractor, MultiSummarizer, SentimentAnalyzer, EntityMapper, JargonExpander, StyleNormalizer, Clusterizer, QAGenerator, TaskExtractor, AgendaBuilder, ContradictionDetector, FactVerifier, EmbeddingTagger, MaturityScorer, ContextExpander, EssenceCondenser, LocalAligner
+- **ai_workflow.py**: ContextSplitter, HallucinationFilter, HybridValidator, DynamicRewriter, KGNodeGen, HierarchyBuilder, MetaEnricherLLM, SemanticDedup, ExecSummaryGen, AudienceAdapter
+- **ai_governance.py**: AutoCorrectAI, PromptShieldAI, ThresholdAdapterAI, RankerAI, AnonymizerAI, LinkGenAI, TriggerAI, FineTunePrepAI, ZeroTrustAI, TenantAI, ComplianceAI, SyncAI, CacheAI, HealingAI, FedLearnAI, DeepAuditAI, PolicyAI, WatermarkAI, LogAI, EntropyAI
+
+### 10 Funcionalidades Elite Corporate
+- FilterMetricsDashboard, CooldownLogger, PerformanceAlert, FilterConfigIO, ChannelFilterOverrides, AsyncBatchQueue, AutoKeywordTuner, FilterDecisionHistory, CompoundFilterEngine, FilterConfigManager

@@ -98,3 +98,6 @@ Esta funcionalidad agrega opciones de configuración avanzada para el sistema de
 2. Implementar previsualización de cómo se verían los subtítulos según el formato seleccionado
 3. Agregar más opciones de formato (como txt, lrc, etc.) según sea necesario
 4. Crear perfiles de configuración guardables para diferentes escenarios de uso
+
+## v3.4.10 — 8 Servicios Core de Orquestación (app/services/)
+Se añadieron 9 archivos de servicio con 120+ módulos de inteligencia y 10 funcionalidades Elite Corporate para filtrado avanzado.

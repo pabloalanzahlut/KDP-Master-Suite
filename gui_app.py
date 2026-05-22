@@ -794,6 +794,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.errors_var          = tk.StringVar(value="⚠️ Errores: 0")
         self.telemetry_service  = None
         self.ai_predictor_service = None
+        self._elite_hub = None
         # --- INICIO FUNCIONALIDAD: OLLAMA AUTO-START ELITE ---
         self.ollama_auto_start_var = tk.BooleanVar(value=True)
         self.ollama_startup_engine = None
@@ -1367,6 +1368,18 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 self._manual_content_merger = False
         return self._manual_content_merger if self._manual_content_merger is not False else None
 
+    @property
+    def elite_hub(self):
+        """Lazy loading de EliteCorporateHub (filtros Elite Corporate)."""
+        if self._elite_hub is None:
+            try:
+                from app.services.elite_corporate_features import EliteCorporateHub
+                self._elite_hub = EliteCorporateHub()
+            except Exception as e:
+                logging.warning(f"EliteCorporateHub no disponible: {e}")
+                self._elite_hub = False
+        return self._elite_hub if self._elite_hub is not False else None
+
     # ... (Resto de propiedades como file_indexer, kb_exporter, etc. deben seguir este patrón de indentación)
 
     def _auto_start_services(self):
@@ -1596,6 +1609,34 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 self.log(f"[WARN] Error validando ventana horaria: {e}", "warning")
                 
         return True
+
+    def _apply_elite_filter(self, video):
+        """Evalúa un video contra el motor de filtros Elite Corporate."""
+        try:
+            hub = self.elite_hub
+            if hub is None:
+                return True
+            include_str = getattr(self, 'pending_include_keywords_var', None)
+            exclude_str = getattr(self, 'pending_exclude_keywords_var', None)
+            include_kw = []
+            exclude_kw = []
+            if include_str:
+                include_kw = [k.strip().lower() for k in include_str.get().split(',') if k.strip()]
+            if exclude_str:
+                exclude_kw = [k.strip().lower() for k in exclude_str.get().split(',') if k.strip()]
+            result = hub.evaluate_filters(
+                video_id=video.get('video_id', ''),
+                channel=video.get('channel_name', ''),
+                title=video.get('title', ''),
+                text=video.get('title', '') + ' ' + video.get('description', ''),
+                keywords_include=include_kw,
+                keywords_exclude=exclude_kw,
+            )
+            if not result.get("accepted", True):
+                return False
+            return True
+        except Exception:
+            return True
 
     def _process_notification_summary(self):
         """Agrupa notificaciones acumuladas en el buffer para el Modo Resumen."""
@@ -3383,6 +3424,14 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                 except Exception as e:
                     self.log(f"⚠️ KnowledgeIntegrator no disponible: {e}", "warning")
                     self.integrator = None
+            
+            # 3. EliteCorporateHub (pre-warm lazy service)
+            try:
+                _ = self.elite_hub
+                if self._elite_hub:
+                    self.log("✅ EliteCorporateHub inicializado (background)")
+            except Exception as e:
+                self.log(f"⚠️ EliteCorporateHub no disponible: {e}", "warning")
             
             self.log("🔄 Servicios en background completados")
             
@@ -5886,7 +5935,9 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             if strict_lang != "Todos" and v.get('language') != strict_lang:
                 continue
 
-            filtered.append(v)
+            # Módulo Elite Corporate: Filtro híbrido con compound rules + cooldown
+            if self._apply_elite_filter(v):
+                filtered.append(v)
 
         self.filtered_pending_videos = filtered
         
@@ -10310,6 +10361,10 @@ Descripción: {video.get('description', '')[:800]}
         
         if base_theme not in available_themes and not is_custom_teal:
             base_theme = "darkly"
+        
+        # Evita re-aplicar el mismo tema (previene "Duplicate element" de ttkbootstrap)
+        if hasattr(self, 'current_theme') and self.current_theme == base_theme and not is_custom_teal:
+            return
         
         try:
             self.current_theme = theme_name

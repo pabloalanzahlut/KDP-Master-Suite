@@ -84,3 +84,23 @@ python app/services/monitor_service.py --cli
 
 ---
 *Última actualización: 2026-01-25 - Versión Enterprise SOMD*
+
+## v3.4.10 — 8 Servicios Core de Orquestación
+
+### Arquitectura de Servicios (app/services/)
+| Servicio | Tipo | Módulos | Clases Principales |
+|----------|------|---------|-------------------|
+| data_engine.py | SIN IA | 20 | TextNormalizer, PIIRedactor, PipelineExecutor, ... |
+| semantic_engine.py | CON IA | 20 | OllamaClient, LLMCleaner, FactVerifier, ... |
+| data_persistence.py | SIN IA | 20 | IntegrityChecksum, EncryptionAtRest, ... |
+| workflow_orchestrator.py | SIN IA | 20 | BizLogicVersioner, SLAMonitor, GarbageCollector, ... |
+| ai_workflow.py | CON IA | 10 | HallucinationFilter, KGNodeGen, ... |
+| enterprise_governance.py | SIN IA | 12 | ZeroTrustDataFlow, DeepAudit, ... |
+| ai_governance.py | CON IA | 20 | AutoCorrectAI, PromptShieldAI, FineTunePrepAI, ... |
+| business_logic.py | Híbrido | - | BusinessRule engine, orquestador transversal |
+| elite_corporate_features.py | Híbrido | 10 | EliteCorporateHub, 10 feature classes |
+
+### Integración UI
+- **settings_tab.py**: Nueva sección "Filtros Elite Corporate" con sliders, toggles, botones export
+- **dashboard_tab.py**: Nueva sección "Filtros Elite Corporate" con métricas en vivo y auto-refresh 10s
+- **gui_app.py**: Lazy property `elite_hub`, pre-warm en background, hook en filter_pending_videos

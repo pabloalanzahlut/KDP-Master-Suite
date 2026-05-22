@@ -1,0 +1,18 @@
+═╣ MANUALES: Fusión y Consolidación ╠═
+
+📋 OBJETIVO:
+  Unificar los manuales existentes en documentos cohesivos y sin duplicación
+
+📁 MANUALES A CONSOLIDAR:
+  - docs/MANUAL_DE_USUARIO.md (Manual principal de uso de KDP Master Suite)
+  - knowledge/manuals/MATRIZ MAESTRA.md (Estructura de datos maestro)
+  - knowledge/manuals/MANUAL_LEGALIDAD.md (Guía de cumplimiento y aspectos legales)
+  - knowledge/manuals/MANUAL de FÓRMULAS.md (Fórmulas y cálculos)
+
+✅ ESTADO ACTUAL:
+  - Manuales individuales existen y son funcionales
+  - Pendiente: Crear índice maestro de contenidos cruzados
+  - Pendiente: Estandarizar formato y nomenclatura
+
+📌 NOTA: Los manuales se cargan dinámicamente desde knowledge/manuals/
+  y son accesibles desde el menú Ayuda > Ver Manual de Usuario

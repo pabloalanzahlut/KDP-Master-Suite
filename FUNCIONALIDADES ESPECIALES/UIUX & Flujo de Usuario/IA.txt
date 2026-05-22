@@ -1,0 +1,12 @@
+# IA - UI/UX & Flujo de Usuario
+
+## ACTUALIZACIÓN v3.4.10 — Nuevo Dashboard y Settings UI para Elite Corporate ✅
+
+Se implementaron las siguientes secciones de UI para las funcionalidades Elite Corporate:
+
+- **Dashboard de métricas de filtros** — Panel en tiempo real con auto-refresh (10s), contadores de canales/videos aceptados/rechazados y tasa de aciertos por keyword.
+- **Config UI centralizada para filtros** — Nueva sección en Settings con controles para activar/desactivar filtros por canal, exportar/importar configuración JSON y ajustar umbrales de cooldown.
+- **Logs de cooldown por canal** — Vista detallada de última notificación y próximos allowed por canal.
+- **Alertas de rendimiento** — Notificaciones visuales cuando el filtro híbrido supera umbrales configurables.
+
+Todo integrado en la GUI principal sin necesidad de servidor separado.

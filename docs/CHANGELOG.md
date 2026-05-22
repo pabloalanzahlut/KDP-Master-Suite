@@ -1,3 +1,14 @@
+## v3.4.11 (2026-05-22) - FASE P0: Tcl/Tk Build Modular Elite Corporate
+### 🏗️ Mejoras Tcl/Tk en Build Pipeline
+- ✅ **P0-1: Cache persistente `.tcl_cache.json`** — Guarda rutas detectadas, evita recalcular en builds subsecuentes. Cache automático con validación de existencia.
+- ✅ **P0-2: Fallback inteligente con logging** — Cada estrategia registra éxito/fallo vía `_log_strategy()`. Modo `--verbose-tcl` muestra el proceso completo de detección.
+- ✅ **P0-3: Export JSON diagnóstico** — `--debug-tcl` exporta `tcl_diagnostics.json` con versión Tcl/Tk, estrategias intentadas, rutas y timestamp.
+
+### 📦 Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +130 líneas: 4 nuevos métodos + detección mejorada + cache + diagnóstico
+
+---
+
 ## v3.5.0 (2026-05-22) - Ollama Auto-Start Elite Corporate
 ### 🚀 Nuevas Funcionalidades
 - ✅ **OllamaStartupEngine**: Nuevo motor centralizado de auto-inicio en `app/core/ollama_startup_engine.py` con 10 funcionalidades F1-CRÍTICO.

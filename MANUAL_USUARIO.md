@@ -384,3 +384,24 @@ Una vez iniciado, accede desde el navegador a la URL mostrada.
 **KDP Master Suite v2.5.0**  
 **Editorial Zahlut**  
 **Uso Privado**
+
+## v3.4.10 — Filtros Elite Corporate
+
+### Configuración de Filtros Elite
+En la pestaña Configuración → sección "Filtros Elite Corporate":
+- **Filtro híbrido**: toggle para activar/desactivar el filtro híbrido (incluir/excluir keywords)
+- **Umbral de confianza**: slider 0.0-1.0 para ajustar la sensibilidad del filtro
+- **Cooldown**: slider 5-480 min para intervalo entre notificaciones del mismo canal
+- **Umbral de alerta**: slider 10-100% para activar alertas de rendimiento
+- **Modo compuesto**: selector "any" (cualquier regla) / "all" (todas las reglas)
+- **Historial de decisiones**: checkbox para registrar decisiones de filtro
+- **Botones**: Ver Dashboard Métricas, Ver Historial, Exportar Config
+
+### Dashboard de Métricas
+En la pestaña Dashboard → sección "Filtros Elite Corporate":
+- ✅ Aceptados / ❌ Rechazados / 📊 Tasa de Aceptación
+- ⚠️ Alertas de rendimiento activas
+- ⏳ Estado de cooldown por canal
+- 🏆 Top keywords más frecuentes
+- Auto-refresh cada 10 segundos
+- Botones: Dashboard Métricas (popup detallado), Historial Decisiones, Exportar Config

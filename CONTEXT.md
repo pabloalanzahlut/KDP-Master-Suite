@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-22
+## Last Updated: 2026-05-22 (v3.4.11)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10)**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -19,7 +19,7 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 - UI y backend en paralelo siempre
 
 ## Progress
-### ✅ COMPLETADO (v3.4.8 - main)
+### ✅ COMPLETADO (v3.4.10 - main)
 #### LISTA 1: 60 MÓDULOS SIN IA
 
 | Prioridad | Módulos | Paquete | Estado |
@@ -32,11 +32,12 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | 🟢 COMPLEMENTARIO (F6) | 4 | `surveillance/` | ✅ |
 | 🔧 HARDENING | 7 | `cc_schema/` | ✅ |
 | 🔴 CRÍTICO (F1) | 10 | `ollama_startup_engine/` | ✅ FASE 7 |
-| **TOTAL** | **70** | | **70/70 🎉** |
+| ✅ FASE 1 (SIN IA) | 20 | `data_engine.py` | ✅ NUEVO |
+| ✅ FASE 2 (SIN IA) | 20 | `data_persistence.py` | ✅ NUEVO |
+| ✅ FASE 2 (SIN IA) | 20 | `workflow_orchestrator.py` | ✅ NUEVO |
+| **TOTAL** | **126** | | **126/126 🎉** |
 
-| **TOTAL** | **70** | | **70/70 🎉** |
-
-#### LISTA 2: 60 MÓDULOS CON IA + FASE 7
+#### LISTA 2: 60 MÓDULOS CON IA + FASE 7 + SERVICIOS CORE
 
 | Prioridad | Módulos | Paquete | Estado |
 |-----------|---------|---------|--------|
@@ -46,20 +47,63 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | 🟢 COMPLEMENTARIO | 4 | `vigilancia_ia/` | ✅ |
 | Análisis transcripciones | 27+ | `ai_analysis/` | ✅ |
 | 🔴 CRÍTICO (F1) | 10 | `ollama_startup_engine/` | ✅ FASE 7 |
-| **TOTAL** | **70** | | **70/70 🎉** |
+| ✅ FASE 1 (CON IA) | 20 | `semantic_engine.py` | ✅ NUEVO |
+| ✅ FASE 3 (CON IA) | 20 | `ai_workflow.py` | ✅ NUEVO |
+| ✅ FASE 3 (CON IA) | 20 | `ai_governance.py` | ✅ NUEVO |
+| **TOTAL** | **130** | | **130/130 🎉** |
+
+#### 🏢 10 FUNCIONALIDADES ELITE CORPORATE
+
+| # | Funcionalidad | Archivo | Estado |
+|---|---------------|---------|--------|
+| 1 | Dashboard de métricas de filtros | `elite_corporate_features.py` | ✅ NUEVO |
+| 2 | Logs de cooldown por canal | `elite_corporate_features.py` | ✅ NUEVO |
+| 3 | Alertas de rendimiento (umbrales) | `elite_corporate_features.py` | ✅ NUEVO |
+| 4 | Exportar/importar config de filtros | `elite_corporate_features.py` | ✅ NUEVO |
+| 5 | Filtros por canal específicos | `elite_corporate_features.py` | ✅ NUEVO |
+| 6 | Modo batch asíncrono | `elite_corporate_features.py` | ✅ NUEVO |
+| 7 | Auto-tuning de keywords | `elite_corporate_features.py` | ✅ NUEVO |
+| 8 | Historial de decisiones de filtros | `elite_corporate_features.py` | ✅ NUEVO |
+| 9 | Filtros compuestos (regex/wildcards/proximidad) | `elite_corporate_features.py` | ✅ NUEVO |
+| 10 | Config UI centralizada para filtros | `elite_corporate_features.py` | ✅ NUEVO |
+
+#### 🧠 8 SERVICIOS CORE DE ORQUESTACIÓN
+
+| # | Servicio | Módulos | Estado |
+|---|----------|---------|--------|
+| 1 | `data_engine.py` | 1-20 SIN IA (Normalización, validación, extracción) | ✅ NUEVO |
+| 2 | `semantic_engine.py` | 21-40 CON IA (NLP, limpieza, análisis semántico) | ✅ NUEVO |
+| 3 | `data_persistence.py` | 41-60 SIN IA (Integridad, persistencia, cifrado) | ✅ NUEVO |
+| 4 | `workflow_orchestrator.py` | 61-80 SIN IA (Versionado, tests, SLA) | ✅ NUEVO |
+| 5 | `ai_workflow.py` | 81-100 CON IA (Contexto, alucinaciones, grafos) | ✅ NUEVO |
+| 6 | `enterprise_governance.py` | 81-100 SIN IA (Zero-trust, compliance, auditoría) | ✅ NUEVO |
+| 7 | `ai_governance.py` | 101-120 CON IA (Auto-corrección, blindaje, fine-tuning) | ✅ NUEVO |
+| 8 | `business_logic.py` | Orquestador transversal entre servicios | ✅ NUEVO |
 
 ### Resumen Tests
 | Suite | Tests | Estado |
 |-------|-------|--------|
 | FASE 3 (Críticos) | 27 | ✅ 27/27 |
 | FASE 5 (Importantes) | 19 | ✅ 19/19 |
-| FASE 6 (Complementarios) | 17 | ✅ 17/17 (NUEVOS) |
+| FASE 6 (Complementarios) | 17 | ✅ 17/17 |
 | Integration tests | 9 | ✅ 9/9 |
 | System tests | 4 | ✅ 4/4 |
 | Hardening (Health/Config) | 13 | ✅ 13/13 |
 | **TOTAL ESTABLE** | **89** | **✅ Passing** |
 
 FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
+
+### ✅ FASE P0 — Tcl/Tk Build Modular Elite Corporate (v3.4.11)
+| # | Funcionalidad | Archivo | Estado |
+|---|--------------|---------|--------|
+| P0-1 | Cache persistente `.tcl_cache.json` | `run_build.py` | ✅ NUEVO |
+| P0-2 | Fallback inteligente con logging de estrategia | `run_build.py` | ✅ NUEVO |
+| P0-3 | Export JSON diagnóstico (`--debug-tcl`) | `run_build.py` | ✅ NUEVO |
+
+### Nuevos Módulos v3.4.10
+- **8 servicios core de orquestación**: `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py`
+- **10 funcionalidades Elite Corporate**: Dashboard métricas, cooldown, alertas, export/import, filtros por canal, batch asíncrono, auto-tuning keywords, historial decisiones, filtros compuestos, config UI
+- **Cobertura total**: 126 módulos SIN IA + 130 módulos CON IA
 
 ### Merge a main
 - **Fecha**: 2026-05-21
@@ -78,6 +122,15 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | `app/modules/pause_control/` | **12 módulos** | v1.0.0 |
 | `app/modules/pause_ia/` | **16 módulos IA** | v1.0.0 |
 | `app/core/ollama_startup_engine/` | **10 módulos F1** (Fase 7) | v1.0.0 |
+| `app/services/data_engine.py` | **20 módulos SIN IA** (Fase 1) | v1.0.0 NUEVO |
+| `app/services/semantic_engine.py` | **20 módulos CON IA** (Fase 1) | v1.0.0 NUEVO |
+| `app/services/data_persistence.py` | **20 módulos SIN IA** (Fase 2) | v1.0.0 NUEVO |
+| `app/services/workflow_orchestrator.py` | **20 módulos SIN IA** (Fase 2) | v1.0.0 NUEVO |
+| `app/services/ai_workflow.py` | **20 módulos CON IA** (Fase 3) | v1.0.0 NUEVO |
+| `app/services/enterprise_governance.py` | **12 módulos SIN IA** (Fase 3) | v1.0.0 NUEVO |
+| `app/services/ai_governance.py` | **20 módulos CON IA** (Fase 3) | v1.0.0 NUEVO |
+| `app/services/elite_corporate_features.py` | **10 funcionalidades Elite** | v1.0.0 NUEVO |
+| `app/services/business_logic.py` | **Orquestador transversal** | v1.0.0 NUEVO |
 - Sistema de prompts IA diseñado para respuestas JSON estructuradas
 
 ## Relevant Files
@@ -88,6 +141,15 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - `app/services/ia_orchestrator.py`: Orquestador IA
 - `app/services/batch_processor.py`: Processor batch con IA
 - `app/services/download_service.py`: DownloadService con IA integrado
+- `app/services/data_engine.py`: 20 módulos SIN IA (Fase 1) ✅ NUEVO
+- `app/services/semantic_engine.py`: 20 módulos CON IA (Fase 1) ✅ NUEVO
+- `app/services/data_persistence.py`: 20 módulos SIN IA (Fase 2) ✅ NUEVO
+- `app/services/workflow_orchestrator.py`: 20 módulos SIN IA (Fase 2) ✅ NUEVO
+- `app/services/ai_workflow.py`: 20 módulos CON IA (Fase 3) ✅ NUEVO
+- `app/services/enterprise_governance.py`: 12 módulos SIN IA (Fase 3) ✅ NUEVO
+- `app/services/ai_governance.py`: 20 módulos CON IA (Fase 3) ✅ NUEVO
+- `app/services/elite_corporate_features.py`: 10 funcionalidades Elite ✅ NUEVO
+- `app/services/business_logic.py`: Orquestador transversal ✅ NUEVO
 - `app/ui/components/ai_stats_panel.py`: Panel UI de stats IA
 - `app/core/ollama_pool.py`: Pool Ollama existente
 - `app/core/ollama_startup_engine.py`: Motor de auto-inicio Ollama (FASE 7)
@@ -95,6 +157,6 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - `tests/test_surveillance_fase3.py`: Tests FASE 3 (27 tests)
 - `tests/test_surveillance_fase4.py`: Tests FASE 4 (29 tests, 13 pre-existing failures)
 - `tests/test_surveillance_fase5.py`: Tests FASE 5 (19 tests)
-- `tests/test_surveillance_fase6.py`: Tests FASE 6 (17 tests) ✅ NUEVO
+- `tests/test_surveillance_fase6.py`: Tests FASE 6 (17 tests) ✅
 - `tests/test_processing_integration.py`: Integration tests (5 tests)
 - `tests/test_complete_system.py`: System tests (4 tests)

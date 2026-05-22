@@ -1,0 +1,21 @@
+═╣ ERROR: Dashboard no sincroniza con BD local ╠═
+
+🔄 SÍNTOMA:
+  - Dashboard web muestra 129 canales activos pero 0 videos totales
+  - No refleja el estado real de la base de datos local
+
+🔍 CAUSA RAÍZ:
+  - El endpoint del dashboard no consulta la BD local de KDP
+  - Falta conexión directa a data/kdp_master.db
+
+✅ SOLUCIÓN APLICADA (v3.4.10):
+  1. Endpoint /api/dashboard/stats que lee DIRECTAMENTE de kdp_master.db
+  2. Auto-refresh cada 10s vía JavaScript polling
+  3. Notificación visual cuando hay videos nuevos pendientes
+  4. Estructura de tabla videos con índices para búsquedas rápidas
+
+📁 ARCHIVOS INVOLUCRADOS:
+  - dashboard.py (servidor Flask)
+  - data/kdp_master.db (BD local)
+
+📌 REFERENCIA: Solución detallada en "dashboard no sincroniza/Nuevo Documento di testo.txt"

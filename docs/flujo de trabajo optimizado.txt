@@ -25,7 +25,13 @@ xml
   <step name="plan">Usa Phi-4 para definir el flujo lógico y la estructura de datos.</step>
   <step name="build">Usa Llama 3.1 para escribir el código y generar unit tests.</step>
   <step name="refine">Usa Qwen 14B para revisar la seguridad, documentar y proponer mejoras de escalabilidad.</step>
+  <step name="operate">Usa Qwen 2.5 7B o Mistral 7B para operación continua: Ollama auto-start, limpieza de caché, orquestación de servicios locales.</step>
 </workflow_elite>
+
+4. Fase 7: Ollama Auto-Start & Mantenimiento (El "Operador")
+Modelo: Qwen 2.5 7B (Eficiente) o Mistral 7B (Rápido).
+Por qué: Estos modelos son ligeros y rápidos para tareas de operación continua: monitoreo de salud de Ollama, auto-inicio/gestión de procesos, limpieza de caché y orquestación de servicios locales.
+Truco Élite: Usa @Codebase con los archivos de app/core/ollama_startup_engine/ para diagnosticar y reparar problemas de conexión con Ollama local.
 
 El toque final: ¿Cómo ejecutarlo?
 
@@ -47,6 +53,10 @@ json
 {
   "name": "refine",
   "description": "Fase 3: Documentación y Escalabilidad (Sugerido: Qwen 14B)"
+},
+{
+  "name": "operate",
+  "description": "Fase 7: Operación y Mantenimiento (Sugerido: Qwen 2.5 7B)"
 }
 
 ¿Cómo usarlo ahora en el día a día?
@@ -56,5 +66,7 @@ Si vas a empezar algo nuevo: Escribes /plan @Codebase [tu idea]. Seleccionas Phi
 Para escribir el código: Escribes /build @plan [instrucciones]. Cambias a Llama 3.1.
 
 Para el toque final: Escribes /refine @build. Cambias a Qwen 14B.
+
+Para operación y mantenimiento: Escribes /operate @Codebase [tarea]. Cambias a Qwen 2.5 7B.
 
 Al tener las etiquetas <workflow_elite> en tu archivo .md de la carpeta docs, cualquier modelo que elijas leerá esas instrucciones al invocarlo con @Agentes y Reglas.

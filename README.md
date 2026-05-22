@@ -109,3 +109,9 @@ Una vez instalado, la exportación a PDF funcionará automáticamente.
 
 Copyright 2026 KDP Master Solutions
 Todos los derechos reservados.
+
+## v3.4.10 — 8 Servicios Core de Orquestación + 10 Elite Corporate Features
+- 8 servicios orquestadores en app/services/ (120+ módulos: 60 SIN IA + 60 CON IA)
+- 10 funcionalidades Elite Corporate (filtros compuestos, métricas, cooldown, auto-tuning, etc.)
+- UI Dashboard con métricas Elite Corporate en vivo
+- UI Settings con configuración centralizada de filtros Elite

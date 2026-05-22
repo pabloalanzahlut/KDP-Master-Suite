@@ -51,6 +51,67 @@ def setup_dashboard_tab(self):
     ttk.Button(embedded_frame, text="🔄 Refrescar Preview", 
                command=self.refresh_embedded_preview).pack(pady=(10, 0))
     
+    # ========== SECCIÓN ELITE CORPORATE ==========
+    elite_frame = ttk.LabelFrame(frame, text=" 🏢 Filtros Elite Corporate ", padding=15)
+    elite_frame.pack(fill=tk.X, pady=(0, 15))
+
+    # Fila 1: métricas principales
+    metrics_row = ttk.Frame(elite_frame)
+    metrics_row.pack(fill=tk.X, pady=(0, 10))
+
+    elite_stats_inner = ttk.Frame(metrics_row)
+    elite_stats_inner.pack(side=tk.LEFT, padx=5)
+
+    self.elite_accepted_lbl = ttk.Label(
+        elite_stats_inner, text="✅ Aceptados: --",
+        font=("Segoe UI", 10, "bold"), foreground="#10b981"
+    )
+    self.elite_accepted_lbl.pack(anchor=tk.W, pady=1)
+
+    self.elite_rejected_lbl = ttk.Label(
+        elite_stats_inner, text="❌ Rechazados: --",
+        font=("Segoe UI", 10, "bold"), foreground="#ef4444"
+    )
+    self.elite_rejected_lbl.pack(anchor=tk.W, pady=1)
+
+    self.elite_rate_lbl = ttk.Label(
+        elite_stats_inner, text="📊 Tasa Aceptación: --",
+        font=("Segoe UI", 10, "bold"), foreground="#3b82f6"
+    )
+    self.elite_rate_lbl.pack(anchor=tk.W, pady=1)
+
+    elite_alert_inner = ttk.Frame(metrics_row)
+    elite_alert_inner.pack(side=tk.RIGHT, padx=5)
+
+    self.elite_alert_lbl = ttk.Label(
+        elite_alert_inner, text="⚠️ Alertas: --",
+        font=("Segoe UI", 10, "bold"), foreground="#f59e0b"
+    )
+    self.elite_alert_lbl.pack(anchor=tk.W, pady=1)
+
+    self.elite_cooldown_lbl = ttk.Label(
+        elite_alert_inner, text="⏳ Cooldown: --",
+        font=("Segoe UI", 10, "bold"), foreground="#64748b"
+    )
+    self.elite_cooldown_lbl.pack(anchor=tk.W, pady=1)
+
+    self.elite_top_kw_lbl = ttk.Label(
+        elite_alert_inner, text="🏆 Top KW: --",
+        font=("Segoe UI", 10, "bold"), foreground="#8b5cf6"
+    )
+    self.elite_top_kw_lbl.pack(anchor=tk.W, pady=1)
+
+    # Fila 2: botones de acción
+    btn_row = ttk.Frame(elite_frame)
+    btn_row.pack(fill=tk.X, pady=(5, 0))
+
+    ttk.Button(btn_row, text="📊 Dashboard Métricas",
+               command=lambda: self._show_elite_metrics_popup()).pack(side=tk.LEFT, padx=(0, 5))
+    ttk.Button(btn_row, text="📜 Historial Decisiones",
+               command=lambda: self._show_elite_history_popup()).pack(side=tk.LEFT, padx=5)
+    ttk.Button(btn_row, text="📤 Exportar Config",
+               command=lambda: self._export_elite_config()).pack(side=tk.LEFT, padx=5)
+
     # Info frame del servidor
     info_frame = ttk.LabelFrame(frame, text=" 🔌 Estado del Servidor ", padding=20)
     info_frame.pack(fill=tk.X, pady=(0, 15))
@@ -83,6 +144,7 @@ def setup_dashboard_tab(self):
     
     # Refrescar preview inicial
     self.refresh_embedded_preview()
+    self.refresh_elite_metrics()
     
     # Programar actualización periódica
     self.root.after(10000, self._schedule_preview_refresh)
@@ -149,6 +211,121 @@ def open_url(url):
     webbrowser.open(url)
 
 
+def refresh_elite_metrics(self):
+    """Actualiza las métricas Elite Corporate en el dashboard."""
+    try:
+        from app.services.elite_corporate_features import (
+            FilterMetricsDashboard, CooldownLogger, PerformanceAlert,
+            FilterDecisionHistory,
+        )
+        metrics_db = FilterMetricsDashboard()
+        stats = metrics_db.get_stats_summary()
+        self.elite_accepted_lbl.config(text=f"✅ Aceptados: {stats['accepted']}")
+        self.elite_rejected_lbl.config(text=f"❌ Rechazados: {stats['rejected']}")
+        self.elite_rate_lbl.config(text=f"📊 Tasa Aceptación: {stats['acceptance_rate']}%")
+        top_kw = stats.get("top_keywords", {})
+        if top_kw:
+            top_items = list(top_kw.items())[:3]
+            kw_text = ", ".join(f"{k}:{c}" for k, c in top_items)
+            self.elite_top_kw_lbl.config(text=f"🏆 Top KW: {kw_text}")
+        else:
+            self.elite_top_kw_lbl.config(text="🏆 Top KW: --")
+
+        cooldown_db = CooldownLogger()
+        cd_status = cooldown_db.get_all_status()
+        active_cooldowns = sum(1 for s in cd_status.values() if s.get("active", False))
+        self.elite_cooldown_lbl.config(
+            text=f"⏳ Cooldown: {active_cooldowns} activo(s)" if active_cooldowns else "⏳ Cooldown: 0"
+        )
+
+        alert_db = PerformanceAlert()
+        alerts = alert_db.check_and_alert()
+        active_alerts = sum(1 for a in alerts if a.get("active", False)) if alerts else 0
+        if alerts:
+            urgent = [a for a in alerts if a.get("active")]
+            if urgent:
+                self.elite_alert_lbl.config(
+                    text=f"⚠️ Alertas: {len(urgent)} activa(s)", foreground="#ef4444"
+                )
+            else:
+                self.elite_alert_lbl.config(text=f"⚠️ Alertas: {active_alerts}", foreground="#f59e0b")
+        else:
+            self.elite_alert_lbl.config(text="⚠️ Alertas: 0", foreground="#10b981")
+    except Exception:
+        self.elite_accepted_lbl.config(text="✅ Aceptados: --")
+        self.elite_rejected_lbl.config(text="❌ Rechazados: --")
+        self.elite_rate_lbl.config(text="📊 Tasa Aceptación: --")
+        self.elite_alert_lbl.config(text="⚠️ Alertas: --")
+        self.elite_cooldown_lbl.config(text="⏳ Cooldown: --")
+        self.elite_top_kw_lbl.config(text="🏆 Top KW: --")
+
+
+def _show_elite_metrics_popup(self):
+    """Muestra popup con dashboard detallado de métricas de filtros."""
+    try:
+        from app.services.elite_corporate_features import FilterMetricsDashboard
+        db = FilterMetricsDashboard()
+        stats = db.get_stats_summary()
+        msg = (
+            f"📊 Dashboard de Métricas de Filtros\n"
+            f"{'='*35}\n"
+            f"✅ Aceptados: {stats['accepted']}\n"
+            f"❌ Rechazados: {stats['rejected']}\n"
+            f"📊 Total evaluados: {stats['total']}\n"
+            f"📈 Tasa aceptación: {stats['acceptance_rate']}%\n"
+            f"⚠️ Falsos negativos: {stats['false_negative_rate']}%\n"
+        )
+        if stats.get("top_keywords"):
+            msg += f"\n🏆 Top keywords:\n"
+            for kw, cnt in list(stats["top_keywords"].items())[:10]:
+                msg += f"   • {kw}: {cnt} hits\n"
+        messagebox.showinfo("📊 Dashboard de Métricas de Filtros", msg)
+    except Exception as e:
+        messagebox.showwarning("Métricas", f"No hay datos de métricas aún.\n{e}")
+
+
+def _show_elite_history_popup(self):
+    """Muestra popup con historial de decisiones de filtros."""
+    try:
+        from app.services.elite_corporate_features import FilterDecisionHistory
+        db = FilterDecisionHistory()
+        decisions = db.query(limit=20)
+        if not decisions:
+            messagebox.showinfo("Historial", "No hay decisiones registradas aún.")
+            return
+        msg = "📜 Últimas Decisiones de Filtros:\n" + "="*35 + "\n"
+        for d in decisions[:20]:
+            action = d.get("action", "?")[:10]
+            rule = d.get("rule_triggered", "?")[:20]
+            vid = d.get("video_id", "?")[:20]
+            msg += f"• {vid:20s} | {action:10s} | {rule:20s}\n"
+        messagebox.showinfo("Historial de Decisiones", msg)
+    except Exception as e:
+        messagebox.showwarning("Historial", f"Error al cargar: {e}")
+
+
+def _export_elite_config(self):
+    """Exporta configuración de filtros Elite a archivo JSON."""
+    try:
+        from app.services.elite_corporate_features import FilterConfigIO
+        from tkinter import filedialog
+        filepath = filedialog.asksaveasfilename(
+            title="Exportar Configuración de Filtros",
+            defaultextension=".json",
+            filetypes=[("JSON", "*.json")]
+        )
+        if filepath:
+            settings = {}
+            if hasattr(self, "settings"):
+                settings = self.settings
+            if FilterConfigIO.export(settings, filepath):
+                messagebox.showinfo("Éxito", f"Configuración exportada a:\n{filepath}")
+            else:
+                messagebox.showerror("Error", "No se pudo exportar la configuración")
+    except Exception as e:
+        messagebox.showerror("Error", str(e))
+
+
 def set_monitor_running(running: bool):
     """Actualiza el estado del monitor en AppState (thread-safe)."""
     AppState.set("monitor_running", running)
@@ -213,6 +390,7 @@ def _schedule_preview_refresh(self):
     """Programa la próxima actualización del preview."""
     try:
         self.refresh_embedded_preview()
+        self.refresh_elite_metrics()
     except Exception:
         pass
     finally:
