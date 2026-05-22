@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-21
+## Last Updated: 2026-05-22
 
 ## Goal
-Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente.
+Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
 
-**ESTADO: ✅ 120/120 MÓDULOS COMPLETADOS**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -31,15 +31,12 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | 🟡 IMPORTANTE (F5) | 6 | `surveillance/` | ✅ |
 | 🟢 COMPLEMENTARIO (F6) | 4 | `surveillance/` | ✅ |
 | 🔧 HARDENING | 7 | `cc_schema/` | ✅ |
-| **TOTAL** | **60** | | **60/60 🎉** |
+| 🔴 CRÍTICO (F1) | 10 | `ollama_startup_engine/` | ✅ FASE 7 |
+| **TOTAL** | **70** | | **70/70 🎉** |
 
-FASE 6 (COMPLEMENTARIOS - creados 2026-05-21):
-- HTTPHeaderValidator: Verifica headers HTTP requeridos
-- APILatencyMonitor: Mide tiempos de respuesta de APIs
-- ConnectionLimiter: Limita conexiones simultáneas por target
-- AutoRestartSystem: Reinicio automático de componentes tras fallo
+| **TOTAL** | **70** | | **70/70 🎉** |
 
-#### LISTA 2: 60 MÓDULOS CON IA
+#### LISTA 2: 60 MÓDULOS CON IA + FASE 7
 
 | Prioridad | Módulos | Paquete | Estado |
 |-----------|---------|---------|--------|
@@ -48,7 +45,8 @@ FASE 6 (COMPLEMENTARIOS - creados 2026-05-21):
 | 🟡 IMPORTANTE | 6 | `vigilancia_ia/` | ✅ |
 | 🟢 COMPLEMENTARIO | 4 | `vigilancia_ia/` | ✅ |
 | Análisis transcripciones | 27+ | `ai_analysis/` | ✅ |
-| **TOTAL** | **60** | | **60/60 🎉** |
+| 🔴 CRÍTICO (F1) | 10 | `ollama_startup_engine/` | ✅ FASE 7 |
+| **TOTAL** | **70** | | **70/70 🎉** |
 
 ### Resumen Tests
 | Suite | Tests | Estado |
@@ -79,12 +77,7 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | `app/modules/queue_text/` | **80 módulos** | v1.0.0 |
 | `app/modules/pause_control/` | **12 módulos** | v1.0.0 |
 | `app/modules/pause_ia/` | **16 módulos IA** | v1.0.0 |
-
-## Key Decisions
-- Rama estable: `main` (v3.4.8)
-- Rama desarrollo anterior: `v3.4.8-dev` (merged)
-- Repo: `https://github.com/pabloalanzahlut/KDP-Master-Suite.git`
-- Ollama en **producción**: `http://localhost:11434` con modelo `qwen3:8b`
+| `app/core/ollama_startup_engine/` | **10 módulos F1** (Fase 7) | v1.0.0 |
 - Sistema de prompts IA diseñado para respuestas JSON estructuradas
 
 ## Relevant Files
@@ -97,6 +90,7 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - `app/services/download_service.py`: DownloadService con IA integrado
 - `app/ui/components/ai_stats_panel.py`: Panel UI de stats IA
 - `app/core/ollama_pool.py`: Pool Ollama existente
+- `app/core/ollama_startup_engine.py`: Motor de auto-inicio Ollama (FASE 7)
 - `gui_app.py`: Main GUI application
 - `tests/test_surveillance_fase3.py`: Tests FASE 3 (27 tests)
 - `tests/test_surveillance_fase4.py`: Tests FASE 4 (29 tests, 13 pre-existing failures)

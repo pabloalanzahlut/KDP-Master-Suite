@@ -64,6 +64,23 @@ Ubicado en `app/core/env_manager.py`, este módulo centraliza el acceso a la con
 - **Exportación/Importación**: Permite guardar y cargar configuraciones como archivos JSON.
 - **Hot Reload**: Recarga la configuración en memoria sin reiniciar la aplicación.
 
+### OllamaStartupEngine (v3.5.0) - Motor de Auto-Inicio Elite
+
+Ubicado en `app/core/ollama_startup_engine.py`, centraliza la lógica de inicio automático de Ollama con 10 funcionalidades críticas:
+
+| # | Funcionalidad | Método | Descripción Técnica |
+|---|--------------|--------|---------------------|
+| 1 | **UI Toggle** | `gui_app.py:configure_ai()` | Checkbox "Iniciar Ollama al abrir la app" con persistencia en settings.json |
+| 2 | **Polling Ready-State** | `wait_for_ready(timeout=30)` | Loop con requests GET `/api/tags` hasta que Ollama responda 200 OK |
+| 3 | **Toast Notificación** | `_auto_start_ollama()` | Notificación visual vía `_show_toast()` en éxito/fallo |
+| 4 | **Status Indicator** | `ollama_var` | StringVar que muestra `🤖 modelo` / `🤖 Offline` / `🤖 Iniciando...` / `🤖 Error` |
+| 5 | **Auto-Retry Backoff** | `start_ollama(retries=3)` | Reintentos con espera exponencial 2s→5s→10s |
+| 6 | **Graceful Shutdown** | `stop_service()` | Terminate → wait(5s) → Kill → taskkill fallback |
+| 7 | **Model Check** | `is_model_available(model)` | GET `/api/tags` y busca modelo por nombre exacto |
+| 8 | **Auto-Pull Model** | `auto_pull_model(model)` | POST `/api/pull` con stream=False, timeout 600s |
+| 9 | **Zombie Cleanup** | `cleanup_zombie_processes()` | tasklist → taskkill para procesos ollama.exe huérfanos |
+| 10 | **Port Conflict** | `is_port_available(11434)` | Socket connect + netstat verify si no es Ollama |
+
 - **Cifrado de API Keys**: Implementado mediante `SecurityManager` para proteger claves de OpenAI y Gemini en el archivo `settings.json`.
 - **Logs de Auditoría**: Registro persistente en `logs/audit.log` para cambios críticos de configuración.
 

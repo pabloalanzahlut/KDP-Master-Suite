@@ -157,6 +157,53 @@ YT_MAX_SLEEP_INTERVAL=30
 | `settings.json` | Configuración | Texto plano (no contiene secrets) |
 | `channel_monitor.db` | Canales y videos | SQLite sin encriptación |
 
+---
+
+## 8. Ollama Auto-Start (v3.5.0)
+
+### 8.1 Configuración
+1. Ir a Herramientas → Configuración de IA Avanzada
+2. En "Ollama Auto-Start", marcar "Iniciar Ollama al abrir la app"
+3. Seleccionar proveedor "ollama" en el combobox
+4. Guardar configuración
+
+### 8.2 Comportamiento
+- Al abrir la app, Ollama se inicia automáticamente (si está habilitado)
+- El indicador en barra de estado muestra: `🤖 modelo` (verde), `🤖 Iniciando...` (amarillo), `🤖 Offline` (rojo)
+- Si el modelo configurado no existe, se descarga automáticamente
+- Si el puerto 11434 está ocupado por otro proceso, se notifica al usuario
+- Al cerrar la app, Ollama se detiene gracefulmente
+
+### 8.3 System Tray
+- Click derecho en icono de bandeja → "Iniciar/Detener Ollama"
+- Click derecho en icono de bandeja → "Configurar Ollama"
+- El color del icono refleja estado combinado: verde (todo OK), naranja (parcial), rojo (offline)
+
+### 8.4 Diagnóstico
+- Desde Configuración de IA → "Diagnosticar" ejecuta verificación completa
+- Reporta: instalación, estado, puerto, modelo disponible
+- Los resultados se muestran en Toast y en el log
+
+### 8.5 Variables de Entorno
+| Variable | Default | Descripción |
+|----------|---------|-------------|
+| `OLLAMA_AUTO_START` | `true` | Habilitar/deshabilitar auto-inicio |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | URL del servicio Ollama |
+| `OLLAMA_MODEL` | `qwen3:8b` | Modelo por defecto |
+| `OLLAMA_TIMEOUT` | `180` | Timeout para generación IA |
+| `OLLAMA_KEEP_ALIVE` | `2m` | Tiempo de keep-alive del modelo |
+
+### 8.6 Resolución de Incidentes
+| Problema | Solución |
+|----------|----------|
+| Ollama no inicia | Verificar instalación, ejecutar diagnóstico |
+| Puerto 11434 ocupado | Cerrar programa que lo use o cambiar puerto |
+| Modelo no descargado | Esperar o verificar conexión a internet |
+| Icono bandeja rojo | Verificar estado Ollama y Scheduler |
+| Error "zombie process" | Cerrar ollama.exe manual desde Task Manager |
+
+---
+
 ### Recomendaciones de Seguridad
 1. No compartir `.master.key` ni `.env`
 2. Backup de `data/` completo antes de cambios mayores

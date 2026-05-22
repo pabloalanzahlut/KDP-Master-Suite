@@ -317,13 +317,76 @@
 
 ---
 
+## 🚀 Fase 7: Ollama Auto-Start Elite (F1-CRÍTICO) - 33 Módulos SIN IA
+
+**Versión**: 3.5.0  
+**Fecha**: 2026-05-22  
+**Estado**: ✅ F1-CRÍTICO (10/33) Implementados
+
+### 🔴 CRÍTICO (F1) — 10 módulos ✅
+
+| # | Módulo | Ubicación | Descripción |
+|---|--------|-----------|-------------|
+| 1 | **UI Toggle Auto-Start** | `gui_app.py:configure_ai()` | Checkbox "Iniciar Ollama al abrir la app" en settings |
+| 2 | **Polling Ready-State** | `ollama_startup_engine.py:wait_for_ready()` | Espera hasta 30s a que `/api/tags` responda |
+| 3 | **Toast Notificación Falla** | `gui_app.py:_auto_start_ollama()` | Notificación visual si no pudo iniciar |
+| 4 | **Status Indicator UI** | `gui_app.py:ollama_var` | Indicador `🤖 modelo` / `🤖 Offline` / `🤖 Error` |
+| 5 | **Auto-Retry 3 Intentos** | `ollama_startup_engine.py:start_ollama()` | Backoff 2s→5s→10s entre intentos |
+| 6 | **Graceful Shutdown** | `ollama_startup_engine.py:stop_service()` | Matar proceso Ollama al cerrar app |
+| 7 | **Model Availability Check** | `ollama_startup_engine.py:is_model_available()` | Verifica modelo configurado existe |
+| 8 | **Auto-Pull Model** | `ollama_pool.py:auto_pull_model()` | Descarga modelo si no está presente |
+| 9 | **Zombie Process Cleanup** | `ollama_startup_engine.py:cleanup_zombie_processes()` | Detecta y mata procesos huérfanos |
+| 10 | **Port Conflict Detection** | `ollama_startup_engine.py:is_port_available()` | Detecta si otro proceso usa puerto 11434 |
+
+### 🟠 ESENCIAL (F2) — 13 módulos (Pendientes)
+
+| # | Módulo | Descripción |
+|---|--------|-------------|
+| 11 | Windows Startup Registration | Registry `Run` key para auto-inicio con Windows |
+| 12 | System Tray: Start/Stop | Botón en bandeja para encender/apagar Ollama |
+| 13 | System Tray: Status | Icono verde/rojo según estado |
+| 14 | Resource Monitor | CPU/RAM de Ollama en dashboard |
+| 15 | Multiple Instance Protection | Evitar duplicados de `ollama serve` |
+| 16 | Startup Delay Config | Slider "Esperar N segundos antes de iniciar" |
+| 17 | Ollama Version Check | Advertir si versión < mínima recomendada |
+| 18 | GPU Detection | Detectar CUDA/Rocm disponible |
+| 19 | Disk Space Check | Verificar espacio antes de auto-pull |
+| 20 | Startup Benchmark | Log de "Ollama inició en X.Ys" |
+| 21 | Health Heartbeat | Ping periódico cada 30s |
+| 22 | Log Rotator Ollama | Rotar logs de Ollama (máx 10MB) |
+| 23 | Config Presets | Perfiles: "Rápido", "Completo", "Mínimo" |
+
+### 🟡 IMPORTANTE (F3) — 6 módulos (Pendientes)
+
+| # | Módulo | Descripción |
+|---|--------|-------------|
+| 24 | Fallback Mode Config | Modo "Sin IA" si Ollama no disponible |
+| 25 | Session State Persistence | Recordar estado Ollama entre reinicios |
+| 26 | Batch Model Preloading | Cargar modelos necesarios al inicio |
+| 27 | Ollama Update Checker | Notificar nueva versión de Ollama |
+| 28 | Config Export/Import | Exportar configuración Ollama a JSON |
+| 29 | Diagnostic Report | Generar reporte de salud al inicio |
+
+### 🟢 COMPLEMENTARIO (F4) — 4 módulos (Pendientes)
+
+| # | Módulo | Descripción |
+|---|--------|-------------|
+| 30 | Startup Sound | Sonido opcional si Ollama inició OK |
+| 31 | Command-Line Args | Flags `--no-ollama`, `--ollama-model=X` |
+| 32 | Multi-Profile Support | Cambiar modelo/config por perfil |
+| 33 | Scheduled Restart | Programar reinicio de Ollama (ej. diario) |
+
+---
+
 ## 📂 Archivos Modificados/Creados
 
 | Archivo | Cambios | Módulos |
 |--------|---------|---------|
 | `app/database/db_manager.py` | 6 migraciones + 8 métodos nuevos | 14, 48, 49, 55, 56 |
-| `gui_app.py` | Filtros UI + marcado + detección | 14, 48, 50, 55 |
+| `gui_app.py` | Filtros UI + marcado + detección + Ollama Auto-Start F1 | 14, 48, 50, 55, F1:1-10 |
 | `app/utils/ssl_validator.py` | **NUEVO** - Util de validación SSL | 50 |
+| `app/core/ollama_startup_engine.py` | **NUEVO** - Motor de auto-inicio Ollama | F1:1-10 |
+| `app/core/ollama_pool.py` | +4 métodos: stop_service, auto_pull, port_check, zombie_cleanup | F1:6,8,9,10 |
 
 ---
 
@@ -336,8 +399,11 @@ Para verificar que todos los módulos están implementados:
 grep -n "viewed\|original_name\|is_reference\|linked_manual_id" app/database/db_manager.py
 grep -n "check_pending_scroll\|load_more_pending\|user_agents" gui_app.py
 ls -la app/utils/ssl_validator.py
+# Verificar módulos F1 Ollama Auto-Start
+python -c "from app.core.ollama_startup_engine import OllamaStartupEngine; print('✅ OllamaStartupEngine OK')"
+grep -n "ollama_auto_start_var\|_stop_ollama_service\|_ollama_health_check" gui_app.py | head -5
 ```
 
 ---
 
-**Estado Final**: ✅ **60/60 MÓDULOS SIN IA IMPLEMENTADOS AL 100%**
+**Estado Final**: ✅ **60/60 + 33 MÓDULOS SIN IA (Fase 7: 10/33 F1 implementados)**

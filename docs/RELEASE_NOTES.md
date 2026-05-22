@@ -1,7 +1,7 @@
 # KDP Master Suite - Release Notes
 
-**Version actual:** 3.4.8
-**Ultima actualizacion:** 2026-05-08
+**Version actual:** 3.5.0
+**Ultima actualizacion:** 2026-05-22
 
 ---
 

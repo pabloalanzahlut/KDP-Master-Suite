@@ -27,10 +27,14 @@ Convertir KDP Master Suite en el **sistema operativo de conocimiento** para crea
 | Mayo | Validación de integridad post-descarga | 100% de descargas verificadas |
 | Junio | Notificaciones Windows Toast | Notificación en < 2s de detección |
 
+| Mayo | Ollama Auto-Start Elite F1 | 10/33 módulos críticos implementados |
+| Junio | Ollama Auto-Start Elite F2-F4 | 33/33 módulos completados |
+
 ### OKRs
 - **O1:** Estabilidad del pipeline → 99.9% de descargas exitosas
 - **O2:** Velocidad de búsqueda → < 1s para 1000+ archivos
 - **O3:** Satisfacción del usuario → 0 errores silenciosos
+- **O4:** Auto-inicio Ollama → 100% fiable en < 30s
 
 ---
 

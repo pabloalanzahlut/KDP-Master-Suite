@@ -113,12 +113,13 @@ except ImportError:
 try:
     from app.modules.task_queue import AsyncWorkerPool
     from app.core.ollama_pool import OllamaPool
+    from app.core.ollama_startup_engine import OllamaStartupEngine
     from app.core.telemetry_service import TelemetryService
     from app.core.ai_predictor_service import AIPredictorService
     from app.modules.monitoring.analytics_engine import AnalyticsEngine
     from app.api import kb_router
 except ImportError:
-    AsyncWorkerPool, OllamaPool, TelemetryService, AIPredictorService, AnalyticsEngine, kb_router = None, None, None, None, None, None
+    AsyncWorkerPool, OllamaPool, OllamaStartupEngine, TelemetryService, AIPredictorService, AnalyticsEngine, kb_router = None, None, None, None, None, None, None
 
 # Intentar importar el conversor PDF (requiere WeasyPrint/GTK)
 try:
@@ -793,6 +794,10 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.errors_var          = tk.StringVar(value="⚠️ Errores: 0")
         self.telemetry_service  = None
         self.ai_predictor_service = None
+        # --- INICIO FUNCIONALIDAD: OLLAMA AUTO-START ELITE ---
+        self.ollama_auto_start_var = tk.BooleanVar(value=True)
+        self.ollama_startup_engine = None
+        # --- FIN FUNCIONALIDAD: OLLAMA AUTO-START ELITE ---
         # --- INICIO FUNCIONALIDAD US-010-UI: FILTROS DE BÚSQUEDA AVANZADA ---
         self.search_keywords_var = tk.StringVar()
         self.search_duration_min_var = tk.IntVar(value=0)
@@ -1406,11 +1411,14 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             except Exception as e:
                 print(f"[AUTO] Error auto-start dashboard: {e}")
             
-            # Auto-iniciar Ollama (Async)
+            # Auto-iniciar Ollama (Async) - F1-CRITICO-1: respeta toggle
             try:
                 ai_provider = getattr(self, 'ai_provider', 'none')
-                if ai_provider == "ollama":
+                auto_start = getattr(self, 'ollama_auto_start_var', None)
+                if ai_provider == "ollama" and auto_start and auto_start.get():
                     self._auto_start_ollama()
+                elif ai_provider == "ollama" and auto_start and not auto_start.get():
+                    self.log("[AUTO] Auto-start Ollama deshabilitado por usuario")
             except Exception as e:
                 print(f"[AUTO] Error auto-start Ollama: {e}")
             
@@ -2078,9 +2086,24 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                     self.schedule_manager.start()
                 self.root.after(0, self._update_tray_icon)
         
+        def toggle_ollama_menu(icon, item):
+            if self._ollama_health_check():
+                self._stop_ollama_service()
+            else:
+                self._auto_start_ollama()
+            self.root.after(0, self._update_tray_icon)
+        
+        def open_ollama_config(icon, item):
+            self.root.after(0, self.configure_ai)
+        
         menu = pystray.Menu(
             pystray.MenuItem("Mostrar Ventana", show_window),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Iniciar/Detener Ollama", toggle_ollama_menu),
+            pystray.MenuItem("Configurar Ollama", open_ollama_config),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Iniciar/Pausar Scheduler", toggle_scheduler_menu),
+            pystray.Menu.SEPARATOR,
             pystray.MenuItem("Salir", quit_app)
         )
         
@@ -2091,15 +2114,22 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self._tray_update_thread = None
     
     def _update_tray_icon(self):
-        """Actualiza el icono de la bandeja según el estado."""
+        """Actualiza el icono de la bandeja segun el estado (incluye Ollama)."""
         if not hasattr(self, 'tray_icon'):
             return
         
         try:
+            ollama_ok = self._ollama_health_check() if hasattr(self, '_ollama_health_check') else False
+            scheduler_ok = (hasattr(self, 'schedule_manager') and 
+                          self.schedule_manager and 
+                          self.schedule_manager.running)
             
-            color = "green" if (hasattr(self, 'schedule_manager') and 
-                              self.schedule_manager and 
-                              self.schedule_manager.running) else "red"
+            if ollama_ok and scheduler_ok:
+                color = "green"
+            elif ollama_ok or scheduler_ok:
+                color = "orange"
+            else:
+                color = "red"
             
             size = (64, 64)
             image = Image.new('RGB', size, color='white')
@@ -2359,7 +2389,9 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                     if ollama_conn:
                         self.ollama_var.set(f"🤖 {ollama_model[:12]}")
                     else:
-                        self.ollama_var.set("🤖 Offline")
+                        ollama_running = self._ollama_health_check()
+                        if not ollama_running:
+                            self.ollama_var.set("🤖 Offline")
 
                     kb_healthy = metrics.get('kb_healthy', False)
                     if kb_healthy:
@@ -9678,30 +9710,56 @@ Descripción: {video.get('description', '')[:800]}
             self.status_var.set("Listo")
 
     def configure_ai(self):
-        """Abre una ventana para configurar el proveedor de IA y la API Key."""
+        """Abre una ventana para configurar el proveedor de IA y auto-start (F1-CRITICO-1)."""
         win = tk.Toplevel(self.root)
         win.title("Configuración de IA Avanzada")
-        win.geometry("400x250")
+        win.geometry("480x420")
         win.transient(self.root)
         win.grab_set()
 
-        frame = ttk.Frame(win, )
+        frame = ttk.Frame(win, padding=10)
         frame.pack(fill=tk.BOTH, expand=True)
 
-        ttk.Label(frame, text="Proveedor de IA:").pack(anchor=tk.W)
+        # --- F1-CRITICO-1: Auto-start toggle ---
+        ollama_frame = ttk.LabelFrame(frame, text="🤖 Ollama Auto-Start", padding=8)
+        ollama_frame.pack(fill=tk.X, pady=(0, 10))
+
+        auto_start_cb = ttk.Checkbutton(
+            ollama_frame,
+            text="Iniciar Ollama automaticamente al abrir la app",
+            variable=self.ollama_auto_start_var
+        )
+        auto_start_cb.pack(anchor=tk.W)
+
+        status_frame = ttk.Frame(ollama_frame)
+        status_frame.pack(fill=tk.X, pady=(5, 0))
+        ttk.Label(status_frame, textvariable=self.ollama_var, font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT)
+        ttk.Button(status_frame, text="Iniciar", width=10,
+                   command=lambda: self._start_ollama_ui_callback()).pack(side=tk.RIGHT, padx=2)
+        ttk.Button(status_frame, text="Detener", width=10,
+                   command=lambda: self._stop_ollama_service()).pack(side=tk.RIGHT, padx=2)
+        ttk.Button(status_frame, text="Diagnosticar", width=12,
+                   command=lambda: self._ollama_diagnostic_callback()).pack(side=tk.RIGHT, padx=2)
+
+        # --- Provider ---
+        ttk.Label(frame, text="Proveedor de IA:").pack(anchor=tk.W, pady=(5, 0))
         
         ai_provider_var = tk.StringVar(value=self.ai_provider)
         provider_combo = ttk.Combobox(frame, textvariable=ai_provider_var, values=["none", "ollama", "openai", "gemini"], state="readonly")
-        provider_combo.pack(fill=tk.X, pady=(0, 10))
+        provider_combo.pack(fill=tk.X, pady=(0, 5))
 
-        ttk.Label(frame, text="Clave API (API Key):").pack(anchor=tk.W)
+        # --- Provider-specific config ---
+        self._ai_config_extra_frame = ttk.Frame(frame)
+        self._ai_config_extra_frame.pack(fill=tk.X, pady=(0, 5))
+
+        ttk.Label(self._ai_config_extra_frame, text="Clave API (API Key):").pack(anchor=tk.W)
         api_key_var = tk.StringVar(value=self.api_key)
-        key_entry = ttk.Entry(frame, textvariable=api_key_var, show="*")
-        key_entry.pack(fill=tk.X, pady=(0, 10))
+        key_entry = ttk.Entry(self._ai_config_extra_frame, textvariable=api_key_var, show="*")
+        key_entry.pack(fill=tk.X, pady=(0, 5))
 
-        ttk.Label(frame, text="Prompt del Sistema (Instrucciones para la IA):").pack(anchor=tk.W)
-        prompt_text = scrolledtext.ScrolledText(frame, height=5, width=40, font=('Segoe UI', 9))
-        prompt_text.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
+        ttk.Label(self._ai_config_extra_frame, text="Prompt del Sistema (Instrucciones para la IA):").pack(anchor=tk.W)
+        prompt_text = scrolledtext.ScrolledText(self._ai_config_extra_frame, height=4, width=40, font=('Segoe UI', 9))
+        prompt_text.pack(fill=tk.BOTH, expand=True, pady=(0, 5))
         prompt_text.insert("1.0", self.ai_system_prompt)
 
         def save_ai_config():
@@ -9709,17 +9767,60 @@ Descripción: {video.get('description', '')[:800]}
             self.api_key = api_key_var.get()
             self.ai_system_prompt = prompt_text.get("1.0", tk.END).strip()
             
-            # Actualizar el integrador en vivo
             if self.integrator:
                 self.integrator.ai_provider = self.ai_provider
                 self.integrator.api_key = self.api_key
                 self.integrator.system_prompt = self.ai_system_prompt
                 
-            self.save_config() # Guardar en settings.json
+            self.save_config()
             messagebox.showinfo("Guardado", "Configuración de IA actualizada.", parent=win)
             win.destroy()
 
+        def on_provider_change(*args):
+            provider = ai_provider_var.get()
+            if provider == "ollama":
+                self._ai_config_extra_frame.pack(fill=tk.X, pady=(0, 5))
+            else:
+                self._ai_config_extra_frame.pack_forget()
+
+        ai_provider_var.trace_add("write", on_provider_change)
+        on_provider_change()
+
         ttk.Button(win, text="Guardar", command=save_ai_config).pack(pady=10)
+
+    def _start_ollama_ui_callback(self):
+        """Callback para boton Iniciar Ollama desde UI."""
+        def task():
+            self.log("[OLLAMA] Inicio manual desde UI...")
+            ok = self._auto_start_ollama()
+            if ok:
+                self._show_toast("Ollama iniciado", "Servicio listo para usar")
+                self.root.after(0, lambda: self.ollama_var.set(f"🤖 {getattr(self, 'ollama_model', 'qwen3:8b')[:12]}"))
+            else:
+                self._show_toast("Error Ollama", "No se pudo iniciar el servicio")
+        threading.Thread(target=task, daemon=True).start()
+
+    def _ollama_diagnostic_callback(self):
+        """F1-CRITICO: Diagnostico completo de Ollama desde UI."""
+        def task():
+            self.log("[OLLAMA] Ejecutando diagnostico...")
+            engine = self.ollama_startup_engine
+            if engine:
+                report = engine.check_and_repair()
+                lines = [
+                    f"Instalado: {report.get('installed', '?')}",
+                    f"Ejecutando: {report.get('running', '?')}",
+                    f"Puerto libre: {report.get('port_available', '?')}",
+                    f"Modelo disponible: {report.get('model_available', '?')}"
+                ]
+                if report.get("port_conflict_pid"):
+                    lines.append(f"Conflicto puerto PID: {report['port_conflict_pid']}")
+                self.root.after(0, lambda: self._show_toast("Diagnostico Ollama", "\n".join(lines)))
+                for line in lines:
+                    self.log(f"[OLLAMA-DIAG] {line}")
+            else:
+                self.log("[OLLAMA-DIAG] Engine no disponible", "warning")
+        threading.Thread(target=task, daemon=True).start()
 
     def schedule_daily_task(self):
         """Crea una tarea programada en Windows para ejecutar el monitor diariamente."""
@@ -9821,6 +9922,8 @@ Descripción: {video.get('description', '')[:800]}
             self._stop_scheduler()
             self.stop_dashboard_server()
             self._stop_download_queue()
+            # F1-CRITICO-6: Detener Ollama gracefulmente al cerrar
+            self._stop_ollama_service()
             
             self._wait_for_threads(timeout=3)
             
@@ -10465,44 +10568,93 @@ Descripción: {video.get('description', '')[:800]}
 
     # ==================== INICIO MÓDULO: AUTO_START_OLLAMA ====================
     def _auto_start_ollama(self):
-        """Inicia Ollama automáticamente si no está corriendo."""
+        """Inicia Ollama automaticamente si no esta corriendo (F1-CRITICO 1-10)."""
+        try:
+            if not hasattr(self, 'ollama_auto_start_var') or not self.ollama_auto_start_var.get():
+                self.log("[OLLAMA] Auto-start deshabilitado por configuracion")
+                return False
+
+            # Actualizar status indicator
+            self.ollama_var.set("🤖 Iniciando...")
+            self.root.update_idletasks()
+
+            # Inicializar StartupEngine
+            if OllamaStartupEngine is None:
+                self.log("[OLLAMA] OllamaStartupEngine no disponible (import fallback)")
+                return self._legacy_auto_start_ollama()
+
+            if self.ollama_startup_engine is None:
+                self.ollama_startup_engine = OllamaStartupEngine(
+                    pool=OllamaPool() if OllamaPool else None,
+                    notifier=lambda msg, level: self.log(f"[OLLAMA] {msg}"),
+                    logger_fn=lambda msg: self.log(msg)
+                )
+
+            model = getattr(self, 'ollama_model', 'qwen3:8b')
+            self.log(f"[OLLAMA] Iniciando con motor StartupEngine (modelo={model})...")
+
+            def progress_callback(pct, msg):
+                self.ollama_var.set(f"🤖 {msg[:20]}")
+                self.root.update_idletasks()
+
+            result = self.ollama_startup_engine.start_ollama(
+                model=model,
+                auto_pull=True,
+                retries=3,
+                timeout=30,
+                progress_callback=progress_callback
+            )
+
+            if result["success"]:
+                self.ollama_var.set(f"🤖 {model[:12]}")
+                if result.get("startup_time", 0) > 0:
+                    self.log(f"[OLLAMA] Iniciado en {result['startup_time']:.1f}s")
+                if result.get("port_conflict"):
+                    self.log(f"[OLLAMA] ADVERTENCIA: Puerto 11434 ocupado por PID:{result.get('port_conflict_pid','?')}")
+                if result.get("zombies_cleaned", 0) > 0:
+                    self.log(f"[OLLAMA] Limpiados {result['zombies_cleaned']} procesos zombie")
+                if result.get("model_pulled"):
+                    self._show_toast(f"Modelo IA descargado", f"Modelo {model} listo para usar")
+                return True
+            else:
+                self.ollama_var.set("🤖 Offline")
+                self.log(f"[OLLAMA] No se pudo iniciar: {result['message']}")
+                self._show_toast("Ollama no disponible", result["message"])
+                return False
+
+        except Exception as e:
+            self.log(f"[OLLAMA] Error en auto-start: {e}")
+            self.ollama_var.set("🤖 Error")
+            return False
+
+    def _legacy_auto_start_ollama(self):
+        """Fallback al metodo legacy si StartupEngine no esta disponible."""
         import socket
-        
         ollama_port = 11434
         try:
-            # Verificar si Ollama ya está corriendo
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 try:
                     s.connect(('127.0.0.1', ollama_port))
                     s.close()
-                    # Ya está corriendo
-                    self.log("[AUTO] Ollama ya está ejecutándose")
+                    self.log("[OLLAMA] Ya esta ejecutandose (legacy check)")
                     return True
                 except:
                     pass
-            
-            # No está corriendo -> iniciar
-            self.log("[AUTO] Iniciando Ollama...")
-            
-            #BUSCAR ollama.exe en rutas comunes
+            self.log("[OLLAMA] Iniciando (modo legacy)...")
             ollama_paths = [
                 os.path.expandvars("%LOCALAPPDATA%\\Programs\\Ollama\\ollama.exe"),
                 os.path.expandvars("%PROGRAMFILES%\\Ollama\\ollama.exe"),
                 os.path.join(os.environ.get("USERPROFILE", ""), ".local", "bin", "ollama.exe"),
-                "ollama.exe"  # En PATH
+                "ollama.exe"
             ]
-            
             ollama_cmd = None
             for path in ollama_paths:
                 if os.path.exists(path):
                     ollama_cmd = path
                     break
-            
             if not ollama_cmd:
-                # Intentar usar donde PATH
                 import shutil
                 ollama_cmd = shutil.which("ollama.exe") or shutil.which("ollama")
-            
             if ollama_cmd:
                 subprocess.Popen(
                     [ollama_cmd, "serve"],
@@ -10510,14 +10662,61 @@ Descripción: {video.get('description', '')[:800]}
                     stderr=subprocess.DEVNULL,
                     start_new_session=True
                 )
-                self.log("[AUTO] Ollama iniciado correctamente")
+                self.log("[OLLAMA] Iniciado (modo legacy)")
                 return True
             else:
-                self.log("[AUTO] Ollama no encontrado en el sistema")
+                self.log("[OLLAMA] No encontrado en el sistema")
                 return False
-                
         except Exception as e:
-            self.log(f"[AUTO] Error iniciando Ollama: {e}")
+            self.log(f"[OLLAMA] Error legacy: {e}")
+            return False
+
+    def _stop_ollama_service(self):
+        """F1-CRITICO-6: Detener servicio de Ollama al cerrar app."""
+        if self.ollama_startup_engine:
+            self.log("[OLLAMA] Deteniendo servicio...")
+            stopped = self.ollama_startup_engine.stop_service()
+            if stopped:
+                self.log("[OLLAMA] Servicio detenido correctamente")
+            else:
+                self.log("[OLLAMA] No se pudo detener el servicio", "warning")
+        elif OllamaPool:
+            try:
+                pool = OllamaPool()
+                if hasattr(pool, 'stop_service'):
+                    pool.stop_service()
+            except:
+                pass
+        self.ollama_var.set("🤖 Offline")
+
+    def _ollama_health_check(self):
+        """Verificar salud de Ollama y actualizar status indicator."""
+        try:
+            if OllamaStartupEngine:
+                engine = self.ollama_startup_engine or OllamaStartupEngine()
+                running = engine.is_running()
+                if running:
+                    model = getattr(self, 'ollama_model', 'qwen3:8b')
+                    self.ollama_var.set(f"🤖 {model[:12]}")
+                else:
+                    self.ollama_var.set("🤖 Offline")
+                return running
+        except:
+            pass
+        import socket
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(1)
+            result = sock.connect_ex(('127.0.0.1', 11434))
+            sock.close()
+            if result == 0:
+                model = getattr(self, 'ollama_model', 'qwen3:8b')
+                self.ollama_var.set(f"🤖 {model[:12]}")
+            else:
+                self.ollama_var.set("🤖 Offline")
+            return result == 0
+        except:
+            self.ollama_var.set("🤖 Offline")
             return False
     # ==================== FIN MÓDULO: AUTO_START_OLLAMA ====================
 

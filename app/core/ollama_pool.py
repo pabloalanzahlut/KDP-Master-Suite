@@ -187,7 +187,145 @@ class OllamaPool:
     def start_service(self) -> bool:
         """Nivel 1 - Iniciar servicio (punto de entrada público)."""
         return self._auto_start_ollama()
-    
+
+    def is_port_available(self, port: int = 11434) -> tuple:
+        """F1-CRITICO-10: Detectar si el puerto de Ollama esta ocupado."""
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(1)
+            result = sock.connect_ex(('127.0.0.1', port))
+            sock.close()
+            if result != 0:
+                return True, None
+            if sys.platform == "win32":
+                try:
+                    output = subprocess.check_output(
+                        f'netstat -ano | findstr :{port}',
+                        shell=True, timeout=5
+                    ).decode()
+                    for line in output.strip().split('\n'):
+                        if f':{port}' in line and 'LISTENING' in line:
+                            parts = line.strip().split()
+                            if len(parts) >= 5:
+                                pid = parts[-1]
+                                try:
+                                    proc = subprocess.check_output(
+                                        f'tasklist /fi "PID eq {pid}" /fo csv',
+                                        shell=True, timeout=5
+                                    ).decode()
+                                    if 'ollama' not in proc.lower():
+                                        return False, pid
+                                except:
+                                    pass
+                except:
+                    pass
+            return True, None
+        except Exception as e:
+            logger.warning(f"Error detectando puerto {port}: {e}")
+            return True, None
+
+    def cleanup_zombie_processes(self) -> int:
+        """F1-CRITICO-9: Detectar y matar procesos ollama.exe huerfanos."""
+        cleaned = 0
+        try:
+            if sys.platform == "win32":
+                output = subprocess.check_output(
+                    'tasklist /fi "imagename eq ollama.exe" /fo csv',
+                    shell=True, timeout=5
+                ).decode()
+                lines = [l.strip() for l in output.split('\n') if l.strip()]
+                for line in lines[1:]:
+                    if 'ollama.exe' in line.lower():
+                        try:
+                            parts = line.split(',')
+                            if len(parts) >= 2:
+                                pid = parts[1].strip().strip('"')
+                                subprocess.run(
+                                    f'taskkill /f /pid {pid}',
+                                    shell=True, timeout=3,
+                                    stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL
+                                )
+                                cleaned += 1
+                        except:
+                            pass
+                if cleaned:
+                    logger.info(f"Limpiados {cleaned} procesos zombie de Ollama")
+            else:
+                try:
+                    result = subprocess.run(
+                        ['pkill', '-f', 'ollama serve'],
+                        capture_output=True, timeout=5
+                    )
+                    if result.returncode == 0:
+                        cleaned = 1
+                except:
+                    pass
+        except Exception as e:
+            logger.warning(f"Error limpiando zombies: {e}")
+        return cleaned
+
+    def stop_service(self) -> bool:
+        """F1-CRITICO-6: Detener servicio de Ollama gracefulmente."""
+        if not self.is_running():
+            logger.info("Ollama no esta corriendo, no requiere detener")
+            return True
+        try:
+            if self._process:
+                self._process.terminate()
+                try:
+                    self._process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    self._process.kill()
+                    self._process.wait(timeout=2)
+                self._process = None
+                logger.info("Ollama detenido gracefulmente")
+                return True
+            if sys.platform == "win32":
+                subprocess.run(
+                    'taskkill /f /im ollama.exe 2>nul',
+                    shell=True, timeout=5,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL
+                )
+            else:
+                subprocess.run(
+                    ['pkill', '-f', 'ollama serve'],
+                    capture_output=True, timeout=5
+                )
+            logger.info("Ollama detenido via taskkill")
+            return True
+        except Exception as e:
+            logger.error(f"Error deteniendo Ollama: {e}")
+            return False
+
+    def auto_pull_model(self, model_name: str, timeout: int = 600) -> bool:
+        """F1-CRITICO-8: Descargar modelo si no esta presente."""
+        logger.info(f"Iniciando descarga de modelo: {model_name}")
+        if not self.is_running():
+            logger.error("Ollama no esta corriendo, no se puede descargar modelo")
+            return False
+        try:
+            resp = requests.post(
+                f"{self.base_url}/api/pull",
+                json={"name": model_name, "stream": False},
+                timeout=timeout
+            )
+            if resp.status_code == 200:
+                logger.info(f"Modelo {model_name} descargado exitosamente")
+                self._models = {}
+                self.get_available_models()
+                return True
+            else:
+                logger.error(f"Error descargando modelo {model_name}: {resp.status_code}")
+                return False
+        except requests.exceptions.Timeout:
+            logger.error(f"Timeout descargando modelo {model_name} (limite {timeout}s)")
+            return False
+        except Exception as e:
+            logger.error(f"Error descargando modelo {model_name}: {e}")
+            return False
+
     def health_check(self) -> HealthStatus:
         """Nivel 1 - Verificar salud del servicio."""
         is_running = self.is_running()

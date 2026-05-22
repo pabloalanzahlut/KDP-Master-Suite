@@ -1,3 +1,31 @@
+## v3.5.0 (2026-05-22) - Ollama Auto-Start Elite Corporate
+### 🚀 Nuevas Funcionalidades
+- ✅ **OllamaStartupEngine**: Nuevo motor centralizado de auto-inicio en `app/core/ollama_startup_engine.py` con 10 funcionalidades F1-CRÍTICO.
+- ✅ **F1-CRÍTICO-1: UI Toggle Auto-Start**: Checkbox "Iniciar Ollama al abrir la app" en ventana de configuración de IA.
+- ✅ **F1-CRÍTICO-2: Polling Ready-State**: Espera hasta 30s a que Ollama responda en `/api/tags` antes de declarar éxito.
+- ✅ **F1-CRÍTICO-3: Toast Notificación Falla**: Notificación visual si Ollama no pudo iniciar.
+- ✅ **F1-CRÍTICO-4: Status Indicator UI**: Indicador mejorado `🤖 modelo` / `🤖 Offline` / `🤖 Iniciando...` / `🤖 Error` en barra de estado.
+- ✅ **F1-CRÍTICO-5: Auto-Retry con Backoff**: 3 reintentos con espera exponencial 2s→5s→10s.
+- ✅ **F1-CRÍTICO-6: Graceful Shutdown**: Detención limpia de Ollama al cerrar la aplicación.
+- ✅ **F1-CRÍTICO-7: Model Availability Check**: Verifica que el modelo configurado existe localmente antes de proceder.
+- ✅ **F1-CRÍTICO-8: Auto-Pull Model**: Descarga automática del modelo si no está presente.
+- ✅ **F1-CRÍTICO-9: Zombie Process Cleanup**: Detecta y mata procesos ollama.exe huérfanos antes de iniciar.
+- ✅ **F1-CRÍTICO-10: Port Conflict Detection**: Detecta si otro proceso usa el puerto 11434.
+- ✅ **System Tray: Controles Ollama**: Nuevos items "Iniciar/Detener Ollama" y "Configurar Ollama" en menú de bandeja.
+- ✅ **System Tray: Status Icon**: Icono verde/rojo/naranja según estado combinado Ollama + Scheduler.
+- ✅ **Diagnóstico desde UI**: Botón "Diagnosticar" en settings que ejecuta `check_and_repair()` y muestra resultados.
+
+### 📦 Archivos Modificados/Creados
+- `app/core/ollama_startup_engine.py` — **NUEVO** (250+ líneas, motor de auto-inicio)
+- `app/core/ollama_pool.py` — +4 métodos: `stop_service()`, `auto_pull_model()`, `is_port_available()`, `cleanup_zombie_processes()`
+- `gui_app.py` — +150 líneas: nuevo `_auto_start_ollama()`, `_stop_ollama_service()`, `_ollama_health_check()`, `configure_ai()` mejorado, system tray mejorado
+
+### 📝 Documentación Actualizada
+- `docs/60_MODULOS_SIN_IA.md` — Fase 7: 33 módulos (10 F1 implementados)
+- `docs/60_MODULOS_CON_IA.md` — Fase 7: 33 módulos IA (10 F1 implementados)
+- `docs/DOCUMENTACION_TECNICA.md` — Nueva sección OllamaStartupEngine
+- `docs/CHANGELOG.md` — Este registro
+
 ## v3.4.10 (2026-05-08) - Búsqueda Avanzada KB Moderna
 ### 🚀 Nuevas Funcionalidades
 - ✅ **Rediseño Completo de Pestaña Búsqueda**: Reemplazo del diseño simple (ScrolledText) por UI moderna con Treeview paginado.

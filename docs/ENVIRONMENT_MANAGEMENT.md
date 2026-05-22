@@ -17,6 +17,7 @@ Centralizar la configuración del sistema permitiendo la gestión visual de vari
 | **08** | Validación de URLs | ✅ Finalizado | Verificación proactiva de servicios antes de guardar. |
 | **09** | Mapeo de Variables | ✅ Finalizado | Detección de variables presentes en código/template. |
 | **10** | Template Valid. | ✅ Finalizado | Comparativa visual vs `.env.template`. |
+| **11** | Ollama Auto-Start | ✅ Finalizado (v3.5.0) | Toggle UI, polling ready-state, retry backoff, graceful shutdown, auto-pull model, zombie cleanup, port conflict detection. |
 
 ## 🔐 Seguridad de Secretos
 El sistema utiliza una clave maestra única generada en la primera ejecución (`data/.master.key`). Las claves API marcadas con el prefijo `ENC:` están protegidas y solo el software puede leerlas.
