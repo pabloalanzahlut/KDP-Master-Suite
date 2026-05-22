@@ -1,7 +1,7 @@
 # 📖 Guía de Prompts IA - KDP Master Suite v3.4.8
 
-**Versión:** 3.4.8-dev
-**Fecha:** 2026-05-19
+**Versión:** 3.4.13
+**Fecha:** 2026-05-22
 **Estado:** Activo
 
 ---

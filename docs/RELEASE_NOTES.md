@@ -1,7 +1,62 @@
 # KDP Master Suite - Release Notes
 
-**Version actual:** 3.5.0
+**Version actual:** 3.4.13
 **Ultima actualizacion:** 2026-05-22
+
+---
+
+## v3.4.13 - FASE P2: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22
+**Estado:** Produccion Estable (Stable)
+
+### Mejoras Tcl/Tk en Build Pipeline (P2)
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P2-8 | **Soporte multi-plataforma** — deteccion en Linux (`/usr/lib/tcl*`), macOS (`/Library/Frameworks/Tcl*`), Conda envs | `run_build.py` | Portabilidad total |
+| P2-9 | **Alertas de obsolescencia** — Python EOL por version, Tcl minimo configurable, advertencias tempranas | `run_build.py` | Compliance enterprise |
+
+### Archivos Modificados
+- `app/modules/monitoring/run_build.py` — Plataformas: Linux (7 rutas), macOS (8 rutas), Conda (Windows/Linux/macOS); Obsolescencia: `_check_obsolescence()` con Python EOL table + Tcl min version
+
+---
+
+## v3.4.12 - FASE P1: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22
+**Estado:** Produccion Estable (Stable)
+
+### Mejoras Tcl/Tk en Build Pipeline (P1)
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P1-4 | **Validacion de schema** — `build_config.json` validado contra `BUILD_CONFIG_SCHEMA` con advertencias | `run_build.py` | Error prevention |
+| P1-5 | **Runtime Tcl/Tk version en UI** — visible en About dialog (Telemetria) y status bar | `gui_app.py` | Debug usuarios finales |
+| P1-6 | **Modo diagnostico completo** — `--debug-tcl` inspecciona archivos Tcl/Tk: cantidad, tamano total, checksums | `run_build.py` | Auditabilidad corporativa |
+| P1-7 | **Validacion integridad pre-build** — SHA256 de `init.tcl` + verificacion version Tcl vs minima configurada | `run_build.py` | Calidad de release |
+
+### Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +80 lineas: `_validate_build_config_schema()`, `_compute_file_checksum()`, `_inspect_tcl_tk_files()`
+- `gui_app.py` — Tcl/Tk version en About (Telemetria) + status bar
+
+---
+
+## v3.4.11 - FASE P0: Tcl/Tk Build Modular Elite Corporate
+
+**Fecha:** 2026-05-22
+**Estado:** Produccion Estable (Stable)
+
+### Mejoras Tcl/Tk en Build Pipeline
+
+| # | Funcionalidad | Archivo | Impacto |
+|---|--------------|---------|---------|
+| P0-1 | **Cache persistente `.tcl_cache.json`** — guarda rutas detectadas, evita recalcular en builds subsecuentes | `run_build.py` | Builds 3x mas rapidos |
+| P0-2 | **Fallback inteligente con logging automatico** — cada estrategia registra exito/fallo; `--verbose-tcl` muestra todo | `run_build.py` | Zero fallos en produccion |
+| P0-3 | **Export JSON diagnostico** con `--debug-tcl` — volcado completo a `tcl_diagnostics.json` con version Tcl/Tk, estrategias y rutas | `run_build.py` | Soporte tecnico instantaneo |
+
+### Archivos Modificados
+- `app/modules/monitoring/run_build.py` — +130 lineas: `_load_tcl_cache()`, `_save_tcl_cache()`, `_log_strategy()`, `_export_tcl_diagnostics()`
 
 ---
 

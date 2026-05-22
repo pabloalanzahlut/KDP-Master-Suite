@@ -1,29 +1,38 @@
 # 📋 Product Backlog - KDP Master Suite
 
-**Versión:** 2.6.0  
-**Última actualización:** 2026-04-09  
-**Cambios desde v2.5.1:** Detección de contenido duplicado entre canales con estrategia híbrida
+**Versión:** 3.4.13  
+**Última actualización:** 2026-05-22  
+**Cambios desde v2.6.0:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1
 
 ---
 
 Este documento rastrea las historias de usuario, mejoras técnicas y bugs conocidos, priorizados por valor de negocio para el ecosistema KDP.
 
-## 🟢 Sprint Actual (En Progreso)
+## 🟢 Sprint Actual (Completado - v3.4.13)
 
-| ID | Tipo | Título | Prioridad | Estimación | Estado |
-|----|------|--------|-----------|------------|--------|
-| US-008 | Feature | Detección de Contenido Duplicado entre Canales | Alta | 5 pts | ✅ Completed |
-| US-007 | Feature | Exportación de KB a formato legible (PDF/HTML) | Media | 3 pts | ✅ Completed |
+| ID | Tipo | Título | Prioridad | Estado |
+|----|------|--------|-----------|--------|
+| US-020 | Feature | FASE P2: Soporte multi-plataforma Tcl/Tk (Linux/macOS/Conda) | Alta | ✅ |
+| US-019 | Feature | FASE P2: Alertas de obsolescencia (Python EOL, Tcl mínimo) | Alta | ✅ |
+| US-018 | Feature | FASE P1: Validación schema build_config.json | Alta | ✅ |
+| US-017 | Feature | FASE P1: Runtime Tcl/Tk version en UI | Alta | ✅ |
+| US-016 | Feature | FASE P1: Diagnóstico Tcl/Tk completo con `--debug-tcl` | Alta | ✅ |
+| US-015 | Feature | FASE P0: Cache persistente `.tcl_cache.json` | Alta | ✅ |
+| US-014 | Feature | FASE P0: Fallback inteligente Tcl/Tk | Alta | ✅ |
+| US-008 | Feature | Detección de Contenido Duplicado entre Canales | Alta | ✅ |
+| US-007 | Feature | Exportación de KB a formato legible (PDF/HTML) | Media | ✅ |
 
-## 🟡 Next Up (Próximo Sprint)
+## 🟡 Next Up (Futuro)
 
 | ID | Tipo | Título | Historia de Usuario | Prioridad |
 |----|------|--------|---------------------|-----------|
+| US-021 | Feature | Ollama Auto-Start F2-F4 (módulos 11-33 restantes) | *Como usuario, quiero auto-inicio completo de Ollama con todas las funcionalidades* | Alta |
+| US-022 | Feature | UIUX Elite Corporate Fase 1: Paleta de comandos, Tour onboarding, Centro actividad | *Como usuario, quiero una experiencia de usuario corporativa completa* | Media |
 | US-004 | Feature | Clasificación automática mejorada con IA multi-categoría | *Como usuario, quiero que mis transcripciones se clasifiquen con mayor precisión para organizar mejor mi KB.* | Alta |
-| US-005 | Feature | Mejora del sistema de búsqueda en KB | *Como usuario, quiero buscar rápidamente en mi base de conocimiento para找到 contenido específico.* | Alta |
+| US-005 | Feature | Mejora del sistema de búsqueda en KB | *Como usuario, quiero buscar rápidamente en mi base de conocimiento para encontrar contenido específico.* | Alta |
 | US-006 | Tech | Refactorización de UI framework a componentes reutilizables | *Como desarrollador, quiero componentes modulares para facilitar mantenimiento.* | Media |
 
-## 📦 Cambios en v2.6.0 (Completados)
+## 📦 Cambios en v3.4.x (Completados)
 
 | ID | Cambio | Descripción | Estado |
 |----|-------|-------------|--------|
@@ -63,7 +72,22 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 
 ---
 
-## v3.4.10 ✅ Completado — 8 Servicios Core + 10 Elite Corporate
+## v3.4.13 ✅ FASE P2: Tcl/Tk Build Modular Elite Corporate
+- ✅ P2-8: Soporte multi-plataforma Tcl/Tk (Linux, macOS, Conda)
+- ✅ P2-9: Alertas de obsolescencia (Python EOL table, Tcl mínimo configurable)
+
+## v3.4.12 ✅ FASE P1: Tcl/Tk Build Modular Elite Corporate
+- ✅ P1-4: Validación de schema `build_config.json` contra `BUILD_CONFIG_SCHEMA`
+- ✅ P1-5: Runtime Tcl/Tk version en About dialog (Telemetría) + status bar
+- ✅ P1-6: Modo diagnóstico completo con `_inspect_tcl_tk_files()` y `--debug-tcl`
+- ✅ P1-7: Validación de integridad pre-build (SHA256 de init.tcl)
+
+## v3.4.11 ✅ FASE P0: Tcl/Tk Build Modular Elite Corporate
+- ✅ P0-1: Cache persistente `.tcl_cache.json` (builds 3x más rápidos)
+- ✅ P0-2: Fallback inteligente con logging de estrategia (`--verbose-tcl`)
+- ✅ P0-3: Export JSON diagnóstico (`--debug-tcl` → `tcl_diagnostics.json`)
+
+## v3.4.10 ✅ 8 Servicios Core + 10 Elite Corporate
 - ✅ 20 módulos SIN IA: data_engine.py (normalización, validación, PII)
 - ✅ 20 módulos CON IA: semantic_engine.py (NLP, análisis semántico)
 - ✅ 20 módulos SIN IA: data_persistence.py (integridad, cifrado)
@@ -75,6 +99,12 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 - ✅ 10 funcionalidades Elite Corporate en elite_corporate_features.py
 - ✅ UI Dashboard con métricas de filtros en vivo
 - ✅ UI Settings con configuración centralizada de filtros Elite
+
+## v3.5.0 ✅ Ollama Auto-Start Elite F1 (10/33)
+- ✅ Motor centralizado OllamaStartupEngine con 10 funcionalidades F1-CRÍTICO
+- ✅ UI Toggle, polling ready-state, toast notificación, status indicator
+- ✅ Auto-retry con backoff, graceful shutdown, model availability check
+- ✅ Auto-pull model, zombie process cleanup, port conflict detection
 
 ---
 

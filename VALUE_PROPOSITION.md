@@ -1,8 +1,8 @@
 # 💎 Value Proposition Canvas - KDP Master Suite
 
-**Versión:** 2.5.1  
-**Última actualización:** 2026-04-09  
-**Cambios:** Eliminación de agentes GEM, simplificación del pipeline
+**Versión:** 3.4.13  
+**Última actualización:** 2026-05-22  
+**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1
 
 ---
 

@@ -1,11 +1,11 @@
 # 🗺️ Product Roadmap - KDP Master Suite
 
-**Versión actual:** 2.5.1  
-**Última actualización:** 2026-04-09
+**Versión actual:** 3.4.13  
+**Última actualización:** 2026-05-22
 
 **Visión**: Convertirse en el sistema operativo de conocimiento KDP definitivo, automatizando el flujo de extracción, organización y clasificación de conocimiento de YouTube al ecosistema de publicación digital.
 
-**Pipeline (v2.5.1+):**
+**Pipeline (v3.4.13+):**
 ```
 YouTube → Transcripción → Base de Conocimiento (KB)
 ```
@@ -36,7 +36,7 @@ YouTube → Transcripción → Base de Conocimiento (KB)
   - ✅ Pipeline simplificado YouTube → KB.
   - ✅ Categoría "Matriz de Roles (GEM)" eliminada.
 
-## 📅 Q2 2026: Automatización y Productividad (v3.0)
+## 📅 Q2 2026: Automatización y Productividad (v3.4.x)
 
 **Foco**: Automatizar flujos de trabajo y mejorar la productividad.
 
@@ -93,16 +93,12 @@ YouTube → Transcripción → Base de Conocimiento (KB)
 
 | Versión | Fecha | Cambios |
 |---------|----------|--------|
+| 3.4.13 | 2026-05-22 | FASE P2: Soporte multi-plataforma Tcl/Tk (Linux/macOS/Conda), alertas obsolescencia |
+| 3.4.12 | 2026-05-22 | FASE P1: Validación schema build_config, runtime Tcl/Tk en UI, diagnóstico `--debug-tcl` |
+| 3.4.11 | 2026-05-22 | FASE P0: Cache persistente Tcl/Tk, fallback inteligente, export JSON diagnóstico |
+| 3.4.10 | 2026-05-08 | 8 Servicios Core (120+ módulos) + 10 Elite Corporate + UI Dashboard |
+| 3.2.3 | 2026-05-04 | 60 Módulos CON IA Platinum Enterprise (Ollama) |
 | 2.5.1 | 2026-04-09 | Eliminación de GEM, simplificación pipeline |
 | 2.5.0 | 2026-04-04 | Release inicial Gold Edition |
 
 *Este roadmap es un documento vivo y está sujeto a cambios basados en el feedback de uso y avances en el ecosistema KDP.*
-
----
-
-### Q2 2026 ✅ v3.4.10 — 8 Servicios Core de Orquestación + Elite Corporate (COMPLETADO)
-**Estado:** ✅ COMPLETADO
-- 8 servicios core con 120+ módulos implementados
-- 10 funcionalidades Elite Corporate
-- UI Dashboard y Settings integrados
-- Todos los servicios verificados con smoke tests

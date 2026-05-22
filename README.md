@@ -1,7 +1,7 @@
 # KDP Master Suite
 
-**Version:** 2.4.3  
-**Ultima actualizacion:** 2026-04-11
+**Version:** 3.4.13  
+**Ultima actualizacion:** 2026-05-22
 
 > **Pipeline**: YouTube - Transcripcion - Base de Conocimiento
 
@@ -64,20 +64,35 @@ python watcher.py
 ```
 KDP_MASTER/
 ├── gui_app.py                    # Aplicacion principal (GUI)
-├── build_exe.py               # Script de compilacion PyInstaller
-├── check_updates.py             # Verificador de actualizaciones GitHub
-├── main.py                   # Entry point
-├── requirements.txt            # Dependencias Python
-├── dist/
-│   └── KDP_Transcriptions.exe
-├── modules/
-│   ├── dashboard.py
-│   ├── manual_analyzer.py
-│   └── ...
-├── .agent/                  # Reglas y workflows del sistema
+├── build_exe.py                  # Script de compilacion PyInstaller
+├── main.py                       # Entry point
+├── app/
+│   ├── core/
+│   │   ├── ollama_pool.py        # Pool Ollama
+│   │   ├── ollama_startup_engine.py  # Motor auto-inicio Ollama FASE 7
+│   │   └── ...
+│   ├── services/
+│   │   ├── data_engine.py        # 20 modulos SIN IA
+│   │   ├── semantic_engine.py    # 20 modulos CON IA
+│   │   ├── data_persistence.py   # 20 modulos SIN IA
+│   │   ├── workflow_orchestrator.py # 20 modulos SIN IA
+│   │   ├── ai_workflow.py        # 20 modulos CON IA
+│   │   ├── enterprise_governance.py # 12 modulos SIN IA
+│   │   ├── ai_governance.py      # 20 modulos CON IA
+│   │   ├── elite_corporate_features.py # 10 funcionalidades Elite
+│   │   └── business_logic.py     # Orquestador transversal
+│   ├── modules/
+│   │   ├── surveillance/         # 55 modulos vigilancia
+│   │   ├── vigilancia_ia/        # 40+ modulos IA
+│   │   ├── cc_schema/            # 64+ modulos
+│   │   ├── ai_analysis/          # 100+ modulos IA
+│   │   └── ...
+│   └── ui/
+│       └── components/
+├── .agent/                       # Reglas y workflows
 │   ├── rules/
 │   └── workflows/
-└── knowledge/              # Base de conocimiento
+└── knowledge/                    # Base de conocimiento
 ```
 
 ---
@@ -100,8 +115,9 @@ Una vez instalado, la exportación a PDF funcionará automáticamente.
 - **GUI:** tkinter (Python standard library)
 - **Download:** yt-dlp
 - **Database:** SQLite
-- **AI:** Google Gemini / OpenAI
+- **AI:** Ollama (local), Google Gemini / OpenAI
 - **Build:** PyInstaller
+- **Orquestación:** 8 servicios core, 120+ módulos
 
 ---
 
@@ -109,6 +125,22 @@ Una vez instalado, la exportación a PDF funcionará automáticamente.
 
 Copyright 2026 KDP Master Solutions
 Todos los derechos reservados.
+
+## v3.4.13 — FASE P2: Tcl/Tk Build Modular Elite Corporate
+- Soporte multi-plataforma Tcl/Tk (Linux, macOS, Conda)
+- Alertas de obsolescencia (Python EOL, Tcl mínimo)
+
+## v3.4.12 — FASE P1: Tcl/Tk Build Modular Elite Corporate
+- Validación schema build_config.json
+- Runtime Tcl/Tk version en UI (About + status bar)
+- Diagnóstico completo con `--debug-tcl`
+
+## v3.4.11 — FASE P0: Tcl/Tk Build Modular Elite Corporate
+- Cache persistente `.tcl_cache.json`
+- Fallback inteligente con logging de estrategia
+
+## v3.5.0 — Ollama Auto-Start Elite Corporate
+- 10 funcionalidades F1-CRÍTICO (toggle, polling, retry, graceful shutdown, auto-pull, etc.)
 
 ## v3.4.10 — 8 Servicios Core de Orquestación + 10 Elite Corporate Features
 - 8 servicios orquestadores en app/services/ (120+ módulos: 60 SIN IA + 60 CON IA)

@@ -1,7 +1,7 @@
 # VALUE PROPOSITION — KDP Master Suite
 
-**Versión:** 2.5.1  
-**Última actualización:** 2026-04-09
+**Versión:** 3.4.13  
+**Última actualización:** 2026-05-22
 
 ---
 

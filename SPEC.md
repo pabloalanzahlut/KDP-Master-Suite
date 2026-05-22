@@ -1,9 +1,9 @@
 # 📋 SPEC.md — Especificación de Requisitos
-## KDP Master Suite v2.6.0
+## KDP Master Suite v3.4.13
 
-**Fecha:** 2026-04-09  
-**Versión:** 2.6.0  
-**Estado:** Producción con detección de duplicados implementada
+**Fecha:** 2026-05-22  
+**Versión:** 3.4.13  
+**Estado:** Producción Estable con 120+ módulos + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk
 
 ---
 
@@ -231,9 +231,30 @@ PROYECTO/
 
 **Documento generado automáticamente desde PRODUCT_BACKLOG.md, PRODUCT_ROADMAP.md y ANALISIS_EXPERTOS.md**
 
-*Última actualización: 2026-04-09*
+*Última actualización: 2026-05-22*
 
 ---
+
+## v3.4.13 — FASE P2: Tcl/Tk Build Modular Elite Corporate
+- ✅ P2-8: Soporte multi-plataforma (Linux, macOS, Conda) con `detect_tcl_tk_paths()` ampliado
+- ✅ P2-9: Alertas de obsolescencia con `_check_obsolescence()` (Python EOL table, Tcl mínimo)
+
+## v3.4.12 — FASE P1: Tcl/Tk Build Modular Elite Corporate
+- ✅ P1-4: Validación schema build_config.json con `BUILD_CONFIG_SCHEMA`
+- ✅ P1-5: Runtime Tcl/Tk version en UI (About dialog + status bar)
+- ✅ P1-6: Diagnóstico completo `_inspect_tcl_tk_files()` con `--debug-tcl`
+- ✅ P1-7: Validación integridad pre-build SHA256
+
+## v3.4.11 — FASE P0: Tcl/Tk Build Modular Elite Corporate
+- ✅ P0-1: Cache persistente `.tcl_cache.json` para builds 3x más rápidos
+- ✅ P0-2: Fallback inteligente con logging de estrategia (`--verbose-tcl`)
+- ✅ P0-3: Export JSON diagnóstico (`--debug-tcl` → `tcl_diagnostics.json`)
+
+## v3.5.0 — Ollama Auto-Start Elite Corporate
+- ✅ Motor OllamaStartupEngine con 10 funcionalidades F1-CRÍTICO
+- ✅ UI Toggle, polling ready-state, toast notificación, status indicator
+- ✅ Auto-retry backoff, graceful shutdown, model check, auto-pull
+- ✅ Zombie cleanup, port conflict detection, system tray controls
 
 ## v3.4.10 — 8 Servicios Core de Orquestación
 
@@ -248,6 +269,13 @@ PROYECTO/
 - **semantic_engine.py**: OllamaClient, LLMCleaner, PunctuationRestorer, TopicSegmenter, ZeroShotExtractor, MultiSummarizer, SentimentAnalyzer, EntityMapper, JargonExpander, StyleNormalizer, Clusterizer, QAGenerator, TaskExtractor, AgendaBuilder, ContradictionDetector, FactVerifier, EmbeddingTagger, MaturityScorer, ContextExpander, EssenceCondenser, LocalAligner
 - **ai_workflow.py**: ContextSplitter, HallucinationFilter, HybridValidator, DynamicRewriter, KGNodeGen, HierarchyBuilder, MetaEnricherLLM, SemanticDedup, ExecSummaryGen, AudienceAdapter
 - **ai_governance.py**: AutoCorrectAI, PromptShieldAI, ThresholdAdapterAI, RankerAI, AnonymizerAI, LinkGenAI, TriggerAI, FineTunePrepAI, ZeroTrustAI, TenantAI, ComplianceAI, SyncAI, CacheAI, HealingAI, FedLearnAI, DeepAuditAI, PolicyAI, WatermarkAI, LogAI, EntropyAI
+
+### 10 Funcionalidades Elite Corporate
+- Dashboard métricas filtros, cooldown logging, alertas rendimiento
+- Export/import configuración filtros, filtros por canal
+- Modo batch asíncrono, auto-tuning keywords
+- Historial decisiones filtros, filtros compuestos (regex/wildcard/proximidad)
+- Config UI centralizada para filtros
 
 ### 10 Funcionalidades Elite Corporate
 - FilterMetricsDashboard, CooldownLogger, PerformanceAlert, FilterConfigIO, ChannelFilterOverrides, AsyncBatchQueue, AutoKeywordTuner, FilterDecisionHistory, CompoundFilterEngine, FilterConfigManager

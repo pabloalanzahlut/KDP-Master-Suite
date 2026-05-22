@@ -1,30 +1,33 @@
 # PRODUCT BACKLOG — KDP Master Suite
 
-**Versión:** 2.5.1  
-**Última actualización:** 2026-04-09  
-**Cambios:** Eliminación de agentes GEM
+**Versión:** 3.4.13  
+**Última actualización:** 2026-05-22  
+**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1
 
 ---
 
-## Sprint Actual (v2.5.1)
+## ✅ Sprints Completados (v3.4.x)
 
-| ID | Historia de Usuario | Prioridad | Estado |
-|---|---|---|---|
-| US-001 | Como usuario, quiero que la cola de descargas reencole los fallidos automáticamente | MoSCoW: Must | ✅ Hecho |
-| US-002 | Como usuario, quiero ver el progreso de búsqueda sin que la UI se congele | MoSCoW: Must | ✅ Hecho |
-| US-003 | Como usuario, quiero que el botón Editar funcione correctamente en canales | MoSCoW: Must | ✅ Hecho |
-| US-004 | Como usuario, quiero que "Buscar" abra la carpeta real y no knowledge | MoSCoW: Must | ✅ Hecho |
-| US-005 | Como usuario, quiero importar CSV de formato "@handle - Nombre" sin errores | MoSCoW: Must | ✅ Hecho |
+| ID | Historia de Usuario | Prioridad | Versión | Estado |
+|---|---|---|---|---|
+| US-001 | Como usuario, quiero que la cola de descargas reencole los fallidos automáticamente | Must | v2.5.1 | ✅ |
+| US-002 | Como usuario, quiero ver el progreso de búsqueda sin que la UI se congele | Must | v2.5.1 | ✅ |
+| US-010 | Ollama Auto-Start con toggle, polling, retry y graceful shutdown | Must | v3.5.0 | ✅ |
+| US-011 | 8 Servicios Core de Orquestación (120+ módulos) | Must | v3.4.10 | ✅ |
+| US-012 | 10 Funcionalidades Elite Corporate (filtros, métricas, cooldown) | Should | v3.4.10 | ✅ |
+| US-013 | Cache persistente Tcl/Tk para builds 3x más rápidos | Should | v3.4.11 | ✅ |
+| US-014 | Validación de schema build_config.json y diagnóstico Tcl/Tk | Should | v3.4.12 | ✅ |
+| US-015 | Soporte multi-plataforma Tcl/Tk (Linux, macOS, Conda) | Should | v3.4.13 | ✅ |
+| US-016 | Alertas de obsolescencia (Python EOL, Tcl mínimo) | Could | v3.4.13 | ✅ |
 
-## Próximo Sprint (v2.6.0)
+## Próximo Sprint (v3.5.x)
 
 | ID | Historia de Usuario | Prioridad | Esfuerzo |
 |---|---|---|---|
-| US-006 | Como usuario, quiero validación de integridad post-descarga (MD5) | MoSCoW: Should | 2h |
-| US-007 | Como usuario, quiero notificación Windows Toast al detectar videos nuevos | MoSCoW: Could | 4h |
-| US-008 | Como usuario, quiero barra de progreso global siempre visible | MoSCoW: Should | 1h |
-| US-009 | Como admin, quiero transacciones batch en DB para operaciones masivas | MoSCoW: Should | 3h |
-| US-010 | Como usuario, quiero que el modo vigilancia cancele el timer anterior antes de crear uno nuevo | MoSCoW: Must | 1h |
+| US-020 | Completar Ollama Auto-Start F2-F4 (módulos 11-33) | Must | 20h |
+| US-021 | UIUX Elite Corporate Fase 1 (Paleta comandos, Tour, Centro actividad) | Should | 16h |
+| US-022 | Exportación KB a PDF profesional | Could | 8h |
+| US-023 | Panel de configuración UI sin editar JSON | Should | 4h | |
 
 ## Backlog General
 

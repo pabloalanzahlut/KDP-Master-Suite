@@ -1,4 +1,4 @@
-# Documentación Técnica - KDP Master Suite v3.2.3 Platinum Enterprise
+# Documentación Técnica - KDP Master Suite v3.4.13 Platinum Enterprise
 
 ## 🏗️ Arquitectura de Robustez (ISO 25010)
 
@@ -176,5 +176,51 @@ python test_120.py
 
 ---
 
-*Generado automáticamente para KDP Master Suite Platinum Enterprise v3.2.3*
-*Fecha: 2026-05-04*
+---
+
+## 🏗️ 8 Servicios Core de Orquestación (v3.4.10)
+
+| Servicio | Módulos | Tipo | Ubicación |
+|----------|---------|------|-----------|
+| `data_engine.py` | 20 | SIN IA | `app/services/data_engine.py` |
+| `semantic_engine.py` | 20 | CON IA | `app/services/semantic_engine.py` |
+| `data_persistence.py` | 20 | SIN IA | `app/services/data_persistence.py` |
+| `workflow_orchestrator.py` | 20 | SIN IA | `app/services/workflow_orchestrator.py` |
+| `ai_workflow.py` | 20 | CON IA | `app/services/ai_workflow.py` |
+| `enterprise_governance.py` | 12 | SIN IA | `app/services/enterprise_governance.py` |
+| `ai_governance.py` | 20 | CON IA | `app/services/ai_governance.py` |
+| `business_logic.py` | Orquestador | - | `app/services/business_logic.py` |
+
+## 🏢 10 Funcionalidades Elite Corporate (v3.4.10)
+
+| # | Funcionalidad | Archivo |
+|---|--------------|---------|
+| 1 | Dashboard de métricas de filtros | `elite_corporate_features.py` |
+| 2 | Logs de cooldown por canal | `elite_corporate_features.py` |
+| 3 | Alertas de rendimiento (umbrales) | `elite_corporate_features.py` |
+| 4 | Exportar/importar config de filtros | `elite_corporate_features.py` |
+| 5 | Filtros por canal específicos | `elite_corporate_features.py` |
+| 6 | Modo batch asíncrono | `elite_corporate_features.py` |
+| 7 | Auto-tuning de keywords | `elite_corporate_features.py` |
+| 8 | Historial de decisiones de filtros | `elite_corporate_features.py` |
+| 9 | Filtros compuestos (regex/wildcards/proximidad) | `elite_corporate_features.py` |
+| 10 | Config UI centralizada para filtros | `elite_corporate_features.py` |
+
+## 🏗️ FASE P0/P1/P2 — Tcl/Tk Build Modular Elite Corporate (v3.4.11-v3.4.13)
+
+| Fase | Funcionalidad | Archivo |
+|------|--------------|---------|
+| P0-1 | Cache persistente `.tcl_cache.json` | `app/modules/monitoring/run_build.py` |
+| P0-2 | Fallback inteligente con logging | `app/modules/monitoring/run_build.py` |
+| P0-3 | Export JSON diagnóstico (`--debug-tcl`) | `app/modules/monitoring/run_build.py` |
+| P1-4 | Validación de schema `build_config.json` | `app/modules/monitoring/run_build.py` |
+| P1-5 | Runtime Tcl/Tk version en UI | `gui_app.py` |
+| P1-6 | Modo diagnóstico completo | `app/modules/monitoring/run_build.py` |
+| P1-7 | Validación de integridad pre-build (SHA256) | `app/modules/monitoring/run_build.py` |
+| P2-8 | Soporte multi-plataforma (Linux, macOS, Conda) | `app/modules/monitoring/run_build.py` |
+| P2-9 | Alertas de obsolescencia (Python EOL, Tcl mínimo) | `app/modules/monitoring/run_build.py` |
+
+---
+
+*Generado automáticamente para KDP Master Suite Platinum Enterprise v3.4.13*
+*Fecha: 2026-05-22*

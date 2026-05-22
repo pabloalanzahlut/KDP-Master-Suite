@@ -1,4 +1,4 @@
-# ANÁLISIS DE EXPERTOS — KDP Master Suite v2.5.0
+# ANÁLISIS DE EXPERTOS — KDP Master Suite v3.4.13
 
 ## Evaluación Multidisciplinaria del Proyecto
 
