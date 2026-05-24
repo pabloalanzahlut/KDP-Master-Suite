@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-24 (v3.5.1)
+## Last Updated: 2026-05-24 (v3.6.0)
 
 ## Goal
-Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
+Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos) COMPLETADO.
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2) + ✅ FASE SYNC F1 (30/30 Sync & Error) + ✅ FASE SYNC F2 (30/30 Audit & Metrics) + ✅ FASE SYNC F3 (30/30 CON IA Prediction)**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + ✅ 33/33 FASE 7 (F1-F4 COMPLETO) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2) + ✅ FASE SYNC F1 (30/30 Sync & Error) + ✅ FASE SYNC F2 (30/30 Audit & Metrics) + ✅ FASE SYNC F3 (30/30 CON IA Prediction) + ✅ FASE V3.6.0 (Ollama F2-F4, FileIndexWalker DB, Tests Core, EnvManager centralizado)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -32,10 +32,13 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | 🟢 COMPLEMENTARIO (F6) | 4 | `surveillance/` | ✅ |
 | 🔧 HARDENING | 7 | `cc_schema/` | ✅ |
 | 🔴 CRÍTICO (F1) | 10 | `ollama_startup_engine/` | ✅ FASE 7 |
+| 🟠 ESENCIAL (F2) | 9 | `ollama_startup_engine/` | ✅ FASE 7 v3.6.0 |
+| 🟡 IMPORTANTE (F3) | 7 | `ollama_startup_engine/` | ✅ FASE 7 v3.6.0 |
+| 🟢 COMPLEMENTARIO (F4) | 7 | `ollama_startup_engine/` | ✅ FASE 7 v3.6.0 |
 | ✅ FASE 1 (SIN IA) | 20 | `data_engine.py` | ✅ NUEVO |
 | ✅ FASE 2 (SIN IA) | 20 | `data_persistence.py` | ✅ NUEVO |
 | ✅ FASE 2 (SIN IA) | 20 | `workflow_orchestrator.py` | ✅ NUEVO |
-| **TOTAL** | **126** | | **126/126 🎉** |
+| **TOTAL** | **149** | | **149/149 🎉** |
 
 #### LISTA 2: 60 MÓDULOS CON IA + FASE 7 + SERVICIOS CORE
 
@@ -89,7 +92,8 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | Integration tests | 9 | ✅ 9/9 |
 | System tests | 4 | ✅ 4/4 |
 | Hardening (Health/Config) | 13 | ✅ 13/13 |
-| **TOTAL ESTABLE** | **89** | **✅ Passing** |
+| Servicios Core (NUEVO v3.6.0) | 60 | ✅ 60/60 |
+| **TOTAL ESTABLE** | **149** | **✅ Passing** |
 
 FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 
@@ -148,6 +152,18 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - **30 módulos CON IA** para predicción de fallos de sincronización, clasificación semántica de errores, alertas proactivas, recuperación inteligente, detección de corrupción, reportes forenses
 - **Cobertura total**: 186 módulos SIN IA + 160 módulos CON IA
 
+### Nuevos Módulos v3.6.0
+- **FASE 7 COMPLETADA**: Ollama F2-F4 (módulos 11-33, 23 módulos nuevos) en `app/core/ollama_startup_engine.py` v2.0.0
+  - F2-ESENCIAL (9): Multi-model management, Health dashboard, Auto-repair, Resource monitoring, Scheduled health checks, Model benchmark, Fallback strategy, Concurrent request limits, Usage statistics
+  - F3-IMPORTANTE (7): GPU detection/optimization, Auto-scaling, Container health, Proxy configuration, Multi-instance management, Custom port, TLS/SSL
+  - F4-COMPLEMENTARIO (7): Webhook notifications, OLLAMA_HOST config, Custom model registry, Auto-update, Resource limits, Diagnostic export, Recovery scripts
+- **FileIndexWalker DB**: Nueva clase en `app/services/file_indexer.py` que reemplaza os.walk() con búsqueda indexada en DB. Métodos: walk(), list_files(), find_files(), count_files(), get_directory_tree(), ensure_indexed()
+- **Tests Servicios Core**: Nuevo `tests/test_services_core.py` con 12 suites de tests (data_engine, semantic_engine, sync_engine, error_handler, audit, metrics, business_logic, data_persistence, workflow_orch, ai_workflow, ai_governance, enterprise_governance)
+- **EnvManager centralizado**: `app/core/env_manager.py` extendido con get(), get_int(), get_bool(), get_float(), set(), reload(), singleton get_instance(). `app/config.py` migrado a usar EnvManager centralizado
+- **Dependencias actualizadas**: `requirements.txt` con versiones 2026
+- **Cobertura total**: 209 módulos SIN IA + 160 módulos CON IA
+- **Tests totales**: 89 + 60 tests servicios core = 149 tests core
+
 ### Nuevos Módulos v3.4.10
 - **8 servicios core de orquestación**: `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py`
 - **10 funcionalidades Elite Corporate**: Dashboard métricas, cooldown, alertas, export/import, filtros por canal, batch asíncrono, auto-tuning keywords, historial decisiones, filtros compuestos, config UI
@@ -169,7 +185,7 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | `app/modules/queue_text/` | **80 módulos** | v1.0.0 |
 | `app/modules/pause_control/` | **12 módulos** | v1.0.0 |
 | `app/modules/pause_ia/` | **16 módulos IA** | v1.0.0 |
-| `app/core/ollama_startup_engine/` | **10 módulos F1** (Fase 7) | v1.0.0 |
+| `app/core/ollama_startup_engine/` | **33 módulos F1-F4** (Fase 7) | v2.0.0 |
 | `app/services/data_engine.py` | **20 módulos SIN IA** (Fase 1) | v1.0.0 NUEVO |
 | `app/services/semantic_engine.py` | **20 módulos CON IA** (Fase 1) | v1.0.0 NUEVO |
 | `app/services/data_persistence.py` | **20 módulos SIN IA** (Fase 2) | v1.0.0 NUEVO |

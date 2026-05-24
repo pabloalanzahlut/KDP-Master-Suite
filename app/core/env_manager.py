@@ -12,9 +12,20 @@ class EnvManager:
     """
     [MÓDULO US-CONFIG-CENTRAL]
     Gestor centralizado de variables de entorno (.env) con soporte para
-    múltiples perfiles, cifrado de secretos y validación dinámica.
+    múltiples perfiles, cifrado de secretos, validación dinámica y
+    acceso centralizado get() para reemplazar os.environ.get() / os.getenv().
     Implementa principios SOLID para extensibilidad y seguridad.
     """
+    _instance = None
+
+    @classmethod
+    def get_instance(cls, base_dir: str = None) -> "EnvManager":
+        if cls._instance is None:
+            if not base_dir:
+                base_dir = os.environ.get("KDP_BASE_DIR", ".")
+            cls._instance = cls(base_dir)
+        return cls._instance
+
     def __init__(self, base_dir: str, master_key: Optional[bytes] = None):
         self.base_dir = Path(base_dir)
         self.master_key = master_key or self._get_or_create_key()
@@ -22,6 +33,67 @@ class EnvManager:
         self.current_env_file = self.base_dir / ".env"
         self.history_file = self.base_dir / "data" / "env_history.json"
         os.makedirs(self.history_file.parent, exist_ok=True)
+        self._cache: Dict[str, str] = {}
+        self._load_cache()
+
+    def _load_cache(self):
+        """Precarga todas las variables del .env en cache."""
+        try:
+            data = self.load_env()
+            self._cache.update(data)
+            for k, v in os.environ.items():
+                if k not in self._cache:
+                    self._cache[k] = v
+        except Exception:
+            pass
+
+    def get(self, key: str, default: str = "") -> str:
+        """Acceso centralizado a variables de entorno.
+        Reemplaza os.environ.get() y os.getenv() en toda la codebase.
+        Busca primero en .env, luego en os.environ.
+        """
+        if key in self._cache:
+            return self._cache[key]
+        value = os.environ.get(key, default)
+        self._cache[key] = value
+        return value
+
+    def get_int(self, key: str, default: int = 0) -> int:
+        """Obtiene variable de entorno como entero."""
+        try:
+            return int(self.get(key, str(default)))
+        except (ValueError, TypeError):
+            return default
+
+    def get_bool(self, key: str, default: bool = False) -> bool:
+        """Obtiene variable de entorno como booleano."""
+        val = self.get(key, "").lower().strip()
+        if val in ("1", "true", "yes", "on"):
+            return True
+        if val in ("0", "false", "no", "off"):
+            return False
+        return default
+
+    def get_float(self, key: str, default: float = 0.0) -> float:
+        """Obtiene variable de entorno como flotante."""
+        try:
+            return float(self.get(key, str(default)))
+        except (ValueError, TypeError):
+            return default
+
+    def reload(self):
+        """Recarga la cache desde .env y os.environ."""
+        self._cache.clear()
+        self._load_cache()
+
+    def set(self, key: str, value: str, persist: bool = False):
+        """Establece variable en runtime, opcionalmente persiste en .env."""
+        self._cache[key] = value
+        os.environ[key] = value
+        if persist:
+            data = self.load_env()
+            data[key] = value
+            self.save_env(data)
 
     def _get_or_create_key(self) -> bytes:
         """Genera o recupera la clave maestra para cifrado de secretos local."""

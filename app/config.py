@@ -10,6 +10,14 @@ class ConfigError(Exception):
     """Error fatal de configuración. Detiene la aplicación."""
     pass
 
+def _get_env(key: str, default: str = "") -> str:
+    """Acceso centralizado a variables de entorno via EnvManager."""
+    try:
+        from app.core.env_manager import EnvManager
+        return EnvManager.get_instance().get(key, default)
+    except ImportError:
+        return os.environ.get(key, default)
+
 @dataclass
 class AppPaths:
     base_dir: Path
@@ -22,14 +30,14 @@ class AppPaths:
 
     @classmethod
     def load(cls) -> "AppPaths":
-        base_dir = Path(os.getenv("KDP_BASE_DIR", ".")).resolve()
+        base_dir = Path(_get_env("KDP_BASE_DIR", ".")).resolve()
         
-        db_path = base_dir / os.getenv("KDP_DB_PATH", "data/kdp_master.db")
-        transcriptions_dir = base_dir / os.getenv("TRANSCRIPTIONS_DIR", "data/transcriptions")
-        download_dir = base_dir / os.getenv("DOWNLOAD_DIR", "data/downloads")
-        processed_dir = base_dir / os.getenv("PROCESSED_DIR", "outputs/transcriptions_processed")
-        knowledge_dir = base_dir / os.getenv("KNOWLEDGE_DIR", "knowledge")
-        exports_dir = base_dir / os.getenv("EXPORTS_DIR", "knowledge/exports")
+        db_path = base_dir / _get_env("KDP_DB_PATH", "data/kdp_master.db")
+        transcriptions_dir = base_dir / _get_env("TRANSCRIPTIONS_DIR", "data/transcriptions")
+        download_dir = base_dir / _get_env("DOWNLOAD_DIR", "data/downloads")
+        processed_dir = base_dir / _get_env("PROCESSED_DIR", "outputs/transcriptions_processed")
+        knowledge_dir = base_dir / _get_env("KNOWLEDGE_DIR", "knowledge")
+        exports_dir = base_dir / _get_env("EXPORTS_DIR", "knowledge/exports")
 
         dirs_to_create = [
             db_path.parent, transcriptions_dir, download_dir, 
@@ -63,27 +71,27 @@ class OllamaConfig:
 
     @classmethod
     def load(cls) -> "OllamaConfig":
-        base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        base_url = _get_env("OLLAMA_BASE_URL", "http://localhost:11434")
         if not base_url.startswith(("http://", "https://")):
             base_url = f"http://{base_url}"
             logger.warning(f"⚠️ OLLAMA_BASE_URL ajustado a: {base_url}")
 
-        model = os.getenv("OLLAMA_MODEL", "qwen3:8b")
+        model = _get_env("OLLAMA_MODEL", "qwen3:8b")
 
         try:
-            timeout = int(os.getenv("OLLAMA_TIMEOUT", "180"))
+            timeout = int(_get_env("OLLAMA_TIMEOUT", "180"))
             if not (30 <= timeout <= 600): raise ValueError("Rango: 30-600")
         except ValueError: 
             timeout = 180
 
         try:
-            threshold = int(os.getenv("BATCH_THRESHOLD", "10"))
+            threshold = int(_get_env("BATCH_THRESHOLD", "10"))
             if threshold < 1: raise ValueError("Debe ser >= 1")
         except ValueError: 
             threshold = 10
 
         try:
-            max_tokens_input = int(os.getenv("MAX_TOKENS_INPUT", "4000"))
+            max_tokens_input = int(_get_env("MAX_TOKENS_INPUT", "4000"))
             if max_tokens_input < 100: raise ValueError("Debe ser >= 100")
         except ValueError:
             max_tokens_input = 4000
@@ -101,16 +109,16 @@ class GeneralConfig:
     @classmethod
     def load(cls) -> "GeneralConfig":
         valid_levels = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
-        log_level = os.getenv("LOG_LEVEL", "INFO").upper()
+        log_level = _get_env("LOG_LEVEL", "INFO").upper()
         if log_level not in valid_levels:
             logger.warning(f"⚠️ LOG_LEVEL inválido '{log_level}', usando INFO")
             log_level = "INFO"
 
-        langs_str = os.getenv("DEFAULT_LANGUAGES", "es,en")
+        langs_str = _get_env("DEFAULT_LANGUAGES", "es,en")
         default_languages = [l.strip() for l in langs_str.split(",") if l.strip()]
 
-        ai_provider = os.getenv("AI_PROVIDER", "ollama").lower()
-        ai_api_key = os.getenv("AI_API_KEY", None)
+        ai_provider = _get_env("AI_PROVIDER", "ollama").lower()
+        ai_api_key = _get_env("AI_API_KEY", "").strip() or None
 
         return cls(
             log_level=log_level,

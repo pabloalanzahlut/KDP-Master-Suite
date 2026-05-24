@@ -1,17 +1,22 @@
 # 📋 Product Backlog - KDP Master Suite
 
-**Versión:** 3.5.2  
+**Versión:** 3.6.0  
 **Última actualización:** 2026-05-24  
-**Cambios desde v2.6.0:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1 + FASE SYNC F1/F2/F3 (Sync, Error, Audit, Metrics, IA Prediction)
+**Cambios desde v2.6.0:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1-F4 (COMPLETO) + FASE SYNC F1/F2/F3 + FileIndexWalker DB + Tests Servicios Core (60) + EnvManager centralizado + Dependencias 2026
 
 ---
 
 Este documento rastrea las historias de usuario, mejoras técnicas y bugs conocidos, priorizados por valor de negocio para el ecosistema KDP.
 
-## 🟢 Sprint Actual (Completado - v3.5.2)
+## 🟢 Sprint Actual (Completado - v3.6.0)
 
 | ID | Tipo | Título | Prioridad | Estado |
 |----|------|--------|-----------|--------|
+| US-021 | Feature | Ollama Auto-Start F2-F4 COMPLETO (23 módulos nuevos, F1-F4 total 33) | Crítica | ✅ v3.6.0 |
+| US-031 | Tech | FileIndexWalker DB (reemplazo os.walk() con DB indexada) | Alta | ✅ v3.6.0 |
+| US-032 | Tech | Tests Servicios Core (60 tests para 12 servicios) | Alta | ✅ v3.6.0 |
+| US-033 | Tech | EnvManager centralizado con get/get_int/get_bool + singleton | Alta | ✅ v3.6.0 |
+| US-034 | Tech | Actualizar dependencias Python a versiones 2026 | Media | ✅ v3.6.0 |
 | US-028 | Feature | FASE SYNC F3: SemanticEngine IA (10 módulos CON IA Prediction) | Crítica | ✅ |
 | US-029 | Feature | FASE SYNC F3: AIWorkflow IA (10 módulos CON IA Recovery) | Crítica | ✅ |
 | US-030 | Feature | FASE SYNC F3: AIGovernance IA (10 módulos CON IA Forensic) | Crítica | ✅ |
@@ -33,8 +38,6 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 
 | ID | Tipo | Título | Historia de Usuario | Prioridad |
 |----|------|--------|---------------------|-----------|
-| US-021 | Feature | Ollama Auto-Start F2-F4 (módulos 11-33 restantes) | *Como usuario, quiero auto-inicio completo de Ollama con todas las funcionalidades* | Alta |
-| US-021 | Feature | Ollama Auto-Start F2-F4 (módulos 11-33 restantes) | *Como usuario, quiero auto-inicio completo de Ollama con todas las funcionalidades* | Alta |
 | US-022 | Feature | UIUX Elite Corporate Fase 1: Paleta de comandos, Tour onboarding, Centro actividad | *Como usuario, quiero una experiencia de usuario corporativa completa* | Media |
 | US-004 | Feature | Clasificación automática mejorada con IA multi-categoría | *Como usuario, quiero que mis transcripciones se clasifiquen con mayor precisión para organizar mejor mi KB.* | Alta |
 | US-005 | Feature | Mejora del sistema de búsqueda en KB | *Como usuario, quiero buscar rápidamente en mi base de conocimiento para encontrar contenido específico.* | Alta |
@@ -66,17 +69,17 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 
 ### Épica: Base de Datos y Búsqueda
 
-- [ ] **Indexación de Archivos en DB**: Reemplazar os.walk() con búsqueda indexada para velocidad instantánea.
-- [ ] **Transacciones Batch**: Usar ejecutemany() para inserciones masivas de videos.
+- [x] **Indexación de Archivos en DB**: FileIndexWalker con walk(), list_files(), find_files(), count_files().
+- [x] **Transacciones Batch**: batch_db_engine.py con executemany() para inserciones masivas.
 - [x] **Exportación de KB a PDF/HTML**: Generar documentos profesionales de la base de conocimiento.
 
 ## 🔴 Deuda Técnica y Bugs
 
-- [ ] **Tech**: Actualizar dependencias de Python a versiones más recientes.
-- [ ] **Tech**: Implementar pruebas unitarias para servicios core (`processing_service`, `knowledge_integrator`).
+- [x] **Tech**: Dependencias de Python actualizadas a versiones 2026 (requirements.txt).
+- [x] **Tech**: Pruebas unitarias para 12 servicios core (60 tests en test_services_core.py).
 - [ ] **Bug**: Mejorar manejo de errores cuando yt-dlp cambia su API interna.
-- [ ] **Tech**: Migrar configuración de `.env` a sistema de gestión centralizada con validación.
-- [ ] **Tech**: Eliminar código de AgentLoader no usado (app/core/agent_loader.py).
+- [x] **Tech**: Migrar configuración de `.env` a EnvManager centralizado con get()/set()/get_int()/get_bool().
+- [ ] **Tech**: Eliminar código de AgentLoader no usado (app/core/agent_loader.py) - archivo huérfano identificado.
 
 ---
 
@@ -122,6 +125,17 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
   - SimilarErrorAggregator, RepetitiveErrorPatternDetector, ErrorInfoCompletenessValidator
   - PIIRedactionController, ErrorLogExportFramework, ErrorLogRetentionValidator
   - ForensicErrorLogSearchController, ErrorRegressionComparisonFramework
+
+## v3.6.0 ✅ Ollama Auto-Start F2-F4 COMPLETO + FileIndexWalker DB + Tests Core + EnvManager + Dependencias
+- ✅ **Ollama F2-ESENCIAL (9 módulos)**: list_available_models, health dashboard, auto_repair, monitor_resources, schedule_health_check, benchmark_model, fallback_strategy, concurrent_request_limit, usage_statistics
+- ✅ **Ollama F3-IMPORTANTE (7 módulos)**: detect_gpu, auto_scale_instances, check_container_health, configure_proxy, manage_multi_instance, set_custom_port, configure_tls
+- ✅ **Ollama F4-COMPLEMENTARIO (7 módulos)**: send_webhook_notification, configure_ollama_host, get_custom_model_registry, auto_update_ollama, set_resource_limits, export_diagnostics, generate_recovery_script
+- ✅ **FileIndexWalker**: Nueva clase en file_indexer.py con walk(), list_files(), find_files(), count_files(), get_directory_tree(), ensure_indexed()
+- ✅ **Tests Servicios Core**: 12 suites, 60 tests en test_services_core.py
+- ✅ **EnvManager**: get(), get_int(), get_bool(), get_float(), set(), reload(), singleton get_instance(). config.py migrado a EnvManager
+- ✅ **requirements.txt**: Actualizado a versiones 2026 (pydantic 2.11, yt-dlp 2026, openai 1.78, etc.)
+- **Cobertura total**: 209 módulos SIN IA + 160 módulos CON IA = 369 módulos totales
+- **Tests totales**: 149 tests (89 existentes + 60 nuevos)
 
 ## v3.5.0 ✅ Ollama Auto-Start Elite F1 (10/33)
 - ✅ Motor centralizado OllamaStartupEngine con 10 funcionalidades F1-CRÍTICO
