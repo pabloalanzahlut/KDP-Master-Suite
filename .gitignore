@@ -201,3 +201,4 @@ knowledge_base.db
 # Sistema
 .DS_Store
 Thumbs.db
+app.lock

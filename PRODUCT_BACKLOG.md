@@ -80,7 +80,7 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 - [x] **Bug**: Sistema de errores yt-dlp reforzado con excepciones nativas + 33 tests.
 - [x] **Tech**: Migrar configuración de `.env` a EnvManager centralizado con get()/set()/get_int()/get_bool().
 - [x] **Tech**: Eliminar código de AgentLoader no usado (app/core/agent_loader.py) - eliminado.
-- [ ] **Decisión**: Evaluar si preservar directorio `.agent/` (36 archivos .md) o migrar a `docs/agents/`.
+- [x] **Decisión**: Directorio `.agent/` eliminado — contenido legacy duplicado en `.continue/`, sin consumidores.
 
 ---
 

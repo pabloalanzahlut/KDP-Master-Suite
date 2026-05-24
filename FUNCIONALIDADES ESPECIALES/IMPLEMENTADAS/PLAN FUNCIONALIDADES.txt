@@ -52,7 +52,7 @@
   - Parámetros deprecados actualizados (`writeautomaticsub` → `write_auto_subs`, etc.)
   - Version-check en `config_repair_engine.py` para detectar cambios de API
   - 33 tests nuevos en `tests/test_ytdlp_errors.py`
-- Único pendiente: Verificar si el directorio `.agent/` (36 archivos .md) debe preservarse o moverse a `docs/`
+- ✅ Directorio `.agent/` eliminado — contenido legacy duplicado en `.continue/`, sin consumidores
 
 ---
 
