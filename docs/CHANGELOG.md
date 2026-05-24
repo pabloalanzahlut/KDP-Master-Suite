@@ -1,3 +1,48 @@
+## v3.5.1 (2026-05-24) - FASE SYNC F2: Auditoría & Métricas Elite Corporate
+### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
+- ✅ **AuditEngine** (`app/services/audit_engine.py`): 15 módulos de auditoría ISO 27001/SOC2
+  - AuditLogger (quién/cuándo/qué/cómo con resumen y export)
+  - ComplianceValidator (ISO 27001: 5 controles + SOC2: 5 controles)
+  - AuditExportController (JSON/CSV/HTML report)
+  - SyncHealthReportFramework (healthy/warning/critical)
+  - SyncLogEncryptionController (AES-256-GCM con decrypt)
+  - AuditRetentionValidator (política temporal configurable)
+  - AuditSearchController (full-text search indexado)
+  - SyncEventCorrelationFramework (correlación multi-fuente)
+  - SyncAnomalyDetector (reglas personalizables)
+  - TimestampConsistencyValidator (secuencia cronológica)
+  - IntegrityHashGenerator (SHA-256 chain para integridad)
+  - StateComparisonFramework (snapshots pre/post-sync)
+  - ConsecutiveFailureAlertController (umbral por operación)
+  - PostSyncMetadataValidator (campos requeridos por tipo)
+  - SyncPolicyVersionController (versionado semántico de políticas)
+- ✅ **MetricsEngine** (`app/services/metrics_engine.py`): 15 módulos de métricas en tiempo real
+  - SyncMetricsDashboard (snapshot éxito/fallo/throughput)
+  - SyncEfficiencyCalculator (archivos/segundo, tasa éxito)
+  - SyncBenchmarkingController (comparación histórica entre versiones)
+  - ErrorThresholdAlertValidator (umbrales configurables por tipo de error)
+  - SyncOrderOptimizer (topológico por dependencias)
+  - FailureScenarioSimulator (simulación con recovery)
+  - PostConfigConsistencyValidator (cambio de config vs snapshot)
+  - SyncStateBackupController (backups con metadatos)
+  - StaleStateCleanupFramework (limpieza por antigüedad)
+  - BackupIntegrityValidator (verificación de integridad post-creación)
+  - StateRestoreController (restauración con validación)
+  - RootCauseDiagnosisFramework (clustering por frecuencia de error)
+  - RecoveryPrioritizationController (cola priorizada critical/normal)
+  - PostFailureRecoveryValidator (integridad post-recuperación)
+  - SyncStateCompressor (GZIP/ZSTD con auto-detección)
+
+### 📦 Archivos Nuevos
+- `app/services/audit_engine.py` — 15 módulos SIN IA (+480 líneas)
+- `app/services/metrics_engine.py` — 15 módulos SIN IA (+490 líneas)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md`, `PRODUCT_BACKLOG.md`, `PRODUCT_ROADMAP.md`
+- `RELEASE_NOTES.md`, `docs/CHANGELOG.md`, `PLAN.txt`, `VERSION.txt`
+
+---
+
 ## v3.5.0 (2026-05-24) - FASE SYNC F1: Sincronización & Error Elite Corporate
 ### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
 - ✅ **SyncEngine** (`app/services/sync_engine.py`): 15 módulos de reconciliación atómica de estado

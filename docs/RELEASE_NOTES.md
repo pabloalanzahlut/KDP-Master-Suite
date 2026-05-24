@@ -1,7 +1,25 @@
 # KDP Master Suite - Release Notes
 
-**Version actual:** 3.5.0
+**Version actual:** 3.5.1
 **Ultima actualizacion:** 2026-05-24
+
+---
+
+## v3.5.1 - FASE SYNC F2: Auditoria & Metricas Elite Corporate
+
+**Fecha:** 2026-05-24
+**Estado:** Produccion Estable (Stable)
+
+### Nuevos Servicios Core (2 servicios, 30 modulos SIN IA)
+
+| Servicio | Modulos | Tipo | Clases Implementadas |
+|----------|---------|------|---------------------|
+| `audit_engine.py` | 15 SIN IA | Auditoria ISO 27001, compliance, health report, deteccion de anomalias | AuditEngine, AuditLogger, ComplianceValidator, AuditExportController, SyncHealthReportFramework, SyncLogEncryptionController, AuditRetentionValidator, AuditSearchController, SyncEventCorrelationFramework, SyncAnomalyDetector, TimestampConsistencyValidator, IntegrityHashGenerator, StateComparisonFramework, ConsecutiveFailureAlertController, PostSyncMetadataValidator, SyncPolicyVersionController |
+| `metrics_engine.py` | 15 SIN IA | Metricas en tiempo real, benchmarking, diagnostico causa raiz, compresion de estado | MetricsEngine, SyncMetricsDashboard, SyncEfficiencyCalculator, SyncBenchmarkingController, ErrorThresholdAlertValidator, SyncOrderOptimizer, FailureScenarioSimulator, PostConfigConsistencyValidator, SyncStateBackupController, StaleStateCleanupFramework, BackupIntegrityValidator, StateRestoreController, RootCauseDiagnosisFramework, RecoveryPrioritizationController, PostFailureRecoveryValidator, SyncStateCompressor |
+
+### Archivos Nuevos
+- `app/services/audit_engine.py` (15 modulos, auditoria y compliance)
+- `app/services/metrics_engine.py` (15 modulos, metricas y diagnostico)
 
 ---
 

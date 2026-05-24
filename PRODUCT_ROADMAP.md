@@ -1,15 +1,17 @@
 # 🗺️ Product Roadmap - KDP Master Suite
 
-**Versión actual:** 3.5.0  
+**Versión actual:** 3.5.1  
 **Última actualización:** 2026-05-24
 
 **Visión**: Convertirse en el sistema operativo de conocimiento KDP definitivo, automatizando el flujo de extracción, organización y clasificación de conocimiento de YouTube al ecosistema de publicación digital.
 
-**Pipeline (v3.5.0+):**
+**Pipeline (v3.5.1+):**
 ```
 YouTube → Transcripción → Base de Conocimiento (KB)
                               ↕ SyncEngine (Reconciliación Atómica)
                               ↕ ErrorHandlerEngine (Clasificación & Recuperación)
+                              ↕ AuditEngine (Auditoría & Compliance ISO 27001/SOC2)
+                              ↕ MetricsEngine (Métricas & Diagnóstico en Tiempo Real)
 ```
 
 ---
@@ -38,7 +40,7 @@ YouTube → Transcripción → Base de Conocimiento (KB)
   - ✅ Pipeline simplificado YouTube → KB.
   - ✅ Categoría "Matriz de Roles (GEM)" eliminada.
 
-## 📅 Q2 2026: Automatización y Productividad (v3.4.x - v3.5.0)
+## 📅 Q2 2026: Automatización y Productividad (v3.4.x - v3.5.1)
 
 **Foco**: Automatizar flujos de trabajo y mejorar la productividad.
 
@@ -51,8 +53,10 @@ YouTube → Transcripción → Base de Conocimiento (KB)
   - Filtros por palabras clave en monitor de canales.
   - ✅ **SyncEngine**: Reconciliación atómica, detección de conflictos, Two-Phase Commit
   - ✅ **ErrorHandlerEngine**: Clasificación determinista, recuperación automática, PII Redaction
+  - ✅ **AuditEngine**: Auditoría ISO 27001/SOC2, compliance, health report, detección anomalías
+  - ✅ **MetricsEngine**: Métricas tiempo real, benchmarking, diagnóstico causa raíz, compresión estado
 
-## 📅 Q3 2026: Robustez y Experiencia de Usuario (v3.5.x)
+## 📅 Q3 2026: Robustez y Experiencia de Usuario (v3.5.x+)
 
 **Foco**: Consolidar las funcionalidades core y mejorar la experiencia operativa.
 
@@ -97,6 +101,7 @@ YouTube → Transcripción → Base de Conocimiento (KB)
 
 | Versión | Fecha | Cambios |
 |---------|----------|--------|
+| 3.5.1 | 2026-05-24 | FASE SYNC F2: AuditEngine (15 módulos) + MetricsEngine (15 módulos) |
 | 3.5.0 | 2026-05-24 | FASE SYNC F1: SyncEngine (15 módulos) + ErrorHandlerEngine (15 módulos) |
 | 3.4.13 | 2026-05-22 | FASE P2: Soporte multi-plataforma Tcl/Tk (Linux/macOS/Conda), alertas obsolescencia |
 | 3.4.12 | 2026-05-22 | FASE P1: Validación schema build_config, runtime Tcl/Tk en UI, diagnóstico `--debug-tcl` |

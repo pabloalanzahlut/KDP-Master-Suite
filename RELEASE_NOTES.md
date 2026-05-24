@@ -1,7 +1,47 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 3.5.0  
+**Versión actual:** 3.5.1  
 **Última actualización:** 2026-05-24
+
+---
+
+## v3.5.1 - FASE SYNC F2: Auditoría & Métricas Elite Corporate
+
+**Fecha:** 2026-05-24  
+**Estado:** Producción Estable (Stable)
+
+### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
+
+| Servicio | Módulos | Tipo | Clases Implementadas |
+|----------|---------|------|---------------------|
+| `audit_engine.py` | 15 SIN IA | Auditoría ISO 27001, compliance, health report, detección de anomalías | AuditEngine, AuditLogger, ComplianceValidator, AuditExportController, SyncHealthReportFramework, SyncLogEncryptionController, AuditRetentionValidator, AuditSearchController, SyncEventCorrelationFramework, SyncAnomalyDetector, TimestampConsistencyValidator, IntegrityHashGenerator, StateComparisonFramework, ConsecutiveFailureAlertController, PostSyncMetadataValidator, SyncPolicyVersionController |
+| `metrics_engine.py` | 15 SIN IA | Métricas en tiempo real, benchmarking, diagnóstico causa raíz, compresión de estado | MetricsEngine, SyncMetricsDashboard, SyncEfficiencyCalculator, SyncBenchmarkingController, ErrorThresholdAlertValidator, SyncOrderOptimizer, FailureScenarioSimulator, PostConfigConsistencyValidator, SyncStateBackupController, StaleStateCleanupFramework, BackupIntegrityValidator, StateRestoreController, RootCauseDiagnosisFramework, RecoveryPrioritizationController, PostFailureRecoveryValidator, SyncStateCompressor |
+
+### 🔒 Seguridad y Compliance
+- **ComplianceValidator**: Validación ISO 27001 (5 controles) y SOC2 (5 controles) con reporte detallado
+- **SyncLogEncryptionController**: Cifrado AES-256-GCM de logs de sincronización sensibles en reposo
+- **PII Redaction**: Enmascaramiento automático en logs de auditoría (emails, phones, API keys, tokens)
+- **IntegrityHashGenerator**: Cadena de hash SHA-256 encadenados para verificación de integridad de logs
+
+### 📈 Métricas y Diagnóstico
+- **SyncMetricsDashboard**: Dashboard en tiempo real con snapshot de éxito/fallo/throughput/tiempo
+- **SyncEfficiencyCalculator**: Cálculo de eficiencia (archivos/segundo, bytes/segundo, tasa de éxito)
+- **SyncBenchmarkingController**: Benchmarking histórico entre versiones con detección de regresión
+- **RootCauseDiagnosisFramework**: Diagnóstico de causa raíz con clustering de errores por frecuencia
+- **SyncStateCompressor**: Compresión GZIP/ZSTD de estado de sincronización para distribución eficiente
+
+### 📦 Archivos Nuevos
+- `app/services/audit_engine.py` (NUEVO - 15 módulos, auditoría y compliance)
+- `app/services/metrics_engine.py` (NUEVO - 15 módulos, métricas y diagnóstico)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md` — Nuevos módulos FASE SYNC F2
+- `PRODUCT_BACKLOG.md` — Nuevos items US-026/US-027
+- `PRODUCT_ROADMAP.md` — Hito FASE SYNC F2 completado
+- `RELEASE_NOTES.md` — Esta sección
+- `docs/CHANGELOG.md` — Entrada cronológica
+- `PLAN.txt` — Checklist actualizado
+- `VERSION.txt` — 3.5.0 → 3.5.1
 
 ---
 
