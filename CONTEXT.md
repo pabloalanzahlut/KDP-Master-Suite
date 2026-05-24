@@ -1,5 +1,5 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-24 (v3.6.0)
+## Last Updated: 2026-05-24 (v3.6.1 - FIX-UI-FREEZE)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos) COMPLETADO.
@@ -232,3 +232,28 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - `tests/test_surveillance_fase6.py`: Tests FASE 6 (17 tests) ✅
 - `tests/test_processing_integration.py`: Integration tests (5 tests)
 - `tests/test_complete_system.py`: System tests (4 tests)
+
+## FIX-UI-FREEZE v3.6.1
+
+### Problema
+La GUI se congelaba al abrir porque `__init__` de `TranscriptionProcessorApp` ejecutaba:
+- **7+ `messagebox` modales** antes de que `root.mainloop()` estuviera activo
+- **`subprocess.run(['tasklist', ...])`** sincrónico (1-5s)
+- **SQLite migrations + integrity checks** sincrónicos
+Todo entre `ttk.Window(...)` y `root.mainloop()` → ventana visible pero no responsiva.
+
+### Solución
+Todo bloqueo/dialog se difiere a `root.after()` callbacks después de `mainloop()`:
+1. **Lock check**: Detección inmediata (no bloqueante), dialog en `_step_lock_check()`
+2. **Orphan check**: `subprocess.run()` en thread, dialog en `_step_orphan_dialog()`
+3. **Config validation**: Almacena estado, dialog en `_step_config_validation()`
+4. **DB integrity**: Verificación en thread, dialog en `_step_db_integrity_dialog()`
+5. **KB integrity**: Dialog en `_step_kb_integrity()`
+6. **`update_idletasks()`** periódico durante `create_ui()`
+
+### Archivos modificados
+- `gui_app.py`: ~200 líneas nuevas (métodos `_run_deferred_startup`, `_step_*`) + modificaciones en `__init__`, `_finish_init`, `validate_configuration`, `create_ui`
+- `CONTEXT.md`: Documentación
+
+### Regla para futuros módulos
+**NUNCA** poner `messagebox`, `subprocess.run()`, `time.sleep()` o I/O bloqueante en `__init__()` o antes de `root.mainloop()`. Usar siempre `root.after(0, callback)` para diferir. NO USAR `root.update()` desde hilos secundarios.

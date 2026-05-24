@@ -234,8 +234,7 @@ class BuildPipeline:
             cached = self._load_tcl_cache()
             if cached:
                 self._log_strategy("cache", True, cached[0], cached[1], "Cache hit")
-                if self.debug_tcl:
-                    self.tcl_diagnostics["result"] = {"tcl_path": cached[0], "tk_path": cached[1], "from_cache": True}
+                self.tcl_diagnostics["result"] = {"tcl_path": cached[0], "tk_path": cached[1], "from_cache": True}
                 return cached
 
         # Strategy 1: Check for overrides in build_config
@@ -244,8 +243,7 @@ class BuildPipeline:
             tk_path = Path(self.tk_library_override)
             if tcl_path.exists() and tk_path.exists():
                 self._log_strategy("config_override", True, tcl_path, tk_path, f"Overrides found: {tcl_path}")
-                if self.debug_tcl:
-                    self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_path), "tk_path": str(tk_path), "from_cache": False}
+                self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_path), "tk_path": str(tk_path), "from_cache": False}
                 return (str(tcl_path), str(tk_path))
             else:
                 self._log_strategy("config_override", False, detail=f"Overrides not found: {tcl_path}, {tk_path}")
@@ -306,8 +304,7 @@ class BuildPipeline:
                 tk_exact = base / f'tk{sys.version_info.major}.{sys.version_info.minor}'
                 if tcl_exact.exists() and tk_exact.exists():
                     self._log_strategy("common_paths_exact", True, tcl_exact, tk_exact, f"Exact version match at {base}")
-                    if self.debug_tcl:
-                        self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_exact), "tk_path": str(tk_exact), "from_cache": False}
+                    self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_exact), "tk_path": str(tk_exact), "from_cache": False}
                     return (str(tcl_exact), str(tk_exact))
 
                 # Then try any tcl and tk directories (sort to get the highest version)
@@ -319,8 +316,7 @@ class BuildPipeline:
                     tcl_candidate = tcl_dirs[-1]
                     tk_candidate = tk_dirs[-1]
                     self._log_strategy("common_paths_latest", True, tcl_candidate, tk_candidate, f"Latest version at {base}: {tcl_candidate.name}")
-                    if self.debug_tcl:
-                        self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_candidate), "tk_path": str(tk_candidate), "from_cache": False}
+                    self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_candidate), "tk_path": str(tk_candidate), "from_cache": False}
                     return (str(tcl_candidate), str(tk_candidate))
         self._log_strategy("common_paths", False, detail=f"No valid Tcl/Tk found in {system} paths (checked {len(base_paths)} locations)")
 
@@ -334,8 +330,7 @@ class BuildPipeline:
                     tk_path = Path(tk_path)
                     if tcl_path.exists() and tk_path.exists():
                         self._log_strategy("tkinter_attrs", True, tcl_path, tk_path, f"From tkinter: {tcl_path}")
-                        if self.debug_tcl:
-                            self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_path), "tk_path": str(tk_path), "from_cache": False}
+                        self.tcl_diagnostics["result"] = {"tcl_path": str(tcl_path), "tk_path": str(tk_path), "from_cache": False}
                         return (str(tcl_path), str(tk_path))
                     else:
                         self._log_strategy("tkinter_attrs", False, detail=f"tkinter paths don't exist: {tcl_path}, {tk_path}")

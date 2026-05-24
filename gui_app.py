@@ -473,6 +473,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.review_tab_loaded = False
         self.settings_tab_loaded = False
         self.schedule_tab_loaded = False
+        self._startup_checks_done = False  # [FIX-UI-FREEZE] deferred startup completo
 
         self.style = ttk.Style() 
         self.configure_styles()
@@ -515,64 +516,51 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         # Limpieza automática de carpetas basura en dist
         self.cleanup_dist_garbage()
 
-        # ==================== INICIO MÓDULO: LOCK INSTANCE ROBUSTO ====================
-        # Sistema de prevención de instancias múltiples robusto
+        # ==================== INICIO MÓDULO: LOCK INSTANCE ROBUSTO (DEFERRED UI) ====================
+        # [FIX-UI-FREEZE] Sistema de prevención de instancias múltiples.
+        # La detección es inmediata pero LOS DIALOGOS se difieren a root.after()
+        # para evitar congelar la GUI antes de que mainloop() esté activo.
+        self._lock_needs_dialog = False
+        self._lock_dialog_data = {}
+        self._lock_acquired = False
+
         if ApplicationLock:
             self.app_lock = ApplicationLock(lock_name="app.lock", base_dir=self.base_dir)
-            
-            # Verificar si existe lock huérfano
             if os.path.exists(self.app_lock.lock_path):
-                if self.app_lock.is_orphaned_lock():
-                    if messagebox.askyesno("Confirmación de Arranque", 
-                                           "Se detectó un archivo de bloqueo de una sesión anterior.\n"
-                                           "El proceso anterior似乎 ya no está activo.\n\n"
-                                           "¿Desea eliminar el bloqueo e iniciar KDP Master Suite?"):
-                        try:
-                            self.app_lock.force_cleanup()
-                        except Exception as e:
-                            messagebox.showerror("Error Crítico", f"No se pudo eliminar el bloqueo: {e}")
-                            sys.exit()
-                    else:
-                        sys.exit()
-
-            # Intentar adquirir si no ha sido tomado por el proceso padre (main.py)
-            self.app_lock.acquire()
+                self._lock_needs_dialog = True
+                self._lock_dialog_data = {
+                    'type': 'app_lock',
+                    'is_orphan': self.app_lock.is_orphaned_lock()
+                }
+            else:
+                self.app_lock.acquire()
+                self._lock_acquired = True
         else:
-            # Fallback al método básico si no hay lock_manager
             self.lock_file = os.path.join(self.base_dir, "app.lock")
             if os.path.exists(self.lock_file):
+                self._lock_needs_dialog = True
+                self._lock_dialog_data = {
+                    'type': 'fallback_lock',
+                    'lock_file': self.lock_file
+                }
+            else:
                 try:
-                    if messagebox.askyesno("Confirmación de Arranque", 
-                                           "Se detectó un archivo de bloqueo ('app.lock') de una sesión anterior.\n"
-                                           "Si la aplicación no está abierta, esto puede deberse a un cierre inesperado.\n\n"
-                                           "¿Desea eliminar el bloqueo e iniciar KDP Master Suite?"):
-                        try:
-                            os.remove(self.lock_file)
-                        except Exception as e:
-                            messagebox.showerror("Error Crítico", f"No se pudo eliminar el bloqueo: {e}")
-                            sys.exit()
-                    else:
-                        sys.exit()
+                    with open(self.lock_file, 'w') as f:
+                        f.write(str(os.getpid()))
+                    self._lock_acquired = True
                 except Exception:
                     pass
-            
-            with open(self.lock_file, 'w') as f:
-                f.write(str(os.getpid()))
-        # ==================== FIN MÓDULO: LOCK INSTANCE ROBUSTO ====================
+        # ==================== FIN MÓDULO: LOCK INSTANCE ROBUSTO (DEFERRED UI) ====================
         
-        # ==================== INICIO MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS ====================
-        # Verificar y limpiar procesos huérfanos al iniciar
-        try:
-            self.check_orphan_processes()
-        except Exception as e:
-            print(f"[STARTUP] Warning: Error en verificación de huérfanos: {e}")
-        
-        # Iniciar watchdog de procesos en background
+        # ==================== INICIO MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS (DEFERRED) ====================
+        # [FIX-UI-FREEZE] La detección y diálogo se difieren a _run_deferred_startup()
+        # para no congelar la GUI. Solo se inicia el watchdog (no bloquea).
+        self._orphan_check_pending = True
         try:
             self.monitor_child_processes()
         except Exception as e:
             print(f"[STARTUP] Warning: Error iniciando watchdog: {e}")
-        # ==================== FIN MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS ====================
+        # ==================== FIN MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS (DEFERRED) ====================
         
         self.queue_running = False
         self.queue_paused = False
@@ -909,28 +897,10 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
 
     def _finish_init(self):
         """Bloque final de __init__ — separado para mantener estructura correcta."""
-        # ==================== INICIO MÓDULO: ROBUSTEZ STARTUP (ISO 25010) ====================
-        if self.db_manager and self.backup_service:
-            # 1. Verificar integridad de la base de datos principal al abrir
-            integrity_ok, msg = self.backup_service.verify_file_integrity()
-            
-            # [FIX-015] Verificación segura de integridad de DB (evita AttributeError)
-            db_integrity_ok = self.db_manager.check_integrity() if hasattr(self.db_manager, 'check_integrity') else True
-            if not integrity_ok or not db_integrity_ok:
-                self.log(f"🚨 ALERTA: Corrupción detectada en DB principal. {msg}", 'error')
-                if messagebox.askyesno("Recuperación de Datos", f"Se detectaron errores de integridad: {msg}\n\n¿Desea restaurar el último backup estable?"):
-                    res, res_msg = self.backup_service.restore_latest_backup()
-                    messagebox.showinfo("Resultado", res_msg)
-            # 2. Backup preventivo de la sesión actual
-            self.backup_service.create_backup()
-            
-            # 3. Sincronización Cloud (v2.9.0)
-            cloud_cfg = self.settings.get("cloud_sync", {})
-            if cloud_cfg.get("enabled", False):
-                repo_url = cloud_cfg.get("repo_url")
-                # Ejecutar en hilo separado para no bloquear el arranque
-                threading.Thread(target=self.backup_service.sync_to_github, 
-                                 args=(repo_url,), daemon=True).start()
+        # ==================== INICIO MÓDULO: ROBUSTEZ STARTUP (ISO 25010 - DEFERRED UI) ====================
+        # [FIX-UI-FREEZE] DB integrity check y backup se difieren a _run_deferred_startup()
+        # para no congelar la GUI con messagebox sincrónicos.
+        self._db_integrity_pending = True
         # ==================== FIN MÓDULO: ROBUSTEZ STARTUP ====================
 
 # Inicializar con try-except para evitar que errors de IA bloqueen la app
@@ -939,16 +909,8 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.kb_distributor = None
         self.analytics = None
 
-        # Verificación de Integridad (solo si integrator está disponible)
-        if self.integrator:
-            try:
-                issues = self.integrator.verify_integrity()
-                if issues:
-                    msg = "Advertencia de integridad en base de conocimiento:\n\n" + "\n".join(issues)
-                    messagebox.showwarning("Alerta de Seguridad", msg)
-            except Exception as e:
-                print(f"[INFO] Verificación de integridad omitida: {e}")
-
+        # [FIX-UI-FREEZE] KB integrity check diferido a _run_deferred_startup()
+        self._kb_integrity_pending = True
         self.html_gen = None
 
         # Construcción de la Interfaz
@@ -996,6 +958,276 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
 
         # [UIUX-2] Tour interactivo de primer uso
         self.root.after(1500, self._start_onboarding_tour)
+
+        # ==================== [FIX-UI-FREEZE] INICIO: STARTUP DEFERRED CHECKS ====================
+        # Todos los messagebox/modales se ejecutan AQUÍ, no en __init__,
+        # porque mainloop() ya está activo y la ventana es responsiva.
+        self.root.after(100, self._run_deferred_startup)
+        # ==================== [FIX-UI-FREEZE] FIN: STARTUP DEFERRED CHECKS ====================
+
+    # =========================================================================
+    # [FIX-UI-FREEZE] SISTEMA DE ARRANQUE DIFERIDO
+    # Todos los diálogos modales y operaciones bloqueantes que antes estaban
+    # en __init__() se ejecutan AQUÍ, después de que root.mainloop() está
+    # activo, garantizando que la ventana nunca se congele al abrir.
+    #
+    # Cada paso se encadena con root.after(0, ...) para que el event loop
+    # procese eventos entre verificaciones.
+    # =========================================================================
+
+    def _run_deferred_startup(self):
+        """[FIX-UI-FREEZE] Ejecuta checkeos de inicio diferidos en cadena.
+        Se llama desde root.after(100, ...) al final de _finish_init().
+        mainloop() ya está activo → la ventana es totalmente responsiva."""
+        self._step_lock_check()
+
+    def _step_lock_check(self):
+        """Paso 1/5: Dialog de lock instance (si aplica)."""
+        if not self._lock_needs_dialog:
+            self.root.after(0, self._step_orphan_check)
+            return
+        data = self._lock_dialog_data
+        if data.get('type') == 'app_lock':
+            if data.get('is_orphan'):
+                resp = messagebox.askyesno(
+                    "Confirmación de Arranque",
+                    "Se detectó un archivo de bloqueo de una sesión anterior.\n"
+                    "El proceso anterior ya no está activo.\n\n"
+                    "¿Desea eliminar el bloqueo e iniciar KDP Master Suite?"
+                )
+                if resp:
+                    try:
+                        self.app_lock.force_cleanup()
+                        self.app_lock.acquire()
+                        self._lock_acquired = True
+                    except Exception as e:
+                        messagebox.showerror("Error Crítico", f"No se pudo eliminar el bloqueo: {e}")
+                        self._shutdown_startup()
+                        return
+                else:
+                    self._shutdown_startup()
+                    return
+            else:
+                # Lock activo (otra instancia corriendo)
+                messagebox.showerror(
+                    "Error de Bloqueo",
+                    "Ya hay una instancia de KDP Master Suite en ejecución.\n"
+                    "La aplicación se cerrará."
+                )
+                self._shutdown_startup()
+                return
+        elif data.get('type') == 'fallback_lock':
+            resp = messagebox.askyesno(
+                "Confirmación de Arranque",
+                "Se detectó un archivo de bloqueo ('app.lock') de una sesión anterior.\n"
+                "Si la aplicación no está abierta, esto puede deberse a un cierre inesperado.\n\n"
+                "¿Desea eliminar el bloqueo e iniciar KDP Master Suite?"
+            )
+            if resp:
+                try:
+                    os.remove(self.lock_file)
+                except Exception as e:
+                    messagebox.showerror("Error Crítico", f"No se pudo eliminar el bloqueo: {e}")
+                    self._shutdown_startup()
+                    return
+                try:
+                    with open(self.lock_file, 'w') as f:
+                        f.write(str(os.getpid()))
+                    self._lock_acquired = True
+                except Exception:
+                    pass
+            else:
+                self._shutdown_startup()
+                return
+        self.root.after(0, self._step_orphan_check)
+
+    def _step_orphan_check(self):
+        """Paso 2/5: Verificación de procesos huérfanos (en thread)."""
+        def _do_check():
+            try:
+                if sys.platform == "win32":
+                    result = subprocess.run(
+                        ['tasklist', '/FI', 'IMAGENAME eq python.exe'],
+                        capture_output=True, text=True, encoding='utf-8', errors='ignore',
+                        timeout=10
+                    )
+                    orphan_pids = []
+                    for line in result.stdout.split('\n'):
+                        if 'python.exe' in line:
+                            parts = line.split()
+                            if len(parts) >= 2:
+                                try:
+                                    pid = int(parts[1])
+                                    if pid != os.getpid():
+                                        orphan_pids.append(pid)
+                                except ValueError:
+                                    pass
+                    self.root.after(0, lambda: self._step_orphan_dialog(orphan_pids))
+                else:
+                    self.root.after(0, self._step_config_validation)
+            except Exception as e:
+                logging.warning(f"[STARTUP] Error en orphan check: {e}")
+                self.root.after(0, self._step_config_validation)
+        threading.Thread(target=_do_check, daemon=True).start()
+
+    def _step_orphan_dialog(self, orphan_pids):
+        """Continuación paso 2: mostrar dialog si hay huérfanos."""
+        if orphan_pids:
+            logging.warning(f"[STARTUP] Procesos python.exe detectados: {orphan_pids}")
+            resp = messagebox.askyesno(
+                "Procesos Huérfanos",
+                f"Se detectaron {len(orphan_pids)} procesos de Python activos.\n"
+                f"¿Desea limpiarlos antes de iniciar?"
+            )
+            if resp:
+                for pid in orphan_pids:
+                    try:
+                        if sys.platform == "win32":
+                            subprocess.run(
+                                ['taskkill', '/F', '/PID', str(pid)],
+                                capture_output=True, timeout=3
+                            )
+                        logging.info(f"[STARTUP] Proceso {pid} terminado")
+                    except Exception:
+                        pass
+        self.root.after(0, self._step_config_validation)
+
+    def _step_config_validation(self):
+        """Paso 3/5: Validación de configuración (dialog si hay errores)."""
+        pending = getattr(self, '_config_validation_pending', None)
+        if pending is None:
+            self.root.after(0, self._step_db_integrity)
+            return
+
+        if pending['type'] == 'invalid':
+            resp = messagebox.askyesno(
+                "Error de Configuración",
+                f"El archivo de configuración tiene errores:\n\n{pending['msg']}\n\n"
+                "¿Desea restablecer la configuración por defecto (se perderán sus ajustes)?"
+            )
+            if resp:
+                try:
+                    os.remove(self.config_file)
+                    messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e}")
+            else:
+                print("⚠️ Iniciando con configuración potencialmente inválida por decisión del usuario.")
+
+        elif pending['type'] == 'encoding_error':
+            resp = messagebox.askyesno(
+                "Error de Codificación",
+                "Se detectó un problema de codificación en el archivo de configuración (settings.json).\n"
+                "Esto puede ocurrir si el archivo fue modificado externamente con una codificación incompatible.\n\n"
+                "¿Desea restablecer la configuración por defecto? (Se perderán sus ajustes actuales)"
+            )
+            if resp:
+                try:
+                    os.remove(self.config_file)
+                    messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e}")
+            else:
+                messagebox.showwarning(
+                    "Advertencia",
+                    "Iniciando con configuración potencialmente corrupta. La aplicación podría no funcionar correctamente."
+                )
+                print("⚠️ Iniciando con configuración potencialmente corrupta por decisión del usuario.")
+
+        elif pending['type'] == 'unexpected_error':
+            resp = messagebox.askyesno(
+                "Error Inesperado",
+                f"Ocurrió un error inesperado al validar la configuración: {pending['msg']}\n\n"
+                "¿Desea restablecer la configuración por defecto? (Se perderán sus ajustes actuales)"
+            )
+            if resp:
+                try:
+                    os.remove(self.config_file)
+                    messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e}")
+            else:
+                messagebox.showwarning(
+                    "Advertencia",
+                    "Iniciando con configuración potencialmente corrupta. La aplicación podría no funcionar correctamente."
+                )
+                print("⚠️ Iniciando con configuración potencialmente corrupta por decisión del usuario.")
+
+        self.root.after(0, self._step_db_integrity)
+
+    def _step_db_integrity(self):
+        """Paso 4/5: Verificación de integridad DB + backup preventivo (en thread)."""
+        def _do_check():
+            try:
+                if self.db_manager and self.backup_service:
+                    integrity_ok, msg = self.backup_service.verify_file_integrity()
+                    db_integrity_ok = self.db_manager.check_integrity() if hasattr(self.db_manager, 'check_integrity') else True
+                    if not integrity_ok or not db_integrity_ok:
+                        self.root.after(0, lambda: self._step_db_integrity_dialog(msg))
+                    else:
+                        self.backup_service.create_backup()
+                        self.root.after(0, self._step_kb_integrity)
+
+                    # Cloud sync en hilo separado
+                    cloud_cfg = self.settings.get("cloud_sync", {})
+                    if cloud_cfg.get("enabled", False):
+                        repo_url = cloud_cfg.get("repo_url")
+                        threading.Thread(
+                            target=self.backup_service.sync_to_github,
+                            args=(repo_url,), daemon=True
+                        ).start()
+                else:
+                    self.root.after(0, self._step_kb_integrity)
+            except Exception as e:
+                logging.warning(f"[STARTUP] Error en DB integrity check: {e}")
+                self.root.after(0, self._step_kb_integrity)
+
+        threading.Thread(target=_do_check, daemon=True).start()
+
+    def _step_db_integrity_dialog(self, msg):
+        """Continuación paso 4: dialog de corrupción DB."""
+        self.log(f"🚨 ALERTA: Corrupción detectada en DB principal. {msg}", 'error')
+        resp = messagebox.askyesno(
+            "Recuperación de Datos",
+            f"Se detectaron errores de integridad: {msg}\n\n"
+            "¿Desea restaurar el último backup estable?"
+        )
+        if resp:
+            res, res_msg = self.backup_service.restore_latest_backup()
+            messagebox.showinfo("Resultado", res_msg)
+        # Backup preventivo post-corrección
+        try:
+            self.backup_service.create_backup()
+        except Exception as e:
+            logging.warning(f"[STARTUP] Error en backup post-corrección: {e}")
+        self.root.after(0, self._step_kb_integrity)
+
+    def _step_kb_integrity(self):
+        """Paso 5/5: Verificación de integridad KB (dialog si hay issues)."""
+        try:
+            if self.integrator:
+                issues = self.integrator.verify_integrity()
+                if issues:
+                    msg = "Advertencia de integridad en base de conocimiento:\n\n" + "\n".join(issues)
+                    messagebox.showwarning("Alerta de Seguridad", msg)
+        except Exception as e:
+            print(f"[INFO] Verificación de integridad omitida: {e}")
+        self._startup_deferred_complete()
+
+    def _startup_deferred_complete(self):
+        """Todos los checkes diferidos han finalizado."""
+        logging.info("[STARTUP] Todos los checkes diferidos completados.")
+        self.status_var.set("Listo")
+        self._startup_checks_done = True
+
+    def _shutdown_startup(self):
+        """Cierre forzoso por cancelación de usuario en checkeos diferidos."""
+        logging.warning("[STARTUP] Arranque cancelado por el usuario (checkeos diferidos).")
+        try:
+            self.on_close()
+        except Exception:
+            pass
+        self.root.after(100, self.root.destroy)
 
     # --- INICIO FUNCIONALIDAD US-OPT-001: LÓGICA DE ARRANQUE ASÍNCRONO ---
     def _run_optimized_asynchronous_startup(self):
@@ -1470,50 +1702,27 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         
 
     def validate_configuration(self):
-        """Valida el archivo de configuración al inicio."""
-        # ==================== INICIO FUNCIONALIDAD: MANEJO DE ERRORES DE CODIFICACIÓN EN CONFIGURACIÓN ====================
-        if validate_config and os.path.exists(self.config_file):
-            try:
-                valid, msg = validate_config.validate_settings(self.config_file)
-                if not valid:
-                    response = messagebox.askyesno("Error de Configuración", f"El archivo de configuración tiene errores:\n\n{msg}\n\n¿Desea restablecer la configuración por defecto (se perderán sus ajustes)?")
-                    if response:
-                        try:
-                            os.remove(self.config_file)
-                            messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
-                        except Exception as e:
-                            messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e}")
-                    else:
-                        print("⚠️ Iniciando con configuración potencialmente inválida por decisión del usuario.")
-            except UnicodeDecodeError:
-                error_msg = "Se detectó un problema de codificación en el archivo de configuración (settings.json).\n" \
-                            "Esto puede ocurrir si el archivo fue modificado externamente con una codificación incompatible.\n\n" \
-                            "¿Desea restablecer la configuración por defecto? (Se perderán sus ajustes actuales)"
-                response = messagebox.askyesno("Error de Codificación", error_msg)
-                if response:
-                    try:
-                        os.remove(self.config_file)
-                        messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
-                    except Exception as e:
-                        messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e}")
-                else: # El usuario eligió no restablecer
-                    messagebox.showwarning("Advertencia", "Iniciando con configuración potencialmente corrupta. La aplicación podría no funcionar correctamente.")
-                    print("⚠️ Iniciando con configuración potencialmente corrupta por decisión del usuario.")
-            except Exception as e:
-                # Captura cualquier otro error inesperado de validate_config.validate_settings
-                error_msg = f"Ocurrió un error inesperado al validar la configuración: {e}\n\n" \
-                            "¿Desea restablecer la configuración por defecto? (Se perderán sus ajustes actuales)"
-                response = messagebox.askyesno("Error Inesperado", error_msg)
-                if response:
-                    try:
-                        os.remove(self.config_file)
-                        messagebox.showinfo("Restablecido", "Configuración restablecida. Se iniciará el asistente.")
-                    except Exception as e_del:
-                        messagebox.showerror("Error", f"No se pudo eliminar el archivo: {e_del}")
-                else: # El usuario eligió no restablecer
-                    messagebox.showwarning("Advertencia", "Iniciando con configuración potencialmente corrupta. La aplicación podría no funcionar correctamente.")
-                    print("⚠️ Iniciando con configuración potencialmente corrupta por decisión del usuario.")
-        # ==================== FIN FUNCIONALIDAD: MANEJO DE ERRORES DE CODIFICACIÓN EN CONFIGURACIÓN ====================
+        """Valida el archivo de configuración al inicio (NO bloqueante).
+        [FIX-UI-FREEZE] Almacena el resultado y difiere los diálogos a _run_deferred_startup()."""
+        self._config_validation_pending = None
+        if not validate_config or not os.path.exists(self.config_file):
+            return
+        try:
+            valid, msg = validate_config.validate_settings(self.config_file)
+            if not valid:
+                self._config_validation_pending = {
+                    'type': 'invalid',
+                    'msg': msg
+                }
+        except UnicodeDecodeError:
+            self._config_validation_pending = {
+                'type': 'encoding_error'
+            }
+        except Exception as e:
+            self._config_validation_pending = {
+                'type': 'unexpected_error',
+                'msg': str(e)
+            }
 
     def load_config(self):
         try:
@@ -3635,6 +3844,8 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.nav_btns = []
         self._create_nav_buttons()
 
+        # [FIX-UI-FREEZE] Mantener ventana responsiva durante construcción de UI
+        self.root.update_idletasks()
 
         # Pestaña 1: Descargar con icono mejorado
         self.tab_download = ttk.Frame(self.notebook, padding=15)
@@ -3697,6 +3908,9 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
 
         # === BINDING PARA LAZY LOADING ===
         self.notebook.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+
+        # [FIX-UI-FREEZE] Mantener ventana responsiva durante construcción de UI
+        self.root.update_idletasks()
 
         # 4. Área de Consola Enterprise (Solución para TclError: unknown option "-padding")
         log_frame = ttk.LabelFrame(main_frame, text=" Terminal de Operaciones en Tiempo Real ")
@@ -3825,6 +4039,9 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.root.bind('<Control-K>', lambda e: self.show_command_palette())
         # [UIUX-3] Centro de Actividad Unificado Ctrl+L
         self.root.bind('<Control-L>', lambda e: self._toggle_activity_center())
+
+        # [FIX-UI-FREEZE] UI completamente construida - forzar render final
+        self.root.update_idletasks()
 
     # --- INICIO FUNCIONALIDAD UI-001: MOTOR DE ANIMACIÓN DE TABS ---
     def _animate_tab_transition(self, event):
