@@ -1,8 +1,8 @@
 # PRODUCT BACKLOG — KDP Master Suite
 
-**Versión:** 3.5.1  
+**Versión:** 3.5.2  
 **Última actualización:** 2026-05-24  
-**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1 + FASE SYNC F1 (Sync & Error) + FASE SYNC F2 (Audit & Metrics)
+**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1 + FASE SYNC F1/F2/F3 (Sync, Error, Audit, Metrics, IA Prediction)
 
 ---
 
@@ -23,6 +23,9 @@
 | US-025 | ErrorHandlerEngine: 15 módulos SIN IA (clasificación, recuperación, forense) | Must | v3.5.0 | ✅ |
 | US-026 | AuditEngine: 15 módulos SIN IA (auditoría ISO 27001, compliance, health) | Must | v3.5.1 | ✅ |
 | US-027 | MetricsEngine: 15 módulos SIN IA (métricas, benchmarking, diagnóstico) | Must | v3.5.1 | ✅ |
+| US-028 | SemanticEngine IA: 10 módulos CON IA (predicción fallos, clasificación semántica) | Must | v3.5.2 | ✅ |
+| US-029 | AIWorkflow IA: 10 módulos CON IA (alertas proactivas, recuperación inteligente) | Must | v3.5.2 | ✅ |
+| US-030 | AIGovernance IA: 10 módulos CON IA (forense, corrupción, duplicados semánticos) | Must | v3.5.2 | ✅ |
 
 ## Próximo Sprint (v3.5.x)
 

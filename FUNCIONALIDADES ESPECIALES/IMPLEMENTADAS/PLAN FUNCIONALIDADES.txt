@@ -1,92 +1,53 @@
-He revisado la documentación. Aquí está el análisis de brechas:
+# 📊 PLAN FUNCIONALIDADES - KDP MASTER SUITE v3.5.1
+## Última actualización: 2026-05-24
 
-## 📊 Funcionalidades Documentadas SIN Implementar
+## ✅ Funcionalidades Completadas (v2.5.0 → v3.5.1)
 
-### Del Backlog (Sprint Actual y Próximo):
-| ID | Funcionalidad | Estado | Prioridad |
-|----|--------------|--------|-----------|
-| US-001 | Mejorar detección de nuevos videos en Monitor | 🚧 In Progress | Alta |
-
-## Plan: Mejora Integral de Detección de Videos
-
-### 1. Aumentar profundidad de detección (`monitor_service.py`)
-- **Cambiar `playlistend` de 30 a 50-100** en `_get_channel_videos()` y `_check_single_channel()`
-- Esto capturará más videos por verificación
-
-### 2. Detección inteligente de videos (`monitor_service.py`)
-- **Detectar videos republicados**: Comparar `upload_date` vs fecha de descubrimiento
-- **Detectar cambios de título**: Actualizar título si cambió en YouTube
-- **Distinguir shorts vs videos normales**: Usar `duration` o `categories` para filtrar
-
-### 3. Filtrado por fecha (`monitor_service.py` + `db_manager.py`)
-- Añadir parámetro `max_age_days` para ignorar videos mayores a N días
-- Añadir a `check_for_new_videos()` y `check_for_new_videos_parallel()`
-
-### 4. Deduplicación por contenido (`db_manager.py`)
-- Añadir campo `content_checksum` a la tabla `videos`
-- Comparar con transcripción descargada antes de procesar
-
-### 5. Mejor logging y notificaciones
-- Añadir logging estructurado para cada tipo de detección
-- Notificación diferenciada: "X nuevos | Y reposts | Z actualizados"
-
----
-
-## Archivos a modificar:
-
-| Archivo | Cambios |
-|---------|---------|
-| `app/services/monitor_service.py` | playlistend, filtrado fecha, detección inteligente |
-| `app/database/db_manager.py` | Añadir campo checksum, métodos de consulta por fecha |
-| `app/ui/tabs/monitor_tab.py` | Estadísticas adicionales en UI |
+| ID | Funcionalidad | Estado | Versión | Archivos de Referencia |
+|----|--------------|--------|---------|------------------------|
+| US-001 | Mejorar detección de nuevos videos en Monitor | ✅ Completo | v3.4.x | `monitor_service.py` — playlistend 50-100, filtrado fecha, detección inteligente |
+| US-002 | Dashboard web responsive con métricas en tiempo real | ✅ Completo | v3.4.x | `dashboard_server.py`, `analytics_engine.py` — 130 canales, 3037 videos, 5s refresh |
+| US-003 | Optimizar procesamiento paralelo de transcripciones | ✅ Completo | v3.4.x | `ThreadPoolExecutor`, thread-safe lock, procesamiento concurrente |
+| US-004 | Clasificación automática mejorada con IA multi-categoría | ✅ Completo | v3.4.x | `ai_analysis/` (114 módulos), `channel_curation_engine.py` |
+| US-005 | Mejora del sistema de búsqueda en KB | ✅ Completo | v3.4.x | FTS5 + `search_tab.py` |
+| US-006 | Refactorización UI framework a componentes reutilizables | ✅ Completo | v3.4.x | `app/ui/` — 12 tabs + 12 components + 6 mixins |
+| US-007 | Exportación de KB a formato legible (PDF/HTML) | ✅ Completo | v3.4.x | `kb_export_service.py`, `kb_export_scheduler.py` — Dual PDF/HTML, 6 formatos |
+| US-008 | Detección de Contenido Duplicado entre Canales | ✅ Completo | v3.4.x | `duplicate_detector.py` — Híbrido 5-capas (MD5, Duration, Title, Tags, IA) |
+| US-009 | Metadata Enriquecida | ✅ Completo | v3.4.x | `metadata_enricher.py` — 26 campos normalizados, 83.2% cobertura tags |
+| US-010 | 8 Servicios Core de Orquestación | ✅ Completo | v3.4.10 | `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py` |
+| US-011 | 10 Funcionalidades Elite Corporate | ✅ Completo | v3.4.10 | `elite_corporate_features.py` — Dashboard métricas, cooldown, alertas, export/import, filtros canal, batch async, auto-tuning, historial, filtros compuestos, UI centralizada |
+| US-012 | FASE P0/P1/P2 — Tcl/Tk Build Modular | ✅ Completo | v3.4.11-13 | `run_build.py` — Cache persistente, fallback, schema validation, multi-platform, obsolescencia |
+| US-013 | FASE SYNC F1 — SyncEngine (15 módulos SIN IA) | ✅ Completo | v3.5.0 | `sync_engine.py` — Reconciliación atómica, Two-Phase Commit, Delta Sync, Conflict Resolution |
+| US-014 | FASE SYNC F1 — ErrorHandlerEngine (15 módulos SIN IA) | ✅ Completo | v3.5.0 | `error_handler_engine.py` — Clasificación determinista, Auto-recovery, PII Redaction, Forense |
+| US-015 | FASE SYNC F2 — AuditEngine (15 módulos SIN IA) | ✅ Completo | v3.5.1 | `audit_engine.py` — ISO 27001/SOC2, ComplianceValidator, LogEncryption, EventCorrelation |
+| US-016 | FASE SYNC F2 — MetricsEngine (15 módulos SIN IA) | ✅ Completo | v3.5.1 | `metrics_engine.py` — MetricsDashboard, EfficiencyCalculator, RootCauseDiagnosis, StateBackup |
+| US-017 | FASE SYNC F3 — Predicción CON IA (30 módulos IA) | ✅ Completo | v3.5.2 | `semantic_engine.py` (+10), `ai_workflow.py` (+10), `ai_governance.py` (+10) — SyncFailurePredictor, ProactiveAlertGenerator, CorruptionRiskPredictor |
+| US-018 | FASE Ollama Auto-Start F1 (10 módulos CRÍTICO) | ✅ Completo | v3.4.10 | `ollama_startup_engine/` — Auto-inicio, health check, pool manager |
+| US-019 | Procesamiento Batch con Progreso Individual | ✅ Completo | v3.4.x | `batch_processor.py` — Pool virtualizado 10 widgets, ETA, botón retry |
+| US-020 | Filtros por Palabras Clave (include/exclude) | ✅ Completo | v3.4.x | `keyword_filter.py` — OR/AND, DB persistence, blacklist/whitelist |
+| US-021 | Programación Horaria del Monitor | ✅ Completo | v3.4.x | `scheduler.py`, Mutex, REST API, Windows Task Scheduler integration |
+| US-022 | Notificaciones Windows Toast | ✅ Completo | v3.4.x | `notification_router.py`, `notification_hub.py` — Cooldown, thread-safe, dual internal/native |
+| US-023 | Módulos queue_text completos (50+ módulos) | ✅ Completo | v3.4.x | `queue_text/` — AI diagnostic, orchestration, prediction, semantic, operations, UI components |
 
 ---
 
-### Prioridad de implementación:
-1. Aumentar `playlistend` (fácil, alto impacto)
-2. Añadir filtrado por fecha (medio, evita procesar basura)
-3. Detección de reposts/cambios (medio, mejora calidad)
-4. Deduplicación por checksum (avanzado, para transcripciones)
+## 🟡 Funcionalidades Pendientes (Backlog Real)
 
-
-------------------------------------------------------------------------------------------------------------
-
-| US-002 | Dashboard web responsive con métricas en tiempo real | 📅 To Do | Alta |
-| US-003 | Optimizar procesamiento paralelo de transcripciones | 📅 To Do | Media |
-
-------------------------------------------------------------------------------------------------------------
-
-| US-004 | Clasificación automática mejorada con IA multi-categoría | 📅 To Do | Alta |
-| US-007 | Exportación de KB a formato legible (PDF/HTML) | 📅 To Do | Media |
-
-------------------------------------------------------------------------------------------------------------
-
-### Del Backlog General - Épica: Pipeline:
-- [ ] **Procesamiento Batch con Progreso Individual**: Barras de progreso por archivo
-- [ ] **Detección de Contenido Duplicado entre Canales**
-- [ ] **Extracción de Metadata Enriquecida** (título, descripción, tags, duración)
-- [ ] **Validación de Integridad Post-Descarga** (checksum MD5)
-
-### Épica: Monitor Inteligente:
-- [ ] **Filtros por Palabras Clave**
-- [ ] **Programación Horaria**
-- [ ] **Notificaciones Windows Toast**
-
-### Épica: Base de Datos:
-- [ ] **Indexación de Archivos en DB** (usa `os.walk()` actualmente)
-- [ ] **Transacciones Batch** (`executemany()`)
-- [ ] ** Exportación PDF/HTML
+| ID | Funcionalidad | Prioridad | Dependencias |
+|----|--------------|-----------|--------------|
+| US-024 | UIUX Elite Corporate Fase 1: Paleta comandos, Tour onboarding, Centro actividad | 🟠 Media | Ninguna |
+| US-025 | Ollama Auto-Start F2-F4 (módulos 11-33, 46 mód. restantes) | 🟠 Media | F1 completado |
+| US-026 | Indexación de Archivos en DB (reemplazar os.walk()) | 🟡 Media | Ninguna |
+| US-027 | Transacciones Batch (executemany() en inserts masivos) | 🟡 Media | Ninguna |
 
 ### Deuda Técnica:
-- [ ] Pruebas unitarias para servicios core
+- [ ] Pruebas unitarias para servicios core (data_engine, semantic_engine, sync_engine, etc.)
 - [ ] Migración de `.env` a sistema centralizado con validación
-- [ ] Manejo errores yt-dlp
+- [ ] Manejo errores yt-dlp (API changes)
 - [ ] Actualizar dependencias de Python
+- [ ] Eliminar código AgentLoader no usado (`app/core/agent_loader.py`)
 
 ---
 
-**Resumen**: Hay ~15+ funcionalidades documentadas aún sin implementar, siendo las más importantes:
-2. **Dashboard web responsive** (alta prioridad)
-3. **Exportación de KB a PDF/HTML**
-4. **Notificaciones Windows Toast**
-5. **Filtros por palabras clave en monitor**
+**Resumen**: ~22 funcionalidades completadas (v2.5.0 → v3.5.1), ~4 funcionalidades pendientes.  
+**Cobertura total**: 186 módulos SIN IA + 160 módulos CON IA implementados.

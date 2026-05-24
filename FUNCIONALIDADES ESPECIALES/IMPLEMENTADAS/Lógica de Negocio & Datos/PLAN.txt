@@ -1,0 +1,181 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: LÓGICA DE NEGOCIO & DATOS (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → **CERO CÓDIGO EN ESTA RESPUESTA**. Solo se define la arquitectura, los puntos de integración, la reutilización estricta de widgets/modales existentes y las reglas de implementación. En la futura codificación se respetarán obligatoriamente **4 espacios de indentación** y la política `ADD_ONLY` sin sobrescribir ni eliminar líneas precedentes.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Visibilidad, Control UI & Resiliencia)
+### 1. Dashboard de Métricas de Filtros
+**Punto de integración:** `dashboard_tab` o extensión de `show_monitor_stats()`
+**Estrategia ADD-ONLY:** Crear una nueva `ttk.LabelFrame` inyectada al final del dashboard existente. Muestra contadores dinámicos de: videos aceptados/rechazados por fase, tasa de falsos negativos, hits por keyword. Usa `self.db_manager` o tabla nueva `filter_metrics`. No reemplaza métricas actuales; se añade como vista adicional vinculada a `self.metrics`.
+**Reutilización UI:** `dashboard_tab`, `self.telemetry_frame`, `self.metrics`, `ttk.Progressbar` (para ratios), `self.root.after()` para actualización segura.
+
+### 2. Logs de Cooldown por Canal & Próxima Ventana
+**Punto de integración:** `monitor_tab` → nueva pestaña o modal accesible desde `show_monitor_stats()`
+**Estrategia ADD-ONLY:** Extender la lógica de cooldown existente para registrar en memoria/DB el timestamp de última notificación y calcular la próxima ventana permitida. Exponer en una lista scrollable o `Treeview`. Fallback a defaults si no hay datos históricos.
+**Reutilización UI:** `show_monitor_stats()`, `scrolledtext.ScrolledText`, `self.monitor_service`, `self.logger`.
+
+### 3. Alertas de Rendimiento (Umbrales Dinámicos)
+**Punto de integración:** `NotificationRouter` y ciclo de telemetría
+**Estrategia ADD-ONLY:** Implementar `FilterPerformanceMonitor` que evalúa cada N escaneos si el filtro híbrido activa >50% de rechazos/falsos negativos. Si supera umbral, dispara `ToastNotification` y log en `self.audit_logger`. Reutiliza estructura de notificaciones existente con nueva categoría `"FILTER_PERFORMANCE"`.
+**Reutilización UI:** `NotificationRouter`, `_process_notification_summary`, `ToastNotification`, `self.settings` (para umbral configurable).
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Automatización, Historial & Portabilidad)
+### 4. Configuración UI Centralizada para Filtros
+**Punto de integración:** `settings_tab` → nueva `create_card("Filtros Inteligentes", "🔍")`
+**Estrategia ADD-ONLY:** Inyectar toggles, entradas de texto y selectores para activar/desactivar filtros globales, ajustar umbrales híbridos y configurar alertas. Persistir vía `_save_all_settings()` extendido con claves nuevas (`filter_hybrid_threshold`, `filter_performance_alert`). No toca configuración existente.
+**Reutilización UI:** `settings_tab`, `create_card()`, `ttk.Checkbutton`, `ttk.Scale`, `_save_all_settings()`, `self.settings`.
+
+### 5. Filtros por Canal Específicos (Overrides)
+**Punto de integración:** `manage_channels()` y modal de edición de canal existente
+**Estrategia ADD-ONLY:** Añadir botón `"🎛️ Filtros Avanzados"` en el editor de canal. Permite definir keywords `include/exclude` por canal con checkbox `"Sobreescribir globales"`. Guardar en `settings.json` bajo clave `channel_filter_overrides` o tabla DB dedicada. Validación de sintaxis antes de guardar.
+**Reutilización UI:** `manage_channels()`, estructura de edición de canal existente, `messagebox`, `json` validation.
+
+### 6. Exportar/Importar Configuración de Filtros
+**Punto de integración:** Nueva card en `settings_tab` o menú `Tools` → `"Filtros"`
+**Estrategia ADD-ONLY:** Métodos `export_filter_config()` e `import_filter_config()` que serializan/deserializan JSON con validación de esquema. Usa `filedialog` existente. Si la importación falla, rollback automático sin afectar configuración actual. Fallback seguro.
+**Reutilización UI:** `filedialog.asksaveasfilename`, `filedialog.askopenfilename`, `json`, `ToastNotification`, `messagebox`.
+
+### 7. Historial de Decisiones de Filtros
+**Punto de integración:** DB (`filter_decisions_log`) + visor en `open_audit_log()`
+**Estrategia ADD-ONLY:** Tabla nueva con campos: `video_id`, `channel`, `rule_triggered`, `action` (accepted/rejected), `timestamp`, `confidence`. Añadir filtro `"Filtros"` en visor de auditoría existente. Exportable a CSV reutilizando patrón de `export_pending_to_csv()`.
+**Reutilización UI:** `open_audit_log()`, `ttk.Combobox` (filtro), `csv`, `self.db_manager`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE (Escalabilidad & IA)
+### 8. Modo Batch Asíncrono (Metadata Fetch Overnight)
+**Punto de integración:** `schedule_tab` y `AsyncWorkerPool`
+**Estrategia ADD-ONLY:** Crear `MetadataBatchQueue` que acumula IDs durante el día y los procesa en ventana nocturna configurada. Reutiliza `schedule_manager` existente para programación. No bloquea UI; usa hilos daemon con callback seguro.
+**Reutilización UI:** `schedule_tab`, `AsyncWorkerPool`, `self.root.after()`, `self.status_var`.
+
+### 9. Auto-Tuning de Keywords (Heurística/IA)
+**Punto de integración:** Dashboard o nueva tab `"🤖 Sugerencias"` en filtro config
+**Estrategia ADD-ONLY:** Analizar `filter_decisions_log` para detectar keywords con >80% aceptación histórica. Sugerir adición automática. Opcional: integración con `ollama_pool` para extracción semántica de tags de videos aceptados. Reutiliza ciclo de IA existente sin modificar prompts base.
+**Reutilización UI:** `ollama_pool`, `self.ai_predictor_service`, `scrolledtext`, `ttk.Button` (aplicar sugerencia).
+
+### 10. Filtros Compuestos (Regex, Wildcards, Proximidad)
+**Punto de integración:** Motor de filtrado existente + validación UI en card de filtros
+**Estrategia ADD-ONLY:** Extender parser de filtros para soportar `^...$`, `*`, `?`, `~N` (proximidad). Añadir toggle `"Modo Avanzado"` en UI que habilita campos regex. Validación en tiempo real con `re.compile()` en hilo seguro. Fallback a filtrado simple si falla.
+**Reutilización UI:** Card de filtros en `settings_tab`, `ttk.Checkbutton`, `self.logger`, `re` module (backend).
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/FILTERS_LOGIC_DATA_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Dashboard Métricas** | `"Muéstrame cuántos videos acepté/rechacé hoy y cuáles palabras clave funcionan mejor."` | Ve si su configuración está filtrando bien o perdiendo contenido valioso. | Identifica patrones de falsos negativos para ajustar umbrales manualmente. | KPIs de eficiencia de filtrado para reportes mensuales de equipo de investigación. | Ceguera operativa: no saber si el filtro está funcionando o dejando pasar ruido/contenido crítico. |
+| **Logs de Cooldown** | `"Muestra cuándo fue la última notificación de cada canal y cuándo puedo recibir la próxima."` | Evita recibir spam de alertas repetidas del mismo canal. | Planifica ventanas de revisión basándose en frecuencia real de publicación. | Control de notificaciones en entornos multi-canal (>50) sin saturar equipos. | Fatiga por alertas duplicadas, pérdida de notificaciones importantes entre ruido de cooldown. |
+| **Alertas de Rendimiento** | `"Avísame si mi filtro rechaza más del 50% de los videos para revisar la configuración."` | Detecta rápidamente si sus reglas son demasiado estrictas. | Configura umbrales personalizados según tolerancia a falsos negativos. | Monitoreo proactivo de SLA de ingesta para equipos de compliance o editorial. | Pérdida masiva de contenido relevante por configuración obsoleta o mal calibrada. |
+| **Config UI Centralizada** | `"Permíteme activar filtros y ajustar sensibilidad sin editar JSON a mano."` | Configura comportamiento con toggles claros y sin riesgo de romper la app. | Combina umbrales y alertas para flujos de trabajo personalizados. | Despliegue de políticas de filtrado estandarizadas vía configuración exportable. | Errores por edición manual de archivos de config, pérdida de ajustes tras actualizaciones. |
+| **Filtros por Canal** | `"Aplica reglas distintas para mi canal de finanzas y mi canal de marketing."` | Personaliza sin afectar otros canales que monitorea. | Define overrides precisos por nicho sin duplicar lógica global. | Gestión de flujos multidisciplinarios con reglas de negocio por departamento. | Filtrado genérico que elimina contenido válido en un canal pero no en otro. |
+| **Export/Import Filtros** | `"Exporta mi configuración de filtros para compartirla con mi equipo o hacer backup."` | Respalda sus reglas fácilmente sin conocimientos técnicos. | Migra configuración entre instalaciones o entornos (dev/prod). | Estandarización de flujos de trabajo en equipos distribuidos o sucursales. | Pérdida de trabajo por cambio de PC, configuración manual inconsistente en equipos grandes. |
+| **Historial de Decisiones** | `"Guarda por qué se aceptó o rechazó cada video y déjame filtrarlo por canal."` | Revisa decisiones pasadas para entender el comportamiento del sistema. | Audita reglas y ajusta configuraciones basándose en evidencia histórica. | Cumplimiento de trazabilidad para auditorías internas o revisión de calidad editorial. | Imposibilidad de saber por qué se filtró contenido, repetición de errores sin base de datos. |
+| **Batch Asíncrono** | `"Acumula los metadatos del día y procésalos automáticamente a las 3:00 AM."` | No bloquea su PC durante el día trabajando en otras tareas. | Programa procesamiento en ventanas de bajo uso de red/CPU. | Optimización de recursos en servidores compartidos o infraestructura cloud limitada. | Lentitud extrema durante jornada laboral por fetch de metadata en tiempo real. |
+| **Auto-Tuning Keywords** | `"Sugiere palabras clave nuevas basándote en los videos que he aceptado antes."` | Descubre términos que no conocía pero que su equipo valida como útiles. | Refina filtros automáticamente sin intervención manual constante. | Escalabilidad de flujos de curación sin necesidad de expertos en semántica por canal. | Estancamiento de filtros por falta de actualización manual, pérdida de tendencias emergentes. |
+| **Filtros Compuestos** | `"Permite usar expresiones regulares y búsqueda por proximidad en mis reglas."` | Filtra con precisión patrones complejos (ej. fechas, códigos, formatos). | Combina wildcards y proximidad para capturar contextos específicos. | Curación de alto volumen con reglas de negocio avanzadas (legal, financiero, técnico). | Limitación del filtrado por palabras exactas, pérdida de variaciones válidas del mismo concepto. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `FilterMetricsEngine`, `CooldownLogger`, `FilterConfigManager`, `MetadataBatchQueue` como servicios externos. En `gui_app.py`, añadir wrappers que llamen a la nueva lógica antes/después de la existente.
+2. **Reutilizar variables globales:** `self.db_manager`, `self.settings`, `self.monitor_service`, `self.metrics`, `self.audit_logger`, `NotificationRouter`, `self.telemetry_frame`, `settings_tab`, `manage_channels()`, `show_monitor_stats()`, `open_audit_log()`, `filedialog`, `ToastNotification`.
+3. **Indentación:** 4 espacios estrictos en toda futura implementación. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()` y handlers de hilos.
+4. **Seguridad UI/Thread:** Todo cálculo de métricas, validación de regex, o escritura de historial va en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `self.root.winfo_exists()` antes de renderizar.
+5. **Compatibilidad:** Si `re`, `json` o `csv` fallan, fallback a lógica simple sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `filter_metrics.db`, `filter_decisions_log.db`, `channel_filter_overrides.json`, `filter_performance_config` nuevos. No tocar `settings.json` base; usar `setdefault()` o capas de configuración superpuestas.
+
+---
+
+# 📋 PLAN DE INTEGRACIÓN: LÓGICA DE NEGOCIO & DATOS (120 Módulos Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Cero modificaciones o eliminaciones. Cada módulo se inyecta como servicio/envoltorio, se conecta a widgets/modales existentes (`settings_tab`, `treeviews`, `log_area`, `status_var`, modales `Toplevel`) y mantiene estricta compatibilidad con la arquitectura actual. Toda futura codificación respetará 4 espacios de indentación.
+
+---
+
+## 🔹 FASE 1: NÚCLEO DE VALIDACIÓN & PROCESAMIENTO (Módulos 1-40)
+*Objetivo: Establecer reglas deterministas, limpieza semántica, validación estructural y auditoría básica sin alterar flujos existentes.*
+
+| # | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|---|--------|------|------------------------------|---------------------------|
+| 1-20 | `TextNormalizer`, `TimestampValidator`, `HashDeduplicator`, `RegexSpeakerTagger`, `ComplianceScanner`, `PIIRedactor`, `MetadataExtractor`, `DeltaVersioner`, `RuleChunker`, `CrossRefIndexer`, `PipelineExecutor`, `TaxonomyAssigner`, `ReadabilityCalc`, `HeaderGenerator`, `CitationFormatter`, `StateMachineCtrl`, `DependencyResolver`, `BatchQueueMgr`, `ResourceThrottler`, `RetryFramework` | SIN IA | `app/services/data_engine.py` → envuelve `process_tab` callbacks | `self.status_var`, `self.tree`, `self.log_area`, `ToastNotification` |
+| 21-40 | `LLMCleaner`, `PunctuationRestorer`, `TopicSegmenter`, `ZeroShotExtractor`, `MultiSummarizer`, `SentimentAnalyzer`, `EntityMapper`, `JargonExpander`, `StyleNormalizer`, `Clusterizer`, `QAGenerator`, `TaskExtractor`, `AgendaBuilder`, `ContradictionDetector`, `FactVerifier`, `EmbeddingTagger`, `MaturityScorer`, `ContextExpander`, `EssenceCondenser`, `LocalAligner` | CON IA | `app/services/semantic_engine.py` → hook en `run_ia_video_analysis` y pestaña `🧠 Inteligencia` | `ai_results_txt`, `self.ollama_model`, `self.ai_predictor_service`, `scrolledtext` |
+
+**📌 Prompt & Casos de Uso (Fase 1)**
+- **Prompt Genérico:** `"Aplica validación estructural + limpieza semántica a las transcripciones de texto. Si usas IA, extrae conceptos clave, detecta contradicciones y genera resúmenes por niveles de densidad."`
+- **Principiante:** Limpia transcripciones sucias, elimina repeticiones automáticas, extrae títulos y fechas sin tocar archivos originales.
+- **Intermedio:** Valida coherencia temporal, asigna categorías KDP automáticas, compara versiones de texto y genera pares Pregunta-Respuesta para repaso.
+- **Corporate:** Auditoría de cumplimiento legal (PII, TOS), trazabilidad de cambios por hash, segmentación temática para pipelines de traducción masiva.
+- **Problema Real Resuelto:** Pérdida de horas en limpieza manual, errores por timestamps rotos, incapacidad de escalar revisión de 100+ transcripciones/día.
+
+---
+
+## 🔹 FASE 2: AUTOMATIZACIÓN DE FLUJO & PERSISTENCIA (Módulos 41-80)
+*Objetivo: Orquestar ejecución asíncrona, persistencia atómica, interfaz de control y métricas de negocio integradas a la UI existente.*
+
+| # | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|---|--------|------|------------------------------|---------------------------|
+| 41-60 | `IntegrityChecksum`, `SchemaEnforcer`, `AuditLogger`, `DataRBAC`, `RetentionMgr`, `EncryptionAtRest`, `ExportTokenGen`, `PerfTelemetry`, `HistBenchmark`, `VolumeAnalyzer`, `AnomalyRuleDet`, `ResourceCalc`, `MemOptimizer`, `IncBackupSched`, `SyncResolver`, `RateLimitAdapter`, `OfflineFallback`, `SchemaMigrator`, `FieldMapper`, `SandboxExecutor` | SIN IA | `app/services/data_persistence.py` → extiende `save_config`, `on_close`, `schedule_tab` | `settings_tab`, `maint_menu`, `self.progress_var`, `self._notification_buffer` |
+| 61-80 | `BizLogicVersioner`, `AutoTestSuite`, `StressSim`, `LineageTracker`, `ProvenanceEnricher`, `ComplianceReport`, `PolicyException`, `DynamicRouter`, `PriorityQueue`, `SLAMonitor`, `PostCleaner`, `FTS5Optimizer`, `CacheWarmup`, `MemPoolMgr`, `GarbageCollector`, `LogAggregator`, `HealthExec`, `EncodingValidator`, `TextCompressor`, `PromptTemplateMgr` | SIN IA | `app/services/workflow_orchestrator.py` → binds en `view_menu`, `status_bar` | `maint_menu`, `open_audit_log`, `self.telemetry_frame`, `treeviews` |
+| 81-100 | `ContextSplitter`, `HallucinationFilter`, `HybridValidator`, `DynamicRewriter`, `KGNodeGen`, `HierarchyBuilder`, `MetaEnricherLLM`, `SemanticDedup`, `ExecSummaryGen`, `AudienceAdapter` | CON IA | `app/services/ai_workflow.py` → integra `OllamaPool`, `AIPredictorService` | `ai_results_txt`, `settings_tab` (sección IA), `self.db_manager` |
+| 101-120 | `RiskFlagAI`, `VoiceAlignAI`, `AI_Structurer`, `QueryExpanderAI`, `ContextRecommender`, `PredCategorizer`, `GapAnalyzer`, `FAQGenerator`, `ScenarioSim`, `LogicExtractor`, `AI_Readability`, `TechToColloq`, `ModelFallback`, `InferenceSched`, `QuantSelector`, `LongCtxMgr`, `JSONFormatAI`, `SemSearchIndex`, `AI_VersionComp`, `BiasDetector` | CON IA | `app/services/ai_orchestrator.py` → extiende `setup_analyze_tab`, `NotificationRouter` | `setup_search_tab`, `pending_preview_frame`, `ToastNotification`, `self.ai_predictor_service` |
+
+**📌 Prompt & Casos de Uso (Fase 2)**
+- **Prompt Genérico:** `"Orquesta el procesamiento en lotes, persiste solo deltas atómicos y genera métricas de rendimiento en tiempo real. Usa IA para filtrar alucinaciones, adaptar tono y recomendar rutas de contenido según historial."`
+- **Principiante:** Ejecuta lotes programados sin bloquear la app, ve progreso visual, recupera sesión si falla la luz, exporta reportes con 1 clic.
+- **Intermedio:** Configura umbrales de calidad, prioriza transcripciones por rol SOE, usa IA para generar resúmenes ejecutivos y detectar sesgos de género/técnico.
+- **Corporate:** Pipeline CI/CD de datos (validación → procesamiento → auditoría), encriptación en reposo, cumplimiento ISO 27001, SLA de procesamiento <8s/archivo.
+- **Problema Real Resuelto:** Cierres abruptos que corrompen datos, cuellos de botella por procesamiento síncrono, falta de trazabilidad para auditorías externas, IA que "alucina" en respuestas críticas.
+
+---
+
+## 🔹 FASE 3: GOBERNANZA ENTERPRISE & ORQUESTACIÓN PREDICTIVA (Módulos 81-120)
+*Objetivo: Escalar a entornos multi-usuario, zero-trust data flow, auto-corrección predictiva y preparación para fine-tuning local.*
+
+| # | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|---|--------|------|------------------------------|---------------------------|
+| 1-20 | `AutoCorrectionLoop`, `PromptInjectionShield`, `ConfThresholdAdapter`, `HybridRanker`, `AI_Anonymizer`, `CrossLinkGen`, `TriggerOptimizer`, `FineTuningPrep`, `ZeroTrustDataFlow`, `MultiTenantIsolator`, `AdvancedCompliance`, `CloudSyncReady`, `PredictiveCache`, `SelfHealingPipe`, `FederatedPrep`, `DeepAudit`, `PolicyAsCode`, `DataWatermarker`, `ImmutableLog`, `EntropyMonitor` | SIN IA | `app/services/enterprise_governance.py` → extiende `ConfigManager`, `DatabaseManager` | `settings_tab`, `env_manager`, `self.audit_logger`, `maint_menu` |
+| 21-40 | `AutoCorrectAI`, `PromptShieldAI`, `ThresholdAdapterAI`, `RankerAI`, `AnonymizerAI`, `LinkGenAI`, `TriggerAI`, `FineTunePrepAI`, `ZeroTrustAI`, `TenantAI`, `ComplianceAI`, `SyncAI`, `CacheAI`, `HealingAI`, `FedLearnAI`, `DeepAuditAI`, `PolicyAI`, `WatermarkAI`, `LogAI`, `EntropyAI` | CON IA | `app/services/ai_governance.py` → integra `ollama_pool`, `ai_predictor_service` | `setup_analyze_tab`, `ai_results_txt`, `self.telemetry_var`, `NotificationRouter` |
+
+**📌 Prompt & Casos de Uso (Fase 3)**
+- **Prompt Genérico:** `"Implementa flujo zero-trust, auto-corrección predictiva y gobernanza multi-tenant. Usa IA para blindar prompts, anonimizar datos sensibles y preparar datasets para fine-tuning local sin fugas."`
+- **Principiante:** App se auto-repara si detecta corrupción, bloquea inyecciones de prompts, prepara backups inmutables sin configuración manual.
+- **Intermedio:** Entrena modelos locales con datos propios (fine-tuning), ajusta umbrales de confianza IA por proyecto, monitorea entropía de texto para detectar plagio/reescritura.
+- **Corporate:** Aislamiento de datos por departamento/rol, cumplimiento GDPR/SOC2, pipelines de IA auto-supervisados, gobernanza de datos como código (Policy-as-Code).
+- **Problema Real Resuelto:** Fugas de credenciales o PII en logs, degradación silenciosa de calidad de datos, imposibilidad de escalar IA local a equipos distribuidos, falta de blindaje contra prompts maliciosos.
+
+---
+
+## 📚 DOCUMENTACIÓN: PROMPTS & CASOS DE USO (Plantilla Integrable)
+> Guardar en `docs/BUSINESS_LOGIC_DATA_ELITE.md`
+
+| Nivel | Prompt IA / Usuario | Funcionalidad Clave | Caso Real Cotidiano | Problema Solucionado |
+|-------|---------------------|---------------------|---------------------|----------------------|
+| **Principiante** | `"Limpia esta transcripción, quita repeticiones y extrae los puntos clave en viñetas."` | Normalización + `ZeroShotExtractor` | Estudiante organiza notas de clases grabadas sin perder información vital. | Tiempo perdido transcribiendo manualmente, datos desordenados. |
+| **Intermedio** | `"Valida timestamps, detecta contradicciones entre v1 y v2, y genera un resumen ejecutivo por nicho."` | `TimestampValidator` + `ContradictionDetector` + `ExecSummaryGen` | Freelance compara versiones de manuales KDP y entrega solo cambios relevantes. | Riesgo de entregar contenido desactualizado o inconsistente a clientes. |
+| **Corporate** | `"Aplica política zero-trust, anonimiza PII, audita cambios con hash y prepara dataset para fine-tuning local."` | `ZeroTrustDataFlow` + `AI_Anonymizer` + `FineTuningPrepAI` + `ImmutableLog` | Equipo legal procesa 500+ transcripciones de compliance, genera evidencias inmutables para auditoría. | Multas por filtración de datos, falta de trazabilidad forense, dependencia de nube externa. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Arquitectura `ADD_ONLY`:** Crear `app/services/data_engine.py`, `app/services/semantic_engine.py`, `app/services/data_persistence.py`, `app/services/ai_workflow.py`, `app/services/enterprise_governance.py`. Envolver métodos existentes sin alterar firmas.
+2. **Reutilización Frontend:** Inyectar en `settings_tab` (nuevas `create_card`), `maint_menu`, `status_bar`, `self.telemetry_frame`, `ai_results_txt`, `treeviews`, modales `Toplevel` reutilizando estilos `open_theme_editor`/`show_about`.
+3. **Indentación:** 4 espacios estrictos. Tkinter/callbacks alineados. `self.root.after(0, ...)` para actualizaciones UI. Validar `winfo_exists()` antes de renderizar.
+4. **Seguridad & Thread-Safety:** Procesamiento pesado → `threading.Thread(daemon=True)`. IA → `OllamaPool` con timeout 60s + fallback. Validación → `try/except` granular con log en `self.log()`.
+5. **Persistencia:** Usar `data_state.json`, `audit_data.log`, `ai_context_cache/`, `enterprise_policies.json`. No tocar `settings.json` base; usar `setdefault()` o capas superpuestas.
+6. **Compatibilidad:** Si `psutil`, `requests` o `ollama` fallan → fallback a lógica determinista/local sin crashear. Mantener operación offline 100% funcional.
+
+---
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear estructura de servicios en `app/services/` con los 5 archivos base (empty + docstrings).
+2. Inyectar hooks en `process_tab`, `setup_analyze_tab`, `settings_tab` y `maint_menu` para activar módulos Fase 1.
+3. Configurar `NotificationRouter` y `self.telemetry_frame` para métricas de validación/IA.
+4. Documentar prompts y casos de uso en `docs/BUSINESS_LOGIC_DATA_ELITE.md`.
+5. Validar que `save_config()`, `run_ia_video_analysis()`, `open_audit_log()` operen con la nueva capa sin perder estado ni romper UI.
+
+¿Deseas que profundice en la **arquitectura de orquestación de pipelines determinista → IA** o prefieres que detallemos la **estrategia de aislamiento de datos y zero-trust para entornos multi-usuario** antes de la integración?

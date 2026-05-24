@@ -1,0 +1,316 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: MEJORAS YOUTUBE (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se extienden servicios, se inyectan paneles en pestañas ya creadas, se reutilizan botones/modales/variables de `gui_app.py` y se respetarán estrictamente **4 espacios de indentación** en toda futura codificación.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Autenticación, Resiliencia & Control Básico)
+### 1. Gestor de Cookies/Auth para YouTube
+**Punto de integración:** `settings_tab` → nueva `create_card("Autenticación YouTube", "🍪")`
+**Estrategia:** Añadir campo de ruta para `cookies.txt`/`browser_cookies` y toggle de "Auto-extraer desde navegador". Validar formato antes de inyectar a `yt-dlp`. Reutilizar `filedialog.askopenfilename` y `env_manager` patrón de carga segura. No modifica lógica de descarga existente, solo inyecta parámetro `--cookies` condicionalmente.
+**Reutilización UI:** `settings_tab`, `ToastNotification`, `self.settings`, `filedialog`.
+
+### 2. Motor de Reintento Inteligente con Backoff Exponencial
+**Punto de integración:** `download_service` y `validate_online_selected`
+**Estrategia:** Detectar códigos 429/503/504 y aplicar pausa progresiva (2s → 4s → 8s → max 300s). Reanudar automáticamente sin intervención. Reutilizar `status_var` para mostrar `"⏸️ Pausa anti-rate-limit: Xs"`. Mantener `queue_running=True` pero congelar progreso visual.
+**Reutilización UI:** `status_var`, `progress_var`, `ToastNotification`, `_notification_buffer`.
+
+### 3. Límite de Videos por Canal & Cuotas Visuales
+**Punto de integración:** `settings_tab` → sección Monitor/Descargas existente
+**Estrategia:** Añadir `Spinbox` para `"Máx. videos por canal"` y `"Rango temporal (días)"`. Interceptar en `download_service.set_pagination()` y `monitor_service.check_for_new_videos()`. Reutilizar validación de inputs existente y guardar en `settings.json` vía `setdefault()`.
+**Reutilización UI:** `settings_tab`, `ttk.Spinbox`, `_save_all_settings()`, `self.settings`.
+
+### 4. Exportación de Cola a CSV/Excel
+**Punto de integración:** `download_tab` toolbar o `maint_menu`
+**Estrategia:** Botón `"📤 Exportar Cola"` que vuelca `self.download_queue` + metadatos (canal, estado, timestamp, errores) a CSV. Reutilizar patrón de `export_pending_to_csv()` y `filedialog.asksaveasfilename`. No toca la cola, solo la serializa.
+**Reutilización UI:** `download_tab`, `filedialog`, `csv`, `ToastNotification`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Automatización, Historial & Idiomas)
+### 5. Programación de Cola (CRON-like)
+**Punto de integración:** `schedule_tab`
+**Estrategia:** Extender `create_new_schedule_task` para añadir tipo `"YOUTUBE_QUEUE"`. Vincular a `start_queue_download()` existente. Reutilizar `schedule_manager` sin alterar tareas de monitor/backup.
+**Reutilización UI:** `schedule_tab`, `schedule_tree`, `self.schedule_manager`, `on_schedule_task_start`.
+
+### 6. Notificaciones por Lotes (Resumen Inteligente)
+**Punto de integración:** `NotificationRouter` y `_process_notification_summary`
+**Estrategia:** Acumular eventos en `_notification_buffer`. Si `queue_length > 10` o `cooldown > 15min`, agrupar en `"📊 Resumen: X canales, Y nuevos, Z errores"`. Reutilizar `win10toast`/`plyer` fallback y `ToastNotification`. No elimina notificaciones individuales, las pospone para resumen.
+**Reutilización UI:** `_notification_buffer`, `NotificationRouter`, `settings["notifications"]`, `ToastNotification`.
+
+### 7. Historial de Descargas en DB
+**Punto de integración:** `DatabaseManager` y `download_service`
+**Estrategia:** Crear tabla `download_history` si no existe. Registrar: `timestamp`, `video_id`, `channel_name`, `status`, `duration_s`, `error_code`. Añadir vista modal reutilizando estructura de `show_monitor_stats` o `open_audit_log`.
+**Reutilización UI:** `DatabaseManager`, `ttk.Treeview`, `scrolledtext`, `maint_menu`.
+
+### 8. Selector de Idioma de Subtítulos
+**Punto de integración:** `download_tab` panel de opciones
+**Estrategia:** Añadir `ttk.Combobox` multi-selección (`es, en, pt, auto, none`). Mapear a `yt-dlp --sub-langs`. Reutilizar `settings["download_options"]["subtitle_languages"]` y guardar vía `_save_all_settings()`. Fallback a `es` si está vacío.
+**Reutilización UI:** `download_tab`, `ttk.Combobox`, `_save_all_settings()`, `self.settings`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE (API v3, Paralelismo & Compliance)
+### 9. Integración YouTube Data API v3
+**Punto de integración:** `monitor_service` y `download_service`
+**Estrategia:** Fetch metadatos enriquecidos (vistas, likes, fecha exacta, categoría) antes de descargar. Cachear en `knowledge_base.db`. Toggle en `settings_tab` para habilitar. Reutilizar `ai_predictor_service` patrón async para no bloquear UI.
+**Reutilización UI:** `settings_tab`, `self.db_manager`, `self.ai_predictor_service`, `telemetry_frame`.
+
+### 10. Cache de Resolución de Handles (`@canal` → `channel_id`)
+**Punto de integración:** `db_manager.add_channel()` y `normalize_youtube_url()`
+**Estrategia:** Tabla `handle_cache` con TTL 7 días. Evitar 5+ requests por handle repetido. Reutilizar `DatabaseManager` existente. Fallback a `yt-dlp` si cache expira.
+**Reutilización UI:** `db_manager`, `self.logger`, `settings_tab` (toggle de caché).
+
+### 11. Panel de Control de Rate-Limiting
+**Punto de integración:** `settings_tab` → `create_card("Throttling & Red", "🛡️")`
+**Estrategia:** Sliders/Spinboxes para: `delay_min/max`, `max_retries`, `timeout`, `concurrent_limit`. Actualización en caliente vía `download_service.set_throttle_config()`. Reutilizar `ttk.Scale` y patrón de `env_manager` hot-reload.
+**Reutilización UI:** `settings_tab`, `ttk.Scale`, `download_service`, `ToastNotification`.
+
+### 12. Fallback por Proxy Rotativo & Geoblock Bypass
+**Punto de integración:** `env_manager` y `download_service`
+**Estrategia:** Lista de proxies en `.env` o `settings.json`. Rotar automáticamente al detectar 429/geo-restricted. Reutilizar `env_manager.load_env()` y `yt-dlp` `--proxy` flag. No modifica ruta base, solo inyecta parámetro condicional.
+**Reutilización UI:** `env_manager`, `settings_tab`, `_save_all_settings()`, `self.logger`.
+
+### 13. Validación de Calidad de Subtítulos & Recovery Mode
+**Punto de integración:** `_detect_orphan_parts()` y `check_session_state()`
+**Estrategia:** Verificar que `.vtt`/`.srt` tenga `>10` líneas de contenido real. Si vacío/malformado, re-descargar o marcar `"⚠️ Invalido"`. Integrar con `session_state.json` para reanudar solo fallidos. Reutilizar `_cleanup_orphan_parts()` y `messagebox` existente.
+**Reutilización UI:** `session_state.json`, `messagebox`, `ToastNotification`, `download_tab`.
+
+---
+
+## 🔗 PUNTOS DE INTEGRACIÓN Y REUTILIZACIÓN (ADD-ONLY)
+1. **UI:** Inyectar `create_card()` en `settings_tab`, añadir botones en toolbars de `download_tab`/`maint_menu`, extender `schedule_tab` con nuevo tipo de tarea.
+2. **Backend/Services:** Crear `YouTubeAuthService`, `DownloadThrottleManager`, `HandleCacheResolver`, `SubtitleValidator` como módulos externos. Envolver `download_service` y `monitor_service` sin alterar firmas.
+3. **Variables Globales Reutilizadas:** `self.download_queue`, `self.settings`, `self.db_manager`, `self.env_manager`, `self.status_var`, `self.progress_var`, `self._notification_buffer`, `NotificationRouter`, `ToastNotification`.
+4. **Persistencia:** Usar `download_history`, `handle_cache`, `throttle_config`, `youtube_auth.json` nuevos. No tocar `settings.json` base; usar `setdefault()` o capas superpuestas.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/YOUTUBE_ENHANCEMENTS_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Cotidiano Resuelto |
+|--------|------------------------|--------------|------------|-----------|----------------------------------|
+| **Cookies/Auth** | `"Carga mis cookies de Chrome para evitar el error 403 al descargar canales privados."` | Descarga videos que antes fallaban por login requerido. | Configura auto-extracción sin copiar archivos manualmente. | Cumple políticas de acceso seguro sin compartir contraseñas en texto plano. | Bloqueo por YouTube al detectar tráfico automatizado sin sesión válida. |
+| **Reintento Backoff** | `"Si YouTube me limita, pausa la descarga y reintenta automáticamente cada X minutos."` | No pierde la cola por un error temporal de red. | Ajusta tiempos de espera según estabilidad de su conexión. | Mantiene SLA de ingesta en servidores con IP compartida o NAT. | Pérdida de horas de trabajo por bloqueo 429 que requiere reinicio manual. |
+| **Límite por Canal** | `"Descarga solo los últimos 50 videos de cada canal para no saturar mi disco."` | Controla espacio sin tener que pausar manualmente. | Combina límite con filtro de antigüedad (<90 días). | Gestiona cuotas de almacenamiento en entornos NAS corporativos limitados. | Disco lleno por descargas masivas de canales antiguos o activos. |
+| **Exportar Cola CSV** | `"Exporta mi cola actual a Excel con canal, estado y fecha para auditar."` | Comparte su lista de trabajo sin enviar capturas de pantalla. | Filtra por estado `"Fallido"` para reintentar selectivamente. | Genera reportes de trazabilidad para auditorías ISO o compliance legal. | Imposibilidad de rastrear qué se descargó, cuándo y por quién. |
+| **Programación de Cola** | `"Ejecuta la cola de descargas todos los días a las 3:00 AM."` | Descarga sin dejar la PC encendida todo el día. | Combina con ventana horaria de notificaciones para no molestar. | Automatiza ingesta en ventanas de mantenimiento o baja carga de red. | Sobrecarga de ancho de banda en horario laboral, interrupciones operativas. |
+| **Notificaciones por Lotes** | `"Agrupa las notificaciones de 20 canales en un solo resumen al terminar."` | Evita el spam de 20 pop-ups seguidos. | Configura resumen cada 15 min o al finalizar lote. | Centraliza alertas para equipos de monitoreo 24/7 sin fatiga visual. | Abandono de alertas por saturación, pérdida de información crítica entre ruido. |
+| **Historial en DB** | `"Guarda cada descarga con fecha, canal y errores para consultas futuras."` | Revisa qué se descargó la semana pasada sin adivinar. | Exporta historial filtrado por canal o estado. | Auditoría forense de ingesta, cálculo de ROI de ancho de banda. | Pérdida de trazabilidad, imposibilidad de justificar consumo de recursos. |
+| **Selector de Idioma** | `"Descarga subtítulos en español e inglés, ignora el resto automáticamente."` | Obtiene solo los idiomas que necesita sin archivos basura. | Configura prioridades (`es > en > auto`) por canal. | Estandariza entrada de contenido para pipelines de traducción/localización. | Acumulación de `.vtt` innecesarios, lentitud en procesamiento por idiomas irrelevantes. |
+| **API v3 Metadata** | `"Obtén vistas, likes y fecha exacta antes de descargar para filtrar mejor."` | Descarta videos virales falsos o spam antes de usar espacio. | Cruza metadatos con filtros de duración y antigüedad. | Enriquece KB con métricas de engagement para análisis de tendencias. | Descarga de contenido irrelevante o de baja calidad por falta de contexto previo. |
+| **Cache de Handles** | `"Guarda la resolución de @canal para no hacer 100 requests repetidos."` | Acelera la adición masiva de canales sin esperas. | Reduce carga en API y evita rate-limits por consultas idénticas. | Optimiza recursos en flotas de estaciones de trabajo con IP compartida. | Bloqueos por abuso de API, lentitud extrema en importación masiva de canales. |
+| **Panel Rate-Limit** | `"Ajusta los tiempos de espera y reintentos en vivo sin reiniciar la app."` | Evita cuellos de botella por configuración rígida. | Optimiza throughput según estabilidad de red en tiempo real. | Throttling dinámico para entornos multiusuario o infraestructura compartida. | Descargas fallidas por timeouts fijos o delays excesivos en redes estables. |
+| **Proxy Fallback** | `"Rota automáticamente entre proxies si YouTube bloquea mi IP."` | Continúa descargando sin intervención manual tras bloqueo. | Configura listas de proxies regionales para contenido geo-restringido. | Bypass de firewalls corporativos o restricciones geográficas controladas. | Pérdida total de acceso a canales por bloqueo de IP o censura regional. |
+| **Validación Subtítulos** | `"Verifica que los subtítulos tengan contenido real antes de guardarlos."` | No procesa archivos vacíos que rompen el pipeline. | Auto-reintenta descarga si el `.vtt` está corrupto o incompleto. | Garantía de calidad de entrada para sistemas de traducción automática o IA. | Cuellos de botella por archivos `.vtt` vacíos o malformados que fallan en limpieza. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear servicios externos y envoltorios (`wrappers`) que llamen a la lógica nueva antes/después de la existente.
+2. **Reutilizar componentes UI:** `create_card()`, `ttk.Combobox`, `ttk.Spinbox`, `ttk.Scale`, `ToastNotification`, `filedialog`, `DatabaseManager`, `NotificationRouter`, `env_manager`, `schedule_tab`, `download_tab`.
+3. **Indentación:** 4 espacios estrictos en toda futura codificación. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()`.
+4. **Seguridad UI/Thread:** Todo fetch de API, validación de cookies, o escritura de historial va en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `self.root.winfo_exists()` antes de renderizar.
+5. **Compatibilidad:** Si `yt-dlp`, `requests` o proxies fallan, fallback a lógica existente sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `download_history.db`, `handle_cache.db`, `youtube_auth.json`, `throttle_config.json` nuevos. No tocar `settings.json` base; usar `setdefault()` o capas de configuración.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - MEJORAS YOUTUBE ELITE CORPORATE)
+
+> **Confirmación Directa:** Sí, tiene sentido total separar la lógica en **2 listas (60 SIN IA + 60 CON IA)**. Esta arquitectura garantiza que el flujo de negocio determinista (reglas, validación, persistencia, throttling) nunca dependa de la latencia o fallos de un modelo LLM, mientras que la capa semántica (IA) se ejecuta de forma asíncrona, auditable y con fallback seguro. **Con este plan, alcanzas 100% Elite Corporate para uso personal**, escalable a entornos multiusuario sin modificaciones estructurales.
+
+> **Integración Ollama Local (Guía Estratégica):**
+> 1. **Endpoint Único:** `http://127.0.0.1:11434/api/generate` (sin tráfico externo, 100% offline).
+> 2. **Modelos Recomendados:** `qwen2.5:7b` (estructura/JSON), `llama3.1:8b` (NLP/semántica), `phi3:3.8b` (velocidad/low-resource).
+> 3. **Gestión de Contexto:** Chunking inteligente (512-1024 tokens) + ventana deslizante con `system_prompt` persistente.
+> 4. **Fallback Seguro:** Si Ollama no responde → encola en `processing_queue` y reintenta con `root.after()` cíclico sin bloquear UI.
+> 5. **Auditoría:** Cada respuesta IA se guarda con `prompt_hash`, `model_version`, `timestamp` y `confidence_score` en `logs/ai_audit.json`.
+
+---
+
+## 📋 FASE 1: NÚCLEO DE VALIDACIÓN & PERSISTENCIA (Módulos 001-040)
+*Objetivo: Resiliencia de cola, integridad de transcripciones, control de tasa y validación estructural sin IA.*
+
+| ID | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|----|--------|------|------------------------------|---------------------------|
+| M001 | URL Normalizer & Canonical Resolver | SIN IA | `download_service.set_url()` | `entry_url`, `ToastNotification` |
+| M002 | Cookie/Auth Injector (Browser Sync) | SIN IA | `settings_tab` → new card | `filedialog`, `env_manager` |
+| M003 | Exponential Backoff Engine | SIN IA | `validate_online_selected` | `status_var`, `progress_var` |
+| M004 | Queue Persistence (JSON/SQLite) | SIN IA | `on_close`, `check_session_state` | `self.download_queue`, `self.root.after()` |
+| M005 | VTT/SRT Parser & Line Cleaner | SIN IA | `process_tab` pre-hook | `self.tree`, `scrolledtext` |
+| M006 | Timestamp Progression Validator | SIN IA | `_cleanup_orphan_parts` | `self.log_area`, `messagebox` |
+| M007 | Empty Transcript Filter (Min 50 chars) | SIN IA | `download_service.post_hook` | `self.progress_var`, `ToastNotification` |
+| M008 | Character Encoding Normalizer (UTF-8) | SIN IA | `setup_logging` → new handler | `self.log_area`, `self.settings` |
+| M009 | Line-Length Limiter & Word-Wrap | SIN IA | `VTT/SRT Parser` module | `self.pending_preview_frame` |
+| M010 | Channel Handle → ID Resolver Cache | SIN IA | `db_manager.add_channel()` | `self.channel_tree`, `self.db_manager` |
+| M011 | Proxy Rotation & Fallback Router | SIN IA | `env_manager` + `download_service` | `settings_tab` → network card |
+| M012 | Download Quota Tracker (Daily/Weekly) | SIN IA | `schedule_tab` extension | `telemetry_frame`, `self.metrics` |
+| M013 | Session State Recovery (Crash Proof) | SIN IA | `check_session_state` → enhanced | `self.batch_state_file`, `messagebox` |
+| M014 | Progress Chunking & ETA Calculator | SIN IA | `_start_telemetry_update` | `self.progress_bar`, `self.status_var` |
+| M015 | Log Rotation & Size Limiter (5MB) | SIN IA | `setup_logging` → RotatingHandler | `open_log_file`, `maint_menu` |
+| M016 | File Naming Standardization (RFC 3986) | SIN IA | `save_session_state` → filename gen | `self.input_dir`, `filedialog` |
+| M017 | Cache Size Monitor & Auto-Trim | SIN IA | `_auto_clean_cache` → extended | `settings_tab` → maintenance card |
+| M018 | HTTP Error Mapper (4xx/5xx → Action) | SIN IA | `validate_online_selected` retry loop | `self.log_area`, `ToastNotification` |
+| M019 | Queue Prioritization (VIP/Standard/Back) | SIN IA | `download_queue` → priority dict | `pending_tree`, `self.settings` |
+| M020 | Network Timeout Adjuster (Dynamic) | SIN IA | `download_service.set_timeout()` | `settings_tab` → network card |
+| M021 | Semantic Deduplication (Embedding Local) | CON IA | `db_manager` → new table `transcript_hashes` | `self.pending_tree`, `ToastNotification` |
+| M022 | Context-Aware Summarizer (3 Lengths) | CON IA | `run_ia_video_analysis` → new route | `ai_results_txt`, `self.ai_predictor_service` |
+| M023 | Tone & Sentiment Analyzer | CON IA | `process_tab` → post-process hook | `setup_analyze_tab`, `ai_results_txt` |
+| M024 | Auto-Categorization (KDP Niches) | CON IA | `monitor_service` → classification | `kdp_categories`, `self.settings` |
+| M025 | Readability Scorer (Flesch/Kincaid) | CON IA | `process_service` → metrics hook | `telemetry_frame`, `self.log_area` |
+| M026 | Jargon & Acronym Expander | CON IA | `VTT/SRT Parser` → AI enrich | `pending_preview_frame`, `scrolledtext` |
+| M027 | Language ID & Routing (Multi) | CON IA | `download_service` → lang detector | `settings_tab` → localization card |
+| M028 | Contradiction & Consistency Flag | CON IA | `knowledge_integrator` → pre-check | `setup_analyze_tab`, `ai_results_txt` |
+| M029 | Structure Reconstruction (Headers/Lists) | CON IA | `process_service` → formatter | `self.pending_info_txt`, `scrolledtext` |
+| M030 | Prompt Template Manager (Versioned) | CON IA | `settings_tab` → AI config card | `ai_system_prompt`, `self.settings` |
+| M031 | Chunking Optimizer (Semantic Boundaries) | CON IA | `run_ia_video_analysis` → chunker | `self.ai_predictor_service`, `OllamaPool` |
+| M032 | RAG Index Prep (Vector Metadata) | CON IA | `KnowledgeDBManager` → new schema | `self.search_tree`, `search_tab` |
+| M033 | Compliance Scanner (GDPR/PII) | CON IA | `process_service` → filter hook | `self.pending_preview_frame`, `ToastNotification` |
+| M034 | Bias & Tone Detection (Neutral/Pro) | CON IA | `monitor_service` → AI audit | `setup_analyze_tab`, `ai_results_txt` |
+| M035 | Auto-Tagging (Zero-Shot) | CON IA | `db_manager` → `tag_cache` table | `self.search_filter_var`, `search_tab` |
+| M036 | Confidence Scoring & Threshold | CON IA | `run_ia_video_analysis` → score filter | `ai_results_txt`, `self.settings` |
+| M037 | Fallback Model Router (A→B→Local) | CON IA | `AIPredictorService` → retry logic | `self.ollama_model`, `settings_tab` |
+| M038 | Output Formatter (JSON/MD/CSV) | CON IA | `process_service` → export hook | `_export_search_results`, `filedialog` |
+| M039 | Entity Extraction (People/Places/Brands) | CON IA | `VTT/SRT Parser` → NLP hook | `pending_preview_frame`, `self.db_manager` |
+| M040 | Semantic Search Index Builder | CON IA | `search_engine` → FTS5+AI hybrid | `search_tree`, `self.knowledge_db` |
+
+---
+
+## 📋 FASE 2: AUTOMATIZACIÓN & FLUJO DE TRABAJO (Módulos 041-080)
+*Objetivo: Escalabilidad de lotes, sincronización delta, orquestación asíncrona y métricas operativas.*
+
+| ID | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|----|--------|------|------------------------------|---------------------------|
+| M041 | Async Batch Processor (Thread Pool) | SIN IA | `start_queue_download` → executor | `progress_var`, `self.worker_pool` |
+| M042 | Delta Sync Engine (Only Changes) | SIN IA | `save_config` → diff logic | `self.settings`, `self.config_manager` |
+| M043 | GZIP Compression for Transcripts | SIN IA | `process_service` → storage hook | `self.output_dir`, `self.input_dir` |
+| M044 | Resource Throttler (CPU/RAM Limits) | SIN IA | `settings_tab` → performance card | `telemetry_frame`, `self.root.after()` |
+| M045 | Network Fallback (Offline Queue) | SIN IA | `check_internet_connection` → queue | `status_var`, `self.download_queue` |
+| M046 | Export/Import Pipeline (CSV/JSON) | SIN IA | `tools_menu` → new submenu | `filedialog`, `csv`, `json` |
+| M047 | History DB Logger (Timestamped) | SIN IA | `db_manager` → new `download_history` | `maint_menu`, `open_audit_log` |
+| M048 | Bandwidth Monitor & Limiter | SIN IA | `download_service` → rate calc | `telemetry_frame`, `self.status_var` |
+| M049 | Retry Policy Engine (Configurable) | SIN IA | `validate_online_selected` → retry | `settings_tab` → network card |
+| M050 | Webhook Router (Localhost Only) | SIN IA | `NotificationRouter` → new handler | `settings_tab` → integrations card |
+| M051 | Dashboard Metrics Aggregator | SIN IA | `setup_dashboard_tab` → new widgets | `telemetry_frame`, `canvas` |
+| M052 | Alert Threshold Manager (Red/Yellow/Green) | SIN IA | `settings_tab` → alerts card | `status_var`, `ToastNotification` |
+| M053 | Workspace Profile Switcher | SIN IA | `settings_tab` → profiles card | `self.side_nav`, `self.notebook` |
+| M054 | Keyboard Shortcut Mapper | SIN IA | `BindingManager` → extended | `show_keybindings_editor`, `self.root` |
+| M055 | Drag & Drop Import Handler | SIN IA | `download_tab` → drop zone | `tkinterdnd2` (fallback: `filedialog`) |
+| M056 | Context Menu Advanced | SIN IA | `tree.bind('<Button-3>')` → menu | `self.pending_tree`, `self.tree` |
+| M057 | Multi-Instance Lock Resolver | SIN IA | `ApplicationLock` → enhanced | `self.app_lock`, `messagebox` |
+| M058 | Schema Migration Tool (DB) | SIN IA | `db_manager` → version checker | `self.config_manager`, `self.root.after()` |
+| M059 | State Encryption (AES-256) | SIN IA | `ConfigManager` → encrypt wrapper | `self.security`, `settings_tab` |
+| M060 | Incremental Backup Scheduler | SIN IA | `backup_service` → cron hook | `schedule_tab`, `maint_menu` |
+| M061 | Auto-Tuning Keywords (Historical) | CON IA | `monitor_service` → feedback loop | `include_keywords_var`, `exclude_keywords_var` |
+| M062 | Predictive Scheduling (Peak/Off) | CON IA | `schedule_tab` → AI optimizer | `schedule_tree`, `self.settings` |
+| M063 | Dynamic Throttling (Content Length) | CON IA | `download_service` → AI calc | `settings_tab` → network card |
+| M064 | Semantic Search Index Updater | CON IA | `search_engine` → live sync | `search_tree`, `self.knowledge_db` |
+| M065 | Cross-Reference Linker | CON IA | `knowledge_integrator` → graph | `setup_analyze_tab`, `ai_results_txt` |
+| M066 | Auto-Translation Alignment | CON IA | `process_service` → lang router | `pending_preview_frame`, `scrolledtext` |
+| M067 | Style Normalizer (Corporate Tone) | CON IA | `VTT/SRT Parser` → AI filter | `ai_results_txt`, `self.settings` |
+| M068 | FAQ Generator (From Transcripts) | CON IA | `run_ia_video_analysis` → output | `setup_analyze_tab`, `ai_results_txt` |
+| M069 | Knowledge Gap Analyzer | CON IA | `knowledge_db` → coverage check | `search_tree`, `self.pending_preview_frame` |
+| M070 | Version Comparison (AI Diff) | CON IA | `process_service` → comparator | `setup_analyze_tab`, `scrolledtext` |
+| M071 | Entity Mapping & Timeline | CON IA | `db_manager` → AI enrich | `setup_analyze_tab`, `ai_results_txt` |
+| M072 | Topic Clustering (Unsupervised) | CON IA | `search_engine` → clusterer | `search_facets`, `self.search_tree` |
+| M073 | Risk Scoring (Legal/Compliance) | CON IA | `monitor_service` → AI audit | `setup_analyze_tab`, `ToastNotification` |
+| M074 | Auto-Correction Loop (Self-Heal) | CON IA | `process_service` → AI validator | `ai_results_txt`, `self.settings` |
+| M075 | Prompt Injection Shield | CON IA | `AIPredictorService` → pre-check | `settings_tab` → AI security card |
+| M076 | Adaptive Chunking (Dynamic Size) | CON IA | `run_ia_video_analysis` → splitter | `self.ai_predictor_service`, `OllamaPool` |
+| M077 | Semantic Ranking (Relevance) | CON IA | `search_engine` → AI scorer | `search_tree`, `self.search_filter_var` |
+| M078 | Anonymization via NLP | CON IA | `process_service` → redactor | `pending_preview_frame`, `ai_results_txt` |
+| M079 | Transcript-to-Manual Mapper | CON IA | `ManualContentMerger` → AI hook | `merge_manual_content`, `ai_results_txt` |
+| M080 | Predictive Failure Detection | CON IA | `validate_online_selected` → AI | `status_var`, `ToastNotification` |
+
+---
+
+## 📋 FASE 3: GOBERNANZA ENTERPRISE & PREDICTIVIDAD (Módulos 081-120)
+*Objetivo: Zero-trust, auditoría inmutable, fine-tuning prep, CI/CD gates y recuperación avanzada.*
+
+| ID | Nombre | Tipo | Punto Integración (ADD-ONLY) | Reutilización UI/Frontend |
+|----|--------|------|------------------------------|---------------------------|
+| M081 | Zero-Trust Data Flow Validator | SIN IA | `db_manager` → access control | `self.security`, `settings_tab` |
+| M082 | Immutable Audit Trail (JSON) | SIN IA | `ExportAuditLogger` → new format | `open_audit_log`, `maint_menu` |
+| M083 | Policy-as-Code Engine | SIN IA | `settings_tab` → compliance card | `self.config_manager`, `self.root.after()` |
+| M084 | Dependency Vulnerability Scanner | SIN IA | `tools_menu` → new entry | `maint_menu`, `messagebox` |
+| M085 | CI/CD Gate Validator (Pre-Release) | SIN IA | `tools_menu` → validation submenu | `run_health_check`, `ToastNotification` |
+| M086 | Smoke Test Suite (Fast Checks) | SIN IA | `tools_menu` → CI/CD submenu | `maint_menu`, `status_var` |
+| M087 | Rollback Manager (State Snapshots) | SIN IA | `restore_backup` → versioned | `self.backup_service`, `filedialog` |
+| M088 | Digital Signature Verifier (SHA-256) | SIN IA | `tools_menu` → security submenu | `maint_menu`, `messagebox` |
+| M089 | Multi-Tenant Isolation Router | SIN IA | `ConfigManager` → workspace sep | `settings_tab` → profiles card |
+| M090 | Disaster Recovery Orchestrator | SIN IA | `panic_backup` → enhanced | `maint_menu`, `messagebox` |
+| M091 | Admin CLI for Headless Ops | SIN IA | `tools_menu` → CLI bridge | `tools_menu`, `console` |
+| M092 | Health Check & Self-Diagnosis | SIN IA | `run_health_check` → extended | `health_btn`, `maint_menu` |
+| M093 | Performance Benchmark Suite | SIN IA | `tools_menu` → analytics submenu | `telemetry_frame`, `self.metrics` |
+| M094 | Load Simulator (Stress Test) | SIN IA | `tools_menu` → testing submenu | `maint_menu`, `status_var` |
+| M095 | Schema Migration Dry-Run | SIN IA | `db_manager` → migration test | `self.config_manager`, `messagebox` |
+| M096 | Incremental Backup Compression | SIN IA | `backup_service` → gzip/zstd | `maint_menu`, `filedialog` |
+| M097 | Cross-Device Sync (Local Network) | SIN IA | `settings_tab` → sync card | `self.settings`, `self.root.after()` |
+| M098 | Rate Limit Policy Enforcer | SIN IA | `download_service` → hard cap | `settings_tab` → network card |
+| M099 | Log Anonymization (PII Redaction) | SIN IA | `setup_logging` → pre-handler | `open_log_file`, `maint_menu` |
+| M100 | Dependency Tree Visualizer | SIN IA | `tools_menu` → graph submenu | `maint_menu`, `canvas` |
+| M101 | Predictive Analytics Dashboard | CON IA | `setup_dashboard_tab` → AI tab | `telemetry_frame`, `ai_results_txt` |
+| M102 | Fine-Tuning Dataset Prep | CON IA | `process_service` → export | `tools_menu`, `filedialog` |
+| M103 | Federated Learning Setup (Local) | CON IA | `AIPredictorService` → federator | `settings_tab` → AI advanced |
+| M104 | Self-Healing Pipeline Router | CON IA | `validate_online_selected` → AI | `status_var`, `ToastNotification` |
+| M105 | Entropy Monitor (Content Quality) | CON IA | `process_service` → entropy calc | `telemetry_frame`, `self.log_area` |
+| M106 | Policy Compliance via LLM | CON IA | `monitor_service` → AI auditor | `setup_analyze_tab`, `ai_results_txt` |
+| M107 | Dynamic Role Assignment (AI) | CON IA | `settings_tab` → access control | `self.security`, `manage_channels` |
+| M108 | Automated SLA Reporting | CON IA | `tools_menu` → reports submenu | `maint_menu`, `export_kb` |
+| M109 | Predictive Resource Allocation | CON IA | `WorkerPool` → AI scaler | `telemetry_frame`, `self.settings` |
+| M110 | Cross-Lingual Consistency Check | CON IA | `process_service` → translator | `ai_results_txt`, `pending_preview_frame` |
+| M111 | Automated Documentation Gen | CON IA | `DocUpdater` → AI writer | `_show_doc_updater_dialog`, `ai_results_txt` |
+| M112 | AI-Driven Quality Gates | CON IA | `run_health_check` → AI hook | `health_btn`, `maint_menu` |
+| M113 | Context-Aware Fallback Strategy | CON IA | `AIPredictorService` → fallback | `settings_tab` → AI config |
+| M114 | Strategic Roadmap Generator | CON IA | `tools_menu` → planning submenu | `ai_results_txt`, `maint_menu` |
+| M115 | Automated Compliance Auditing | CON IA | `ExportAuditLogger` → AI filter | `open_audit_log`, `maint_menu` |
+| M116 | Predictive Failure Simulation | CON IA | `tools_menu` → testing submenu | `maint_menu`, `status_var` |
+| M117 | Semantic Deduplication at Scale | CON IA | `db_manager` → AI indexer | `search_tree`, `self.knowledge_db` |
+| M118 | Cross-Reference Consistency AI | CON IA | `knowledge_integrator` → checker | `setup_analyze_tab`, `ai_results_txt` |
+| M119 | Dynamic Prompt Optimizer | CON IA | `AIPredictorService` → tuner | `ai_system_prompt`, `settings_tab` |
+| M120 | Enterprise Knowledge Graph Builder | CON IA | `search_engine` → graph DB | `search_tree`, `setup_analyze_tab` |
+
+---
+
+## 📚 PROMPTS & CASOS DE USO (Plantilla Integrable)
+> Guardar en `docs/YOUTUBE_IMPROVEMENTS_ELITE.md`
+
+| Módulo Tipo | Prompt IA / Usuario | Principiante | Intermedio | Corporate | Problema Real Solucionado |
+|-------------|---------------------|--------------|------------|-----------|---------------------------|
+| **SIN IA (Validación/Flujo)** | `"Aplica throttling de 3s entre peticiones, valida timestamps crecientes y persiste la cola en JSON antes de cerrar."` | Evita bloqueos por rate-limit y recupera descargas si se apaga el PC. | Configura prioridades y límites de ancho de banda por horario. | Cumplimiento de políticas de red corporativa y auditoría de tráfico. | Pérdida de trabajo por cierre abrupto, bloqueo de IP por exceso de requests. |
+| **SIN IA (Persistencia/Auditoría)** | `"Genera logs inmutables, rota archivos >5MB y aplica encriptación AES-256 a credenciales y rutas sensibles."` | Protege credenciales sin saber configurar firewalls. | Exporta historial de operaciones para revisar fallos recurrentes. | Trazabilidad ISO 27001, cumplimiento de políticas de retención de datos. | Fugas de claves API, logs corruptos, imposibilidad de rastrear cambios. |
+| **CON IA (Semántica/Contenido)** | `"Extrae entidades, resume en 3 longitudes, detecta tono y categoriza automáticamente según matriz KDP/SOE."` | Organiza transcripciones por tema sin leerlas completas. | Combina filtros manuales con categorías IA para curación rápida. | Pipeline de ingesta automática con clasificación por departamento/rol. | Sobrecarga cognitiva al revisar +100 transcripciones, pérdida de insights clave. |
+| **CON IA (Calidad/Predictivo)** | `"Evalúa coherencia, puntúa legibilidad, detecta contradicciones y sugiere keywords históricamente aceptadas."` | Mejora calidad de contenido sin conocimientos de redacción. | Ajusta umbrales de aceptación/rechazo basados en feedback previo. | Estandarización de calidad editorial y reducción de falsos negativos. | Ingesta de contenido irrelevante, inconsistencias en manuales, duplicados semánticos. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **ADD_ONLY Estricto:** Crear `app/services/youtube_queue_engine.py`, `app/services/transcript_validator.py`, `app/services/ai_semantic_processor.py`. Envolver métodos existentes (`start_queue_download`, `validate_online_selected`, `run_ia_video_analysis`) sin alterar su firma.
+2. **Reutilización Frontend:** Inyectar en `settings_tab` (`create_card`), `tools_menu`, `maint_menu`, `telemetry_frame`, `ai_results_txt`, `pending_tree`, `search_tree`. No crear nuevas ventanas; usar modales `Toplevel` existentes o paneles laterales.
+3. **Indentación:** 4 espacios estrictos. Tkinter/callbacks alineados. `self.root.after(0, ...)` para actualizaciones UI. Validar `winfo_exists()` antes de renderizar.
+4. **Seguridad/Thread-Safety:** Todo procesamiento IA o validación pesada → `threading.Thread(daemon=True)`. Fallback a lógica determinista si Ollama falla. Logs estructurados vía `self.log()`.
+5. **Persistencia:** Usar `ai_audit.json`, `transcript_cache.db`, `queue_state_v2.json`, `enterprise_policies.json`. No tocar `settings.json` base; usar `setdefault()` o capas de configuración.
+
+---
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear estructura de servicios en `app/services/` con los 3 archivos base (empty + docstrings).
+2. Inyectar hooks en `download_tab`, `settings_tab`, `maint_menu` para activar módulos Fase 1.
+3. Configurar `AIPredictorService` y `OllamaPool` con chunking, fallback y auditoría.
+4. Documentar prompts y casos de uso en `docs/YOUTUBE_IMPROVEMENTS_ELITE.md`.
+5. Validar que `start_queue_download`, `validate_online_selected`, `run_ia_video_analysis` operen con la nueva capa sin perder estado ni romper UI.
+
+¿Deseas que profundice en la **arquitectura de orquestación de pipelines determinista → IA** o prefieres que detallemos la **estrategia de aislamiento de datos y zero-trust para entornos multi-usuario** antes de la integración?
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear archivos de servicio: `app/services/youtube_auth_manager.py`, `app/services/download_throttle.py`, `app/services/subtitle_validator.py`, `app/services/handle_cache_resolver.py`.
+2. Inyectar `create_card("Autenticación YouTube")` y `create_card("Throttling & Red")` en `settings_tab` reutilizando `ttk` widgets existentes.
+3. Extender `NotificationRouter` y `_process_notification_summary` para modo resumen por lotes.
+4. Añadir tabla `download_history` y `handle_cache` en `DatabaseManager` sin alterar estructura actual.
+5. Extender `schedule_tab` con tipo `"YOUTUBE_QUEUE"` vinculando a `start_queue_download()`.
+6. Documentar prompts y casos de uso en `docs/YOUTUBE_ENHANCEMENTS_ELITE.md`.
+7. Validar que `download_service`, `monitor_service`, `validate_online_selected()` y `check_session_state()` operen con las nuevas capas sin perder estado previo ni romper UI.
+
+¿Deseas que profundice en la **estrategia de inyección de cookies seguras sin exposición en logs** o prefieres que detallemos la **arquitectura de throttling dinámico con ajuste en caliente** antes de la integración?S

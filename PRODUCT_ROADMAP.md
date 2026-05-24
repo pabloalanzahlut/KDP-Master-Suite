@@ -1,17 +1,20 @@
 # 🗺️ Product Roadmap - KDP Master Suite
 
-**Versión actual:** 3.5.1  
+**Versión actual:** 3.5.2  
 **Última actualización:** 2026-05-24
 
 **Visión**: Convertirse en el sistema operativo de conocimiento KDP definitivo, automatizando el flujo de extracción, organización y clasificación de conocimiento de YouTube al ecosistema de publicación digital.
 
-**Pipeline (v3.5.1+):**
+**Pipeline (v3.5.2+):**
 ```
 YouTube → Transcripción → Base de Conocimiento (KB)
                               ↕ SyncEngine (Reconciliación Atómica)
                               ↕ ErrorHandlerEngine (Clasificación & Recuperación)
                               ↕ AuditEngine (Auditoría & Compliance ISO 27001/SOC2)
                               ↕ MetricsEngine (Métricas & Diagnóstico en Tiempo Real)
+                              ↕ SemanticEngine IA (Predicción de Fallos & Clasificación Semántica)
+                              ↕ AIWorkflow IA (Auto-Reconciliación Asistida & Alertas Proactivas)
+                              ↕ AIGovernance IA (Recuperación Inteligente & Reportes Forenses)
 ```
 
 ---
@@ -40,7 +43,7 @@ YouTube → Transcripción → Base de Conocimiento (KB)
   - ✅ Pipeline simplificado YouTube → KB.
   - ✅ Categoría "Matriz de Roles (GEM)" eliminada.
 
-## 📅 Q2 2026: Automatización y Productividad (v3.4.x - v3.5.1)
+## 📅 Q2 2026: Automatización y Productividad (v3.4.x - v3.5.2)
 
 **Foco**: Automatizar flujos de trabajo y mejorar la productividad.
 
@@ -55,6 +58,9 @@ YouTube → Transcripción → Base de Conocimiento (KB)
   - ✅ **ErrorHandlerEngine**: Clasificación determinista, recuperación automática, PII Redaction
   - ✅ **AuditEngine**: Auditoría ISO 27001/SOC2, compliance, health report, detección anomalías
   - ✅ **MetricsEngine**: Métricas tiempo real, benchmarking, diagnóstico causa raíz, compresión estado
+  - ✅ **SemanticEngine IA**: Predicción de fallos, clasificación semántica, optimización reconciliación
+  - ✅ **AIWorkflow IA**: Alertas proactivas, orden semántico, recuperación inteligente, scripts
+  - ✅ **AIGovernance IA**: Frecuencia adaptativa, corrupción, forense, duplicados semánticos
 
 ## 📅 Q3 2026: Robustez y Experiencia de Usuario (v3.5.x+)
 
@@ -101,8 +107,9 @@ YouTube → Transcripción → Base de Conocimiento (KB)
 
 | Versión | Fecha | Cambios |
 |---------|----------|--------|
-| 3.5.1 | 2026-05-24 | FASE SYNC F2: AuditEngine (15 módulos) + MetricsEngine (15 módulos) |
-| 3.5.0 | 2026-05-24 | FASE SYNC F1: SyncEngine (15 módulos) + ErrorHandlerEngine (15 módulos) |
+| 3.5.2 | 2026-05-24 | FASE SYNC F3: Semantic IA (10) + AIWorkflow IA (10) + AIGovernance IA (10) |
+| 3.5.1 | 2026-05-24 | FASE SYNC F2: AuditEngine (15) + MetricsEngine (15) |
+| 3.5.0 | 2026-05-24 | FASE SYNC F1: SyncEngine (15) + ErrorHandlerEngine (15) |
 | 3.4.13 | 2026-05-22 | FASE P2: Soporte multi-plataforma Tcl/Tk (Linux/macOS/Conda), alertas obsolescencia |
 | 3.4.12 | 2026-05-22 | FASE P1: Validación schema build_config, runtime Tcl/Tk en UI, diagnóstico `--debug-tcl` |
 | 3.4.11 | 2026-05-22 | FASE P0: Cache persistente Tcl/Tk, fallback inteligente, export JSON diagnóstico |

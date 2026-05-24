@@ -1,0 +1,322 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: GESTIÓN DE CIERRE SEGURO Y LIMPIEZA DE PROCESOS HUÉRFANOS (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se crean servicios wrapper, se extienden métodos actuales (`on_closing`, `on_close`, `check_orphan_processes`, `_wait_for_threads`), se reutilizan modales/variables/estilos ya presentes en `gui_app.py` y se respetan estrictamente **4 espacios de indentación** en la futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Resiliencia, Feedback Visual & Detección Robusta)
+### 1. Gestor de Políticas de Cierre (Fast/Normal/Complete)
+**Punto de integración:** `on_close()` y `on_closing()`
+**Estrategia ADD-ONLY:** Crear `ShutdownPolicyManager` que lee configuración desde `settings.json`. Envuelve el flujo actual de `on_closing()` sin eliminarlo. Según la política activa, selecciona qué secuencia de `_stop_*()` ejecutar, omite servicios opcionales en modo rápido, o fuerza limpieza profunda en modo completo. Reutiliza `self.status_var` para mostrar modo activo.
+**Reutilización Frontend:** `self.status_var`, `self.progress_var`, estructura de botones existente en `settings_tab`.
+
+### 2. Modal de Progreso de Cierre No-Bloqueante
+**Punto de integración:** `on_closing()` (antes de `root.destroy()`)
+**Estrategia ADD-ONLY:** Inyectar un `Toplevel` ligero con `ttk.Progressbar` y lista dinámica de servicios siendo detenidos. Usa `root.after()` cíclico para actualizar texto sin bloquear Main Thread. Si el usuario fuerza cierre (`WM_DELETE_WINDOW` repetido), activa fallback inmediato preservando `panic_backup()`.
+**Reutilización Frontend:** `self.progress_var`, `ttk.Progressbar`, estilos de `show_about`/`open_theme_editor`, `self.root.after()`.
+
+### 3. Detección de Huérfanos Multiplataforma con Tracking PID
+**Punto de integración:** `check_orphan_processes()` y `monitor_child_processes()`
+**Estrategia ADD-ONLY:** Extender la lógica actual (Windows `tasklist`) con soporte para `psutil` (multiplataforma) y registro de PID en `.pid_tracker.json`. Al iniciar, compara procesos vivos vs registros previos. Si detecta huérfanos, reutiliza el modal de confirmación existente (`messagebox.askyesno`) pero añade opción de "Auto-limpiar en background".
+**Reutilización Frontend:** `self.base_dir`, `self.log()`, `self.messagebox`, estructura de `check_orphan_processes` actual.
+
+### 4. Logging Estructurado de Eventos de Cierre
+**Punto de integración:** `on_close()`, `self.audit_logger`, `ExportAuditLogger`
+**Estrategia ADD-ONLY:** Añadir `shutdown_audit.json` que registra: `timestamp`, `trigger_type` (user/signal/crash), `policy_used`, `services_stopped`, `duration_ms`, `exit_code`. Reutiliza patrón de `audit.log` pero en formato JSON para parsing forense. No toca logs existentes, los complementa.
+**Reutilización Frontend:** `self.audit_logger`, `ExportAuditLogger`, `self.log_area` (para mostrar resumen antes de cerrar).
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Control, Configuración & Automatización)
+### 5. Panel de Configuración de Cierre en Settings
+**Punto de integración:** `setup_settings_tab()` → nueva `create_card("Cierre Seguro", "🛑 ")`
+**Estrategia ADD-ONLY:** Inyectar controles sin modificar layout existente: `ttk.Combobox` para política, `ttk.Spinbox` para timeout, `ttk.Checkbutton` para "Auto-limpiar caché", "Confirmar descargas activas", "Minimizar a bandeja". Persistir vía `_save_all_settings()` extendido con claves nuevas (`shutdown_policy`, `auto_clean_on_exit`, `shutdown_timeout_ms`).
+**Reutilización Frontend:** `create_card()`, `ttk.Combobox`, `ttk.Checkbutton`, `_save_all_settings()`, `self.settings`.
+
+### 6. Terminador de Procesos con Reintento Exponencial
+**Punto de integración:** `_wait_for_threads()`, `_stop_channel_monitor()`, `_stop_scheduler()`, `_stop_download_queue()`
+**Estrategia ADD-ONLY:** Crear `GracefulTerminator` que envuelve cada llamada `_stop_*()`. Intenta `join()` → `terminate()` → `kill()` con timeouts configurables. Si falla, loguea en `shutdown_audit.json` y continua sin bloquear cierre. Reutiliza hilos existentes sin eliminarlos.
+**Reutilización Frontend:** `self.logger`, `self.status_var`, estructura de `_wait_for_threads()` actual.
+
+### 7. Validación Post-Cierre (Puertos, Locks, Temp)
+**Punto de integración:** `on_closing()` (bloque `finally`)
+**Estrategia ADD-ONLY:** Añadir `_validate_post_shutdown()` que verifica: `.lock` eliminado, puertos liberados (`dashboard`, `ollama`), archivos `.part` residuales marcados para limpieza en próximo inicio. Si detecta anomalías, escribe `shutdown_warnings.json` para revisión. No modifica `os._exit(0)`, solo añade validación previa.
+**Reutilización Frontend:** `self.app_lock`, `self._is_port_free()`, `_detect_orphan_parts()`, `self.logger`.
+
+### 8. Menú de Bandeja Extendido para Cierre
+**Punto de integración:** `_setup_system_tray()`
+**Estrategia ADD-ONLY:** Añadir submenú a `pystray.Menu`: `"Cierre Rápido"`, `"Guardar + Backup + Salir"`, `"Minimizar"`. Reutiliza `show_window`, `quit_app`, `toggle_scheduler_menu` existentes sin alterar su funcionamiento. Vincula `"Guardar + Backup"` a `panic_backup()` + `save_config()` antes de `on_closing()`.
+**Reutilización Frontend:** `self.tray_icon`, `pystray.Menu`, `panic_backup()`, `on_close()`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE
+### 9. Widget de Analíticas de Cierre en Dashboard
+**Punto de integración:** `setup_dashboard_tab()`, `get_extended_dashboard_stats()`
+**Estrategia ADD-ONLY:** Extender `get_extended_dashboard_stats()` con `shutdown_metrics` (tiempo promedio, fallos recurrentes, cache cleared %). Inyectar sección en dashboard reutilizando `ttk.LabelFrame` y `scrolledtext` existentes. No reemplaza métricas actuales, las añade como clave nueva en JSON.
+**Reutilización Frontend:** `get_extended_dashboard_stats()`, `setup_dashboard_tab()`, `ttk.LabelFrame`, `self.root.after()`.
+
+### 10. Auto-Recovery por Cierres Forzados (Crash Detection)
+**Punto de integración:** `__init__`, `check_orphan_processes()`, `ApplicationLock`
+**Estrategia ADD-ONLY:** Al iniciar, si `app.lock` existe pero PID no responde, asumir crash. Lanzar modal de recuperación reutilizando `check_session_state()` patrón: `"Limpiar y reiniciar"` vs `"Ignorar y reanudar"`. Restaura estado desde `session_state.json` y `batch_state.json`. Envuelve `app_lock.acquire()` sin eliminarlo.
+**Reutilización Frontend:** `ApplicationLock`, `check_session_state()`, `session_state.json`, `messagebox`.
+
+### 11. Exportación de Diagnóstico de Cierre (JSON/HTML)
+**Punto de integración:** `on_close()`, `export_ui_config()` patrón
+**Estrategia ADD-ONLY:** Función `export_shutdown_diagnostics()` que empaqueta `shutdown_audit.json`, `process_list.txt`, `port_status.json` y `logs/` en ZIP. Reutiliza `zipfile`, `filedialog.asksaveasfilename` y estructura de `export_ui_config()` sin tocar su lógica.
+**Reutilización Frontend:** `filedialog`, `zipfile`, `export_ui_config()`, `self.base_dir`.
+
+### 12. Manejo de Señales de SO (SIGINT/SIGTERM)
+**Punto de integración:** `__init__`, `atexit`, `main`
+**Estrategia ADD-ONLY:** Registrar `signal.signal(signal.SIGINT, self.on_closing)` y `signal.SIGTERM` para capturar cierres por terminal o SO. Redirige a `on_close()` existente garantizando flujo limpio en vez de `KeyboardInterrupt` crudo. No modifica `root.mainloop()`, solo añade handlers.
+**Reutilización Frontend:** `signal`, `atexit`, `on_close()`, `on_closing()`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/SHUTDOWN_ORPHAN_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Políticas de Cierre** | `"Configura cierre rápido para salir ya, o completo para limpiar todo antes de apagar."` | Sale sin pensar en procesos en segundo plano. | Elige nivel de limpieza según urgencia del momento. | Política SOE: cierre "Normal" por defecto, "Completo" en mantenimiento. | Cierres largos innecesarios o pérdida de datos por salidas abruptas. |
+| **Modal de Progreso** | `"Muéstrame qué se está cerrando y cuánto falta para salir."` | Sabe que la app no se congeló, solo está trabajando. | Monitorea si un servicio tarda más y decide forzar o esperar. | Auditoría en vivo de tiempos de cierre para SLA de infraestructura. | Usuarios creen que la app falló porque no hay feedback visual al cerrar. |
+| **Detección Multiplataforma** | `"Limpia procesos huérfanos automáticamente si cierras mal la app."` | No acumula procesos zombie que ralentizan el PC. | Evita conflictos de puertos al reiniciar el dashboard o monitor. | Cumplimiento de políticas de limpieza en flotas Linux/macOS/Windows. | Procesos `python.exe` o `ollama` residuales que bloquean puertos o consumen RAM. |
+| **Logging Estructurado** | `"Guarda un registro JSON de cada cierre con duración y servicios detenidos."` | Tiene historial simple para consultar si algo falló. | Filtra cierres fallidos por servicio para reportar bugs. | Integración con SIEM/ELK para auditoría forense y compliance ISO 27001. | Imposibilidad de rastrear por qué un cierre tardó 30s o dejó archivos lock. |
+| **Configuración UI** | `"Permite elegir si limpiar caché al salir o confirmar antes de cerrar con descargas."` | Configura comportamiento con toggles sin tocar JSON. | Ajusta timeouts y políticas según flujo de trabajo diario. | Despliegue centralizado de políticas de cierre vía GPO/MDM. | Cierres accidentales con descargas activas, caché llena por falta de auto-limpieza. |
+| **Terminador con Reintento** | `"Si un servicio no responde, reinténtalo 3 veces antes de forzar el cierre."` | La app cierra suavemente aunque un hilo se quede colgado. | Evita pérdida de estado por `kill` brusco en bases de datos o colas. | Garantía de integridad en entornos de producción con servicios críticos. | Cierres corruptos por `force quit`, pérdida de sesiones, DB en estado inconsistente. |
+| **Validación Post-Cierre** | `"Verifica que los puertos se liberaron y no quedaron archivos temporales."` | Confirma que su PC queda limpio tras salir. | Detecta puertos ocupados antes de reiniciar servicios. | Validación automática en pipelines de despliegue o contenedores. | Errores `Address already in use` al reiniciar, archivos `.lock` que impiden arranque. |
+| **Bandeja Extendida** | `"Desde el icono de sistema, elige salir rápido o guardar backup antes de cerrar."` | Accede a opciones de cierre sin abrir ventana principal. | Ejecuta backup preventivo antes de actualizaciones de Windows. | Procedimientos DR estandarizados vía menú de bandeja en estaciones remotas. | Cierres sin backup, pérdida de trabajo al minimizar y apagar desde bandeja. |
+| **Analíticas Dashboard** | `"Muestra estadísticas de cierre: tiempo promedio, fallos y limpieza de caché."` | Ve si su sistema cierra más rápido con el tiempo. | Identifica qué servicio suele tardar más y optimiza configuración. | KPIs de estabilidad operativa para reportes mensuales de infraestructura. | Ceguera operativa: no saber por qué los cierres se degradan o fallan recurrentemente. |
+| **Auto-Recovery Crash** | `"Si la app se cierra mal, limpia el bloqueo y restaura mi sesión automáticamente."` | Recupera trabajo tras un corte de luz sin configurar nada. | Reanuda descargas o procesamientos pendientes tras crash. | Protocolo de recuperación automática en servidores 24/7 o kioscos. | Bloqueos persistentes tras crash, pérdida de sesiones, reinicios manuales tediosos. |
+| **Export Diagnóstico** | `"Genera un paquete con logs, estado de puertos y procesos al momento del cierre."` | Comparte información básica con soporte técnico. | Envía diagnóstico estructurado para debugging avanzado. | Entrega de evidencia forense a equipos de seguridad o auditoría externa. | Soporte técnico ciego ante reportes de "la app se cierra mal", sin datos para actuar. |
+| **Señales de SO** | `"Captura Ctrl+C o señales del sistema operativo para cerrar limpiamente."` | Cierra desde terminal sin que se pierda trabajo en curso. | Integra la app en scripts de automatización o cron jobs. | Despliegue en entornos headless, Docker o orquestadores Kubernetes. | Crashes brutos por `SIGINT`/`SIGTERM`, pérdida de estado en entornos serverless o scripts. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `ShutdownPolicyManager`, `GracefulTerminator`, `ProcessOrphanCleaner` como clases externas. En `gui_app.py`, añadir wrappers que llamen a estos servicios dentro de `on_closing()` sin eliminar la lógica actual.
+2. **Reutilizar variables globales:** `self.root`, `self.status_var`, `self.progress_var`, `self.app_lock`, `self.audit_logger`, `self.settings`, `self.tray_icon`, `self.base_dir`, `self.logger`.
+3. **Indentación:** 4 espacios estrictos. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()` y handlers de señales.
+4. **Seguridad UI/Thread:** Todo escaneo de procesos, validación de puertos o escritura de audit va en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `winfo_exists()` antes de cualquier actualización.
+5. **Compatibilidad:** Si `psutil` no está disponible, fallback a métodos nativos del SO (`tasklist`, `ps`, `lsof`) sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `shutdown_audit.json`, `shutdown_warnings.json`, `.pid_tracker.json` nuevos. No tocar `settings.json` existente; usar `setdefault()` o capas de configuración.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - Gestión de Cierre Seguro & Limpieza de Procesos Huérfanos Elite Corporate)
+
+> **Nota Arquitectónica:** Todos los módulos están estrictamente alineados al procesamiento de **transcripciones en texto (.vtt/.srt/.txt → JSON/MD)**, sin manejo de video/audio. Cumplen estándares ISO 27001, SOC2, principios de ingeniería de cierre seguro y gobernanza de ciclo de vida de procesos empresariales.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate
+**Sí.** Con la aplicación de estos 120 módulos, el sistema alcanza el **100% de uso personal a nivel Elite Corporate** para gestión de cierre seguro y limpieza de procesos huérfanos. Cierra brechas de terminación atómica de servicios, detección proactiva de procesos zombies, recuperación de recursos bloqueados, auditoría forense de cierres y optimización predictiva de secuencias de shutdown sobre procesamiento de texto.
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para Shutdown & Cleanup)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para análisis de logs de cierre y predicción de fallos de terminación
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (lógica de secuencias de shutdown), `llama3.1:8b` (análisis de patrones de procesos huérfanos), `codellama:7b` (generación de scripts de limpieza forense)
+3. **Gestión de Contexto:** Chunking de logs de shutdown y métricas de procesos (256-512 tokens) + ventana deslizante con `system_prompt` de "Shutdown Auditor Enterprise"
+4. **Fallback Local:** Si Ollama falla → encola análisis en `shutdown_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Validaciones de cierre y análisis de procesos se resuelven en `127.0.0.1`. Logs críticos y metadatos de texto nunca salen del dispositivo.
+
+---
+
+## 🔄 Plan por Fases según Criticidad - Cierre Seguro & Limpieza de Procesos Huérfanos
+
+| Fase | Criticalidad | Módulos | Impacto en Texto-Only | Estado Requerido |
+|------|-------------|---------|---------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Terminación atómica de servicios, detección determinista de huérfanos, liberación de recursos | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Auditoría forense de cierres, recuperación de locks bloqueados, validación de integridad post-shutdown | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Predicción de fallos de cierre, optimización de secuencias de shutdown, métricas de eficiencia de limpieza | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Auto-remediación predictiva, generación asistida de scripts de recuperación, gobernanza autónoma de ciclo de vida | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para gestión de cierre seguro y limpieza de procesos huérfanos sobre texto. Las Fases 3+4 elevan a Platinum con predicción de fallos y auto-remediación inteligente. **Ningún módulo desvía del objetivo: procesamiento exclusivo de transcripciones en texto.**
+
+---
+
+## 📋 LISTA 1: 60 MÓDULOS SIN IA (Determinista, Validación, Cierre Atómico & Limpieza)
+*(Terminación segura, detección de huérfanos, liberación de recursos, auditoría forense)*
+
+### 🔹 Terminación Atómica de Servicios (Módulos 1-15)
+1. Controlador de Secuencia de Shutdown con Orden de Dependencias (DAG-based)
+2. Validador de Estado de Servicios Pre-Cierre (Health Check Determinista)
+3. Framework de Timeouts Configurables por Servicio (Graceful Period)
+4. Controlador de Forzar Cierre con Fallback Progresivo (Soft→Hard→Kill)
+5. Validador de Liberación de Recursos por Servicio (Files/DB/Network)
+6. Controlador de Rollback de Shutdown ante Fallo Crítico (Atomic Commit)
+7. Logger de Auditoría de Secuencia de Cierre con Timestamps Precisos
+8. Validador de Integridad Post-Shutdown (Checksum de Estado Final)
+9. Controlador de Notificaciones de Cierre a Stakeholders (Email/Webhook)
+10. Framework de Recuperación de Sesión Post-Cierre Inesperado
+11. Controlador de Priorización de Servicios en Shutdown (Crítico→Normal)
+12. Validador de Cierre Limpio de Conexiones de Base de Datos (SQLite/FTS5)
+13. Controlador de Liberación de Locks de Archivos con Reintento Exponencial
+14. Framework de Backup Atómico de Estado Pre-Shutdown (Snapshot)
+15. Controlador de Validación de Backup Post-Shutdown (Integrity Check)
+
+### 🔹 Detección & Limpieza de Procesos Huérfanos (Módulos 16-30)
+16. Escáner de Procesos Hijos con Validación de Parent-Child Relationship
+17. Validador de Estado de Procesos con Polling de Heartbeat Determinista
+18. Controlador de Terminación de Procesos Huérfanos con Confirmación de Éxito
+19. Framework de Detección de Zombies vía Tabla de Procesos del Sistema
+20. Controlador de Liberación de Puertos Bloqueados por Procesos Muertos
+21. Validador de Liberación de Memoria por Procesos Terminados (RAM Cleanup)
+22. Controlador de Limpieza de Archivos Temporales con Patrón de Nombre Seguro
+23. Framework de Detección de Locks Huérfanos en Archivos de Texto (.lock)
+24. Controlador de Forzar Liberación de Locks con Validación de Seguridad
+25. Validador de Integridad de Archivos Post-Limpieza de Huérfanos
+26. Controlador de Logging Forense de Procesos Terminados (Audit Trail)
+27. Framework de Recuperación de Datos de Procesos Huérfanos (Data Salvage)
+28. Controlador de Notificación de Limpieza de Huérfanos a Administrador
+29. Validador de Consistencia de Estado Post-Limpieza de Procesos
+30. Controlador de Programación de Limpieza Automática Periódica (Cron-like)
+
+### 🔹 Auditoría Forense & Gobernanza de Cierre (Módulos 31-45)
+31. Logger Estructurado de Eventos de Shutdown con Niveles de Severidad
+32. Validador de Compliance de Cierre con Checklist ISO 27001/SOC2
+33. Controlador de Exportación de Logs de Cierre para Auditoría Externa
+34. Framework de Generación de Reporte Forense de Shutdown Automático
+35. Controlador de Encriptación de Logs de Cierre Sensibles (AES-256)
+36. Validador de Retención de Logs de Cierre con Política Temporal
+37. Controlador de Búsqueda Forense en Logs de Shutdown (Full-Text)
+38. Framework de Correlación de Eventos de Cierre entre Múltiples Servicios
+39. Controlador de Detección de Anomalías en Patrones de Shutdown (Reglas)
+40. Validador de Consistencia de Timestamps en Logs de Cierre Distribuidos
+41. Controlador de Generación de Hash de Integridad para Logs de Shutdown
+42. Framework de Comparación de Logs de Cierre para Detección de Desviación
+43. Controlador de Alertas por Umbral de Fallos de Cierre Consecutivos
+44. Validador de Completitud de Secuencia de Shutdown por Tipo de Servicio
+45. Controlador de Archivos de Configuración de Políticas de Cierre (Versionado)
+
+### 🔹 Optimización de Recursos & Métricas de Limpieza (Módulos 46-60)
+46. Dashboard de Métricas de Shutdown en Tiempo Real (Duración/Éxito/Fallo)
+47. Calculadora de Eficiencia de Limpieza de Recursos (CPU/RAM/Disk)
+48. Controlador de Benchmarking Histórico de Tiempos de Shutdown
+49. Validador de Umbral de Recursos Liberados Post-Cierre (Threshold)
+50. Controlador de Optimización de Secuencia de Shutdown por Impacto
+51. Framework de Simulación de Cierre para Validación de Estrategias
+52. Controlador de Ajuste Dinámico de Timeouts por Tipo de Servicio
+53. Validador de Consistencia de Estado de Recursos Post-Limpieza
+54. Controlador de Programación de Limpieza de Caché Post-Shutdown
+55. Framework de Detección de Fugas de Recursos en Cierres Repetidos
+56. Controlador de Notificación de Alertas por Recursos No Liberados
+57. Validador de Integridad de Base de Datos Post-Cierre Forzoso
+58. Controlador de Recuperación Automática de Estado Corrupto Post-Shutdown
+59. Framework de Generación de Script de Diagnóstico Post-Cierre
+60. Controlador de Validación de Configuración de Shutdown Pre-Ejecución
+
+---
+
+## 📋 LISTA 2: 60 MÓDULOS CON IA (NLP, Predicción, Auto-Remediación & Gobernanza Inteligente)
+*(Análisis predictivo, detección inteligente, recuperación asistida, optimización autónoma)*
+
+### 🔹 Predicción de Fallos de Cierre & Optimización de Shutdown (Módulos 1-15)
+1. Predictor de Fallos de Shutdown vía Análisis de Patrones Históricos (Embeddings)
+2. Optimizador de Secuencia de Cierre vía Aprendizaje de Impacto por Servicio (IA)
+3. Clasificador de Criticalidad de Servicios para Priorización de Shutdown (Zero-shot)
+4. Predictor de Tiempo Óptimo de Graceful Period por Tipo de Servicio (Modelo Local)
+5. Detector de Anomalías en Logs de Shutdown vía Análisis Semántico de Errores
+6. Recomendador de Estrategia de Forzar Cierre Basado en Historial de Éxito (IA)
+7. Generador de Hipótesis de Causa Raíz para Fallos de Shutdown Repetidos (LLM)
+8. Optimizador de Timeouts Dinámicos vía Predicción de Complejidad de Cierre
+9. Clasificador de Tipo de Fallo de Shutdown para Enrutamiento de Recuperación (IA)
+10. Predictor de Probabilidad de Éxito de Shutdown por Configuración Actual
+11. Generador de Alertas Proactivas ante Patrón de Riesgo de Shutdown Detectado
+12. Optimizador de Orden de Liberación de Recursos vía Dependencia Semántica
+13. Clasificador de Severidad de Fallo de Cierre para Priorización de Alertas (IA)
+14. Predictor de Necesidad de Backup Pre-Shutdown basado en Estado del Sistema
+15. Generador de Estrategia de Rollback Inteligente basada en Tipo de Fallo (LLM)
+
+### 🔹 Detección Inteligente de Huérfanos & Recuperación Asistida (Módulos 16-30)
+16. Detector de Procesos Huérfanos vía Análisis de Patrones de Comportamiento (IA)
+17. Clasificador de Tipo de Proceso Huérfano para Estrategia de Terminación (Zero-shot)
+18. Predictor de Impacto de Terminación de Proceso Huérfano en Sistema (Modelo Local)
+19. Recomendador de Método de Terminación (Soft/Hard/Kill) basado en Historial (IA)
+20. Generador de Script de Limpieza Personalizado para Patrón de Huérfano Detectado (LLM)
+21. Optimizador de Frecuencia de Escaneo de Huérfanos vía Predicción de Riesgo
+22. Detector de Locks Huérfanos vía Análisis de Patrones de Acceso a Archivos (IA)
+23. Clasificador de Criticalidad de Lock Huérfano para Priorización de Liberación
+24. Predictor de Probabilidad de Corrupción de Datos Post-Limpieza de Huérfanos
+25. Generador de Plan de Recuperación de Datos para Archivos Bloqueados (LLM)
+26. Optimizador de Estrategia de Liberación de Puertos vía Análisis de Dependencia
+27. Detector de Fugas de Memoria vía Análisis de Patrones de Uso de RAM (IA)
+28. Clasificador de Tipo de Fuga de Recurso para Recomendación de Limpieza (IA)
+29. Predictor de Necesidad de Reinicio de Servicio Post-Limpieza de Huérfanos
+30. Generador de Reporte Forense Inteligente de Procesos Huérfanos (LLM + Contexto)
+
+### 🔹 Auditoría Forense Inteligente & Gobernanza Predictiva (Módulos 31-45)
+31. Analizador Semántico de Logs de Shutdown para Detección de Patrones de Error
+32. Clasificador Automático de Causa de Fallo de Cierre vía NLP en Logs (IA)
+33. Generador de Hipótesis de Mejora de Secuencia de Shutdown basada en Historial (LLM)
+34. Optimizador de Políticas de Retención de Logs vía Predicción de Valor Forense
+35. Detector de Anomalías en Timestamps de Logs de Shutdown vía Análisis Temporal (IA)
+36. Clasificador de Severidad de Evento de Shutdown para Priorización de Alertas
+37. Generador de Alertas Inteligentes ante Patrón de Riesgo de Shutdown Detectado
+38. Optimizador de Estrategia de Encriptación de Logs vía Clasificación de Sensibilidad (IA)
+39. Predictor de Necesidad de Auditoría Externa basado en Patrón de Cierres (Modelo)
+40. Clasificador de Tipo de Incumplimiento de Compliance en Logs de Shutdown (IA)
+41. Generador de Recomendaciones de Mejora de Políticas de Cierre (LLM + Historial)
+42. Optimizador de Frecuencia de Backup Pre-Shutdown vía Predicción de Riesgo de Pérdida
+43. Detector de Desviación de Secuencia de Shutdown Esperada vía Análisis de Patrones (IA)
+44. Clasificador de Impacto de Fallo de Shutdown en Procesamiento de Texto (IA)
+45. Generador de Plan de Mitigación de Riesgos de Shutdown basado en Historial (LLM)
+
+### 🔹 Auto-Remediación Autónoma & Evolución de Políticas de Cierre (Módulos 46-60)
+46. Optimizador Autónomo de Secuencia de Shutdown vía Aprendizaje por Refuerzo Local
+47. Generador Autónomo de Scripts de Recuperación basado en Patrón de Fallo Detectado
+48. Balanceador Autónomo de Timeouts de Shutdown por Tipo de Servicio (IA)
+49. Predictor Autónomo de Necesidad de Intervención Humana en Shutdown Crítico
+50. Generador Autónomo de Políticas de Cierre basadas en Patrones de Uso Predictivos
+51. Validador Autónomo de Compliance con Actualización Dinámica de Reglas (IA)
+52. Optimizador Autónomo de Estrategia de Liberación de Recursos por Tipo de Servicio
+53. Sincronizador Autónomo de Estado Post-Shutdown entre Componentes Modulares
+54. Recuperador Autónomo de Estado Corrupto Post-Cierre con Priorización Semántica
+55. Generador Autónomo de Estrategias de Backup basadas en Riesgo Predictivo de Pérdida
+56. Validador Autónomo de Integridad Post-Shutdown con Auto-Corrección Semántica
+57. Optimizador Autónomo de Rendimiento de Shutdown vía Ajuste Dinámico de Parámetros
+58. Predictor Autónomo de Fallos de Shutdown con Acciones Preventivas Recomendadas
+59. Generador Autónomo de Documentación de Políticas de Cierre vía Resumen Semántico
+60. Evolucionador Autónomo de Estrategias de Limpieza basándose en Patrones de Uso Predictivos
+
+---
+
+## 🎯 Checklist de Aplicación para 100% Elite Corporate
+
+```markdown
+## Fase 1 (CRÍTICA - Módulos 1-30)
+- [ ] Implementar controlador de secuencia de shutdown con orden de dependencias
+- [ ] Configurar validadores de estado pre-cierre para todos los servicios de texto
+- [ ] Establecer framework de timeouts configurables con fallback progresivo
+- [ ] Habilitar detección determinista de procesos huérfanos y locks bloqueados
+
+## Fase 2 (ALTA - Módulos 31-60)
+- [ ] Implementar auditoría forense de cierres con logging estructurado y encriptado
+- [ ] Configurar recuperación de estado post-shutdown con validación de integridad
+- [ ] Habilitar métricas de eficiencia de limpieza y benchmarking histórico
+- [ ] Establecer gobernanza de políticas de cierre con versionado y compliance
+
+## Fase 3 (MEDIA - Módulos 61-90)
+- [ ] Optimizar secuencias de shutdown vía predicción de impacto y complejidad
+- [ ] Implementar detección proactiva de anomalías en patrones de cierre
+- [ ] Configurar alertas inteligentes y recomendaciones de mitigación predictivas
+
+## Fase 4 (ENHANCEMENT - Módulos 91-120)
+- [ ] Integrar IA local para auto-remediación de fallos de shutdown
+- [ ] Habilitar generación autónoma de scripts de recuperación basados en patrones
+- [ ] Configurar evolución autónoma de políticas de cierre basada en uso predictivo
+```
+
+> **Nota Final:** La aplicación secuencial de estas 4 fases con los 120 módulos garantiza que el sistema de procesamiento de transcripciones en texto alcance el **100% de nivel Elite Corporate** para gestión de cierre seguro y limpieza de procesos huérfanos, cumpliendo estándares enterprise de terminación atómica, auditoría forense y gobernanza de ciclo de vida. **Todos los módulos operan exclusivamente sobre texto (.vtt/.srt/.txt → JSON/MD), sin manejo de video/audio.**
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/core/shutdown_policy_manager.py` y `app/core/graceful_terminator.py` con estructura ADD-ONLY.
+2. Extender `on_closing()` inyectando `ShutdownPolicyManager` y modal de progreso sin eliminar `_stop_*()` ni `panic_backup()`.
+3. Añadir `create_card("Cierre Seguro")` en `setup_settings_tab()` con toggles mapeados a nuevas claves vía `_save_all_settings()`.
+4. Refactorizar `check_orphan_processes()` para multiplataforma y añadir `_validate_post_shutdown()` en bloque `finally`.
+5. Extender `_setup_system_tray()` con submenú de cierre y registrar handlers de `signal.SIGINT`/`SIGTERM` en `__init__`.
+6. Documentar prompts y casos de uso en `docs/SHUTDOWN_ORPHAN_ELITE.md`.
+7. Validar que `app_lock.release()`, `save_config()`, `save_session_state()` y `os._exit(0)` operen con la capa de políticas sin perder estado previo ni romper UI.
+
+¿Deseas que profundice en la **arquitectura de routing de políticas de cierre** o prefieres que detallemos la **estrategia de detección multiplataforma de huérfanos con psutil fallback** antes de la integración?

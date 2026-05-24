@@ -1,7 +1,44 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 3.5.1  
+**Versión actual:** 3.5.2  
 **Última actualización:** 2026-05-24
+
+---
+
+## v3.5.2 - FASE SYNC F3: Predicción de Fallos & Recuperación Inteligente CON IA
+
+**Fecha:** 2026-05-24  
+**Estado:** Producción Estable (Stable)
+
+### 🧠 Extensión CON IA (3 servicios existentes, 30 módulos CON IA)
+
+| Servicio | Módulos | Tipo | Clases Implementadas |
+|----------|---------|------|---------------------|
+| `semantic_engine.py` | +10 CON IA | Predicción de fallos, clasificación semántica, optimización de reconciliación | SyncFailurePredictor, ReconciliationOptimizer, SemanticErrorClassifier, OptimalSyncTimePredictor, LogAnomalyDetector, ConflictResolutionRecommender, RootCauseHypothesisGenerator, DynamicBackoffOptimizer, ErrorSeverityClassifier, SyncSuccessPredictor |
+| `ai_workflow.py` | +10 CON IA | Alertas proactivas, orden semántico, recuperación inteligente | ProactiveAlertGenerator, SemanticOrderOptimizer, AdaptiveSyncClassifier, FullReconciliationPredictor, SmartRecoveryStrategyGenerator, ConflictRuleOptimizer, StaleFileInvalidator, SpaceRequirementPredictor, QuarantineStrategyRecommender, RecoveryScriptGenerator |
+| `ai_governance.py` | +10 CON IA | Frecuencia adaptativa, corrupción, forense, duplicados semánticos | SyncFrequencyOptimizer, PostSyncCorruptionDetector, CriticalityClassifier, CorruptionRiskPredictor, RecoveryPlanGenerator, RetryStrategyOptimizer, SemanticDuplicateDetector, AdaptiveErrorClassifier, BidirectionalSyncPredictor, ForensicReportGenerator |
+
+### 🤖 Capacidades IA Implementadas
+- **SyncFailurePredictor**: Predicción de fallos con LLM + patrones históricos + embeddings
+- **SmartRecoveryStrategyGenerator**: Estrategias de recuperación automáticas por tipo de error
+- **ForensicReportGenerator**: Reportes forenses con LLM, timeline y análisis de causa raíz
+- **SemanticErrorClassifier**: Clasificación zero-shot con LLM + reglas deterministas
+- **ProactiveAlertGenerator**: Alertas proactivas con 5 patrones de riesgo configurables
+- **SemanticDuplicateDetector**: Jaccard + Cosine similarity con detección por grupos
+
+### 📦 Archivos Modificados
+- `app/services/semantic_engine.py` (+10 módulos CON IA, ~350 líneas)
+- `app/services/ai_workflow.py` (+10 módulos CON IA, ~400 líneas)
+- `app/services/ai_governance.py` (+10 módulos CON IA, ~400 líneas)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md` — Nuevos módulos FASE SYNC F3
+- `PRODUCT_BACKLOG.md` — Nuevos items completados
+- `PRODUCT_ROADMAP.md` — Hito FASE SYNC F3 completado
+- `RELEASE_NOTES.md` — Esta sección
+- `docs/CHANGELOG.md` — Entrada cronológica
+- `PLAN.txt` — Checklist actualizado
+- `VERSION.txt` — 3.5.1 → 3.5.2
 
 ---
 

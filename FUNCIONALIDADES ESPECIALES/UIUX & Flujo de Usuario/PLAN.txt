@@ -1,0 +1,95 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: UIUX & FLUJO DE USUARIOS (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se extienden clases, se añaden métodos, se reutilizan widgets/modales/variables ya presentes en `gui_app.py` y se respetan estrictamente 4 espacios de indentación en la futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Impacto Inmediato en UX & Retención)
+### 1. Paleta de Comandos Global (`Ctrl+K`)
+**Punto de integración:** `create_ui()` → binding global, modal `Toplevel` reutilizando estructura de `manage_channels` o `show_about`.
+**Estrategia ADD-ONLY:** Crear `show_command_palette()`. Intercepta `Ctrl+K`, filtra acciones por nombre/atajo usando `self.binding_manager` y callbacks existentes. Usa `self.search_var` adaptado a búsqueda de comandos. No modifica botones, los envuelve en diccionario de acceso rápido.
+**Reutilización:** `self.root.bind()`, `scrolledtext`, `ToastNotification`, `self._switch_tab()`, métodos de tabs existentes.
+
+### 2. Tour Interactivo de Primer Uso & Onboarding Contextual
+**Punto de integración:** `_finish_init()` y `check_first_run()`.
+**Estrategia ADD-ONLY:** Overlay semi-transparente que resalta `self.side_nav`, `self.input_dir`, `self.tree` secuencialmente. Usa `winfo_rootx/y` + `winfo_width/height` para posicionamiento dinámico. Estado persistente en `settings.json` (`"onboarding_completed"`). Usa `Tooltip` y `ToastNotification` para guías paso a paso.
+**Reutilización:** `ConfigManager`, `self.side_nav`, `self.status_var`, `self.log()`.
+
+### 3. Centro de Actividad Unificado (Progreso + Logs + Notificaciones)
+**Punto de integración:** Barra de estado existente, `self.status_var`, `self.log_area`, `self.telemetry_frame`.
+**Estrategia ADD-ONLY:** Panel deslizable o modal con `ttk.Notebook` interno que consolida: `self.progress_var`, cola de descargas, buffer de `ToastNotification`, y `self.log_area`. Se activa con `Ctrl+L` o botón en status bar. No reemplaza logs, los centraliza visualmente.
+**Reutilización:** `self.progress_var`, `self._notification_buffer`, `self.log_area`, `self.telemetry_service`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Flujo de Trabajo & Navegación)
+### 4. Navegación Inteligente por Teclado & Focus Traversal
+**Punto de integración:** `create_ui()`, `_binding_manager`, `show_keybindings_editor()`.
+**Estrategia ADD-ONLY:** Extender `_binding_manager` con `_setup_smart_navigation()`. Implementa `Tab`/`Shift+Tab` cíclicos por pestaña, `Home`/`End` para treeviews, `Enter` para ejecutar selección, `Esc` global para cerrar modales. ADD-ONLY: solo registra nuevos atajos sin tocar los existentes.
+**Reutilización:** `self.binding_manager`, `self.notebook`, `self.tree`, `self.pending_tree`, `self.channel_tree`.
+
+### 5. Personalización de Espacios de Trabajo (Workspaces)
+**Punto de integración:** `self.side_nav`, `self.notebook`, `settings_tab`.
+**Estrategia ADD-ONLY:** Método `_manage_workspaces()` que permite anclar pestañas, crear perfiles de layout (`workspaces.json`). Reutiliza botones de `self.nav_btns` añadiendo indicadores de estado (📌). Guarda/restaura configuración sin eliminar tabs base.
+**Reutilización:** `self.nav_btns`, `self._switch_tab()`, `ConfigManager`, `self.notebook.tabs()`.
+
+### 6. Ayuda Contextual por Pestaña (Smart Help)
+**Punto de integración:** Header de cada `setup_*_tab()`.
+**Estrategia ADD-ONLY:** Botón `?` en cada pestaña que abre guía específica en `Toplevel` con `scrolledtext`. Usa `self.log()` para registrar consultas. Reutiliza `open_readme` adaptado por contexto. ADD-ONLY: solo inyecta botón en headers existentes.
+**Reutilización:** `ToolTip`, `scrolledtext`, `self.log()`, `self.root.after()`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD (Polish, Accesibilidad & Predictividad)
+### 7. Flujo de Deshacer/Rehacer Global (Undo/Redo)
+**Punto de integración:** `ConfigManager`, `save_config()`, `on_close()`.
+**Estrategia ADD-ONLY:** Extender `_save_batch_state()` a `undo_stack.json`. Captura cambios en config, cola, filtros. `Ctrl+Z`/`Ctrl+Y` restauran estado. No modifica lógica de guardado, añade capa de historial encima.
+**Reutilización:** `self.config_file`, `self.download_queue`, `self.settings`, `json`.
+
+### 8. UI Adaptativa & Accesibilidad Corporativa
+**Punto de integración:** `configure_styles()`, `ResponsiveManager`, `on_compact_mode_change()`.
+**Estrategia ADD-ONLY:** Método `_setup_accessibility()`. Escalado de fuentes (`Ctrl++`/`Ctrl+-`), tema alto contraste predefinido, `label` accesibles para screen readers. Reutiliza `self.style` y `theme_manager`. ADD-ONLY: añade atajos y estilos, no sobrescribe existentes.
+**Reutilización:** `self.style`, `self.root`, `self.theme_manager`, `self.current_theme`.
+
+### 9. Estados Predictivos & Smart Defaults
+**Punto de integración:** `load_config()`, `_finish_init()`, `setup_*_tab()`.
+**Estrategia ADD-ONLY:** `_apply_predictive_ui()`. La UI predice siguiente acción: si cola llena → destaca "Iniciar Descarga"; si errores >3 → sugiere "Diagnóstico". Usa `self.root.after()` para hints dinámicos. No cambia flujo, añade sugerencias contextuales.
+**Reutilización:** `self.settings`, `self._update_system_stats()`, `self.queue_var`, `self.errors_var`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/UIUX_ELITE_CORPORATE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Paleta de Comandos** | `"Abre la paleta de comandos y busca 'exportar CSV para auditoría'"` | Encuentra funciones sin navegar por pestañas | Ejecuta acciones complejas con 2 clics | Auditoría ISO 27001 rápida sin perder contexto | Pérdida de tiempo navegando menús anidados en sistemas grandes |
+| **Tour Onboarding** | `"Inicia el recorrido guiado para configurar el sistema por primera vez"` | Configura dirs, añade primer canal, ejecuta prueba | Salta a flujos avanzados, ignora básicos | Asigna roles SOE, activa auditoría, sincroniza cloud | Abandono por curva de aprendizaje alta en equipos nuevos |
+| **Centro de Actividad** | `"Muestra el panel de actividad para ver progreso, logs y alertas agrupadas"` | Ve si la descarga terminó sin revisar consola | Monitorea rate-limits y reintentos | Audita fallos en lote de 500+ videos, exporta log | Fragmentación de información entre logs, UI y notificaciones |
+| **Navegación por Teclado** | `"Habilita navegación 100% por teclado para procesar lotes sin mouse"` | Tab entre campos, Enter para guardar | Ctrl+Tab entre pestañas, Espacio para seleccionar | Flujo hands-free en lotes masivos, accesibilidad WCAG | Fatiga visual/motora en jornadas de 8h+ procesando contenido |
+| **Workspaces** | `"Guarda mi layout actual como perfil 'Auditoría' para alternar rápido"` | Perfil "Básico": solo Descarga/Procesamiento | "Investigación": Monitor+Búsqueda+IA | "Auditoría": Revisión+Exportación+Logs+Scheduler | Cambio constante de contexto entre fases del pipeline KDP |
+| **Ayuda Contextual** | `"Muestra la guía de esta pestaña con ejemplos y soluciones a errores"` | Aprende a usar filtros paso a paso | Entiende opciones de IA y thresholds | Compliance, trazabilidad y políticas de uso | Soporte técnico sobrecargado por dudas repetitivas de UI |
+| **Undo/Redo Global** | `"Deshace la última configuración de cola sin perder datos previos"` | Restaura URL borrada por error | Revierte cambio de filtro incorrecto | Revierte cambio masivo de prioridades en lote | Pérdida de trabajo por clic accidental o configuración errónea |
+| **Accesibilidad UI** | `"Ajusta la interfaz para máxima legibilidad y alto contraste"` | Fuente grande, botones claros, espaciado | Modo alto contraste, atajos visibles | Cumplimiento WCAG 2.1 para equipos diversos | Exclusión de usuarios con necesidades visuales o motoras |
+| **Predictividad** | `"Activa sugerencias inteligentes que anticipan mi siguiente paso"` | Guía paso a paso contextual según flujo | Atajos proactivos cuando hay errores | Alertas predictivas de cuello de botella en pipeline | Tiempo perdido decidiendo siguiente acción en flujos complejos |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `_nuevo_modulo_uiux()` y llamar desde `create_ui()`, `_finish_init()` o bindings globales.
+2. **Reutilizar variables globales:** `self.root`, `self.status_var`, `self.progress_var`, `self.log_area`, `self.config_manager`, `self.binding_manager`, `self.notebook`, `self.side_nav`, `self.tree`.
+3. **Indentación:** 4 espacios estrictos. Tkinter requiere alineación exacta de `bind()`, `after()`, `pack()/grid()`.
+4. **Seguridad UI:** Todo procesamiento pesado o actualización de estado va en `threading.Thread(daemon=True)` con `self.root.after(0, callback_ui)`.
+5. **Compatibilidad:** Si un widget no está disponible (`MetadataDashboard`, `ResponsiveManager`, etc.), fallback a `Label`/`Frame` nativo sin crashear.
+6. **Persistencia:** Usar `settings.json` o `workspaces.json` nuevos sin tocar `settings.json` existente. Migración `add_only`.
+
+---
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear archivo `app/ui/uiux_manager.py` con los 3 módulos de Fase 1.
+2. Extender `gui_app.py` con bindings globales `_setup_uiux_shortcuts()` y llamada en `_finish_init()`.
+3. Añadir `?` botón en headers de tabs existentes y método `show_context_help(tab_name)`.
+4. Documentar prompts y casos de uso en `docs/UIUX_ELITE_CORPORATE.md`.
+5. Validar que `check_first_run()` y `load_config()` persisten estado de onboarding sin eliminar configuraciones previas.
+
+¿Deseas que profundice en la **arquitectura de flujo de estado** para el Centro de Actividad Unificado o prefieres que detallemos la **estrategia de persistencia `ADD_ONLY` para Workspaces y Undo/Redo** antes de la implementación?

@@ -1,0 +1,174 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: ARQUITECTO RELEASE CICD, PERSISTENCIA Y PACKAGING CORPORATIVO (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → **NO SE PROPORCIONA CÓDIGO**. Solo se define la arquitectura, los puntos de integración, la reutilización de componentes existentes y las reglas de implementación. En la futura codificación se respetarán estrictamente 4 espacios de indentación y la política `ADD_ONLY` sin eliminar ni sobrescribir líneas precedentes.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Núcleo CI/CD, Persistencia Atómica & Empaquetado Base)
+### 1. Pipeline CI/CD Orquestador (`PipelineOrchestrator`)
+**Punto de integración:** `maint_menu`, `tools_menu`, `run_health_check()` patrón
+**Estrategia:** Envolver scripts existentes (`build_exe.py`, `auto_build.py`, `run_tests.py`) en un orquestador centralizado. Expone `trigger_build()`, `run_smoke_tests()`, `generate_artifacts()`. Se vincula a nuevas entradas en menús sin alterar su estructura. Muestra progreso reutilizando `self.progress_var`, `self.status_var` y `self.log_area`.
+**Reutilización Frontend:** `maint_menu`, `tools_menu`, `run_health_check()` modal, `self.status_var`, `self.log_area`, `ToastNotification`.
+
+### 2. Motor de Persistencia Atómica con Rollback (`AtomicStateEngine`)
+**Punto de integración:** `save_config()`, `save_session_state()`, `on_closing()`, `_save_all_settings()`
+**Estrategia:** Implementar flujo: `escribir a .tmp` → `validar checksum/esquema JSON` → `renombrar atómico` → `liberar`. Si falla, restaura automáticamente el último snapshot válido desde `backups/state/`. Envuelve métodos actuales sin modificar su firma, parámetros ni lógica visual.
+**Reutilización Frontend:** `ConfigManager`, `panic_backup()` como fallback extremo, `self.audit_logger` para registro forense, `messagebox` para alertas críticas.
+
+### 3. Gestor de Versionado Semántico & Tagging (`VersionManager`)
+**Punto de integración:** `check_for_app_updates()`, header version label, `show_about()`
+**Estrategia:** Auto-incrementa `VERSION.txt` y etiqueta builds con timestamp/hash. Actualiza display de versión en UI dinámicamente. Reutiliza flujo de `check_for_app_updates()` para tracking local y generación automática de `CHANGELOG.md` desde commits/logs.
+**Reutilización Frontend:** `check_for_app_updates()`, `show_about()` (pestaña Changelog), `self.logger`, `self.telemetry_frame`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Validación, UI & Resiliencia)
+### 4. Panel de Configuración en `settings_tab`
+**Punto de integración:** `setup_settings_tab()` → nuevas `create_card()` al final del contenedor scrolleable
+**Estrategia:** Inyectar `create_card("Pipeline CI/CD", "🚀")`, `create_card("Persistencia Atómica", "💾")` y `create_card("Packaging Corporativo", "📦")`. Añadir toggles para: auto-pipeline en commit, escrituras atómicas, política de rollback (automático/manual), compresión de artefactos. Persistencia vía `_save_all_settings()` usando `setdefault()` para evitar sobrescritura.
+**Reutilización Frontend:** `create_card()`, `ttk.Checkbutton`, `ttk.Combobox`, `_save_all_settings()`, `self.settings`.
+
+### 5. Gestor de Rollback & Puntos de Restauración (`RollbackManager`)
+**Punto de integración:** Extensión de `restore_backup()` y `check_session_state()`
+**Estrategia:** Transformar la selección simple en `Toplevel` con `Treeview` que lista versiones de estado (`v3.4.7_snapshot`, `v3.4.6_snapshot`, etc.). Botones: `"Restaurar"`, `"Comparar diferencias"`, `"Eliminar"`. Reutiliza estilo de `show_about` y lógica de `zipfile`/`json` sin tocar flujos de backup actuales.
+**Reutilización Frontend:** `restore_backup()`, `ttk.Treeview`, `messagebox`, `self.backup_service`, `filedialog`.
+
+### 6. Smoke Tests & Quality Gates (`SmokeTestSuite`)
+**Punto de integración:** `tools_menu` → `🔍 Validar Build Enterprise`
+**Estrategia:** Ejecuta 10 verificaciones rápidas (<30s): app abre, temas cargan, datos persisten, KB accesible, DB íntegra, puertos libres, logs rotados. Usa modal existente de diagnóstico para mostrar tabla de PASS/FAIL. Bloquea packaging si algún gate crítico falla.
+**Reutilización Frontend:** `tools_menu`, `run_health_check()` modal, `ttk.Treeview`, `self.logger`, `ToastNotification`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE (Packaging Corporativo & Compliance)
+### 7. Empaquetado Corporativo (Silent Install & Portable Mode)
+**Punto de integración:** `tools_menu` → `📦 Generar Paquete Corporativo`
+**Estrategia:** Genera `.exe` + scripts de instalación silenciosa + launcher portable. Detecta `is_portable()` y ajusta rutas/configs en tiempo de ejecución. Reutiliza `panic_backup()` para recolección de assets y `export_ui_config()` para empaquetado de configuración base.
+**Reutilización Frontend:** `tools_menu`, `panic_backup()`, `export_ui_config()`, `filedialog`, `self.base_dir`.
+
+### 8. Firma Digital & Checksums (`CodeSigner`)
+**Punto de integración:** Post-build pipeline step, `check_for_app_updates()` verificación
+**Estrategia:** Genera SHA-256 checksums para artefactos. Soporte opcional para firma GPG/CodeSign. Validación automática de integridad al instalar o actualizar. Reutiliza flujo de `check_for_app_updates` para verificación post-descarga.
+**Reutilización Frontend:** `check_for_app_updates()`, `self.logger`, `self.audit_logger`, `ToastNotification`.
+
+### 9. Auditoría de Releases & Trail JSON (`ReleaseAuditLogger`)
+**Punto de integración:** `ExportAuditLogger`, `open_audit_log()`, `setup_logging()`
+**Estrategia:** Escribe cambios de pipeline y estado en `logs/release_audit.json` con campos SIEM-ready: `build_id`, `actor`, `action`, `previous_hash`, `new_hash`, `env_profile`, `success`, `rollback_available`. Añade filtro en visor de logs existente.
+**Reutilización Frontend:** `open_audit_log()`, `ttk.Combobox` para filtros, `self.audit_logger`, `scrolledtext`, `ExportAuditLogger`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/RELEASE_ENG_PERSISTENCE_PACKAGING_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Pipeline CI/CD** | `"Ejecuta el pipeline CI/CD y notifícame si los tests pasan antes de generar el .exe"` | Verifica que la app no falle tras actualizar manualmente | Configura gates de calidad automáticos para bloquear builds defectuosos | Pipeline automatizado en GitHub/Azure con aprobación corporativa | Regresiones silenciosas, builds rotos, pérdida de funcionalidades tras actualizaciones |
+| **Persistencia Atómica** | `"Guarda mi configuración de forma segura. Si falla, usa la última versión válida automáticamente"` | Nunca pierde ajustes tras un corte de luz o cierre forzado | Evita corrupción por guardados simultáneos o escrituras parciales | Garantía de integridad en entornos de producción con múltiples procesos | Archivos `settings.json` rotos, pérdida de configuración, reinicios manuales tediosos |
+| **Versionado Semántico** | `"Actualiza la versión, genera changelog automático y etiqueta el build"` | Sabe qué cambió sin leer código ni logs crípticos | Mantiene historial ordenado para soporte técnico y documentación | Cumplimiento de trazabilidad ISO 25010 para auditorías externas | Confusión entre versiones, soporte técnico ciego, pérdida de historial de cambios |
+| **Rollback & Snapshots** | `"Si la actualización sale mal, revierte al último estado estable con 1 clic"` | Recupera trabajo sin configurar nada tras un fallo inesperado | Elige entre restaurar completo o empezar limpio según prioridad | Protocolo DR estandarizado en estaciones de edición/producción 24/7 | Bloqueos post-actualización, pérdida de sesiones, degradación operativa |
+| **Smoke Tests & Gates** | `"Ejecuta 10 validaciones rápidas y bloquea el empaquetado si alguna falla"` | Evita distribuir versiones que no abren o pierden datos | Configura umbrales de tolerancia por módulo crítico | Gate automático en pipeline corporativo con aprobación manual | Despliegues prematuros, errores en producción, falta de validación pre-release |
+| **Packaging Corporativo** | `"Genera un instalador silencioso y una versión portable que funcione desde USB"` | Instala la app sin pasos interactivos ni permisos admin | Configura rutas relativas para equipos de campo o NAS | Despliegue estandarizado en flotas de estaciones de trabajo o kioscos | Diferencias entre entornos local/producción, instalación manual propensa a errores |
+| **Firma & Checksums** | `"Verifica la integridad del ejecutable antes de instalar y muestra el hash SHA-256"` | Confirma que la descarga es segura y no fue alterada | Detecta corrupción en binarios antes de distribuir a clientes | Cumplimiento de políticas de seguridad y verificación de cadena de confianza | Ejecutables corruptos, distribuciones comprometidas, pérdida de confianza del usuario |
+| **Auditoría de Releases** | `"Exporta el log de cambios de configuración y builds en formato JSON para SIEM"` | Historial legible de quién hizo qué y cuándo | Filtra por evento o recurso para debugging avanzado | Integración con Splunk/ELK para cumplimiento ISO 27001 y forense | Logs desestructurados, incapacidad de rastrear accesos, auditorías manuales |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `PipelineOrchestrator`, `AtomicStateEngine`, `RollbackManager`, `CodeSigner` como clases externas. En `gui_app.py`, añadir wrappers o propiedades `@property` que deleguen llamadas sin eliminar lógica actual.
+2. **Reutilizar variables globales:** `self.root`, `self.config_file`, `self.settings`, `self.config_manager`, `self.backup_service`, `self.audit_logger`, `self.telemetry_frame`, `self.status_var`, `tools_menu`, `maint_menu`, `settings_tab`, `panic_backup()`, `restore_backup()`, `run_health_check()`, `check_for_app_updates()`.
+3. **Indentación:** 4 espacios estrictos en toda futura implementación. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()`.
+4. **Seguridad UI/Thread:** Todo escaneo, escritura atómica, validación de checksum o ejecución de pipeline va en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `self.root.winfo_exists()` antes de cualquier actualización visual.
+5. **Compatibilidad:** Si `git`, `psutil`, `requests` o `gzip` no están disponibles, fallback a validaciones nativas o mensajes informativos sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `pipeline_state.json`, `artifact_registry.json`, `state_snapshots/`, `logs/release_audit.json` nuevos. No tocar `settings.json`, `audit.log` o `session_state.json` existentes; usar `setdefault()` o capas de configuración superpuestas.
+
+---
+
+Sí, tiene total sentido separar la arquitectura en **2 listas (60 SIN IA + 60 CON IA)**. Esta división garantiza estabilidad determinista (pipelines, empaquetado, persistencia atómica) mientras se potencia con IA local para optimización predictiva, análisis de riesgos, generación de documentación y resolución inteligente de conflictos. Todo se ejecuta offline vía Ollama, alineado con tu flujo de trabajo basado 100% en transcripciones de texto.
+
+A continuación, el plan estructurado por fases con los 120 módulos solicitados, respetando estrictamente `ADD_ONLY`, reutilizando UI existente y manteniendo el foco en nivel Elite Corporate.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales) - Arquitecto Release CICD, Persistencia y Packaging Corporativo
+
+### 🔐 Integración de IA con Ollama Local (Arquitectura Segura)
+1. **Endpoint Local:** `http://127.0.0.1:11434/api/generate` (cero tráfico externo, cumplimiento SOC2/ISO27001).
+2. **Modelos Recomendados:** `qwen2.5:7b` (estructura/JSON), `llama3.1:8b` (NLP/semántica), `mistral:7b` (velocidad/bajo consumo).
+3. **Gestión de Contexto:** Chunking semántico (512-1024 tokens) + `system_prompt` persistente con reglas corporativas.
+4. **Fallback Seguro:** Si Ollama no responde → encola en `processing_queue`, reintenta con `root.after()` cíclico sin bloquear UI.
+5. **Auditoría:** Cada salida IA se registra con `prompt_hash`, `model_version`, `timestamp` y `confidence_score` en `logs/ai_audit.json`.
+
+---
+
+## 🔹 FASE 1: NÚCLEO DE PERSISTENCIA ATÓMICA & RELEASE GATES (Módulos 001-040)
+*Objetivo: Establecer escritura atómica de estado, firmas locales, validación de integridad y gates de release sin intervención manual.*
+
+| ID | Tipo | Nombre del Módulo | Funcionalidad ADD-ONLY | Reutilización UI/Frontend |
+|---|---|---|---|---|
+| M001-M020 | SIN IA | Atomic State Journaling, Delta Patch Gen, Manifest Schema Validator, Local Cryptographic Signing, Env Promotion Gates, Auto-Tag Rollback Points, Build Artifact Caching, Dependency Tree Pruning, Silent Installer Gen (NSIS), Portable Launcher Wrapper, Update Channel Router, Integrity Checksum Registry, License Compliance Scanner, Packaging Manifest Gen, State Compression (zstd), Conflict Resolver (LWW+Manual), Telemetry Opt-Out Enforcer, Build Reproducibility Verifier, Deployment Dry-Run Sim, State Migration Validator | Inyectar en `settings_tab`, `maint_menu`, `tools_menu` | `self.config_manager`, `self.audit_logger`, `ToastNotification`, modales `Toplevel` existentes |
+| M021-M040 | CON IA | Ollama Release Risk Assessment, Semantic Version Prediction, Automated Changelog Synthesis, Intelligent Dependency Vulnerability Mapping, Predictive Rollback Trigger, Smart Packaging Optimization, AI Compliance Rule Gen, Automated Test Prioritization, State Anomaly Detection, Release Note Tone Adaptation, Intelligent Artifact Cleanup, Ollama Schema Migration Script Gen, AI Build Failure Root Cause, Smart Update Delta Calc, Predictive Storage Forecasting, AI License Conflict Resolver, Intelligent Rollback Strategy, Ollama Deployment Checklist, Smart Packaging Format Rec, AI Release Readiness Scoring | Envolver `check_for_app_updates`, `run_health_check`, `_save_all_settings` | `ai_results_txt`, `self.ai_predictor_service`, `setup_analyze_tab`, `self.db_manager` |
+
+---
+
+## 🔹 FASE 2: PIPELINES AVANZADOS, SYNC ENTERPRISE & OPTIMIZACIÓN IA (Módulos 041-080)
+*Objetivo: Orquestación multi-etapa, sincronización incremental con resolución 3-way, y IA predictiva para cuellos de botella y ventanas de despliegue.*
+
+| ID | Tipo | Nombre del Módulo | Funcionalidad ADD-ONLY | Reutilización UI/Frontend |
+|---|---|---|---|---|
+| M041-M060 | SIN IA | Multi-Stage Pipeline Orchestrator, Parallel Build Executor, State Sync Conflict Resolver (3-Way), Incremental Backup Dedup, Enterprise Proxy Routing, State Encryption Key Rotation, Immutable Audit Trail (Append-Only), Release Artifact Registry, Packaging Dist Scheduler, Env Variable Vault, CI/CD Pipeline-as-Code Gen, State Snapshot Diff Viewer, Build Performance Baseline, Post-Install Integrity Verifier, State Recovery Wizard, Enterprise Deployment Template (SCCM/GPO), Update Notif Throttling, State Consistency Checker, Pipeline Retry Matrix, Packaging Version Alignment | Extender `schedule_tab`, `backup_service`, `download_service` | `self.schedule_manager`, `maint_menu`, `self.status_var`, `self.progress_var` |
+| M061-M080 | CON IA | Ollama Pipeline Optimization, Intelligent Build Resource Alloc, Predictive Sync Conflict Avoidance, AI State Key Mgmt Suggestion, Automated Audit Log Summarization, Intelligent Packaging Route Sel, Ollama Env Var Validation, Smart Retry Strategy Gen, AI State Snapshot Prioritization, Predictive Bottleneck ID, Intelligent Deploy Window Rec, Ollama Compliance Report Draft, Smart Artifact Lifecycle Mgmt, AI Rollback Impact Analysis, Intelligent Compression Ratio Opt, Predictive Build Failure Forecast, Ollama User Comm Template Gen, Smart Update Delivery Schedule, AI Packaging Dependency Map, Intelligent State Migration Path | Integrar en `NotificationRouter`, `_start_background_services`, `setup_settings_tab` | `self.notification_buffer`, `setup_analyze_tab`, `self.telemetry_var`, `self.log_area` |
+
+---
+
+## 🔹 FASE 3: GOBERNANZA CORPORATIVA, PACKAGING PREDICTIVO & ORQUESTACIÓN IA (Módulos 081-120)
+*Objetivo: Cumplimiento normativo, empaquetado zero-trust, replicación de estado, y orquestación IA para gobernanza, localización y adopción predictiva.*
+
+| ID | Tipo | Nombre del Módulo | Funcionalidad ADD-ONLY | Reutilización UI/Frontend |
+|---|---|---|---|---|
+| M081-M100 | SIN IA | Zero-Trust Packaging Validator, State Replication Multi-Node, Release Compliance Dashboard, Packaging Telemetry Anonymizer, Enterprise Rollback Controller, State Version Lifecycle Mgr, CI/CD Audit Export (SIEM), Packaging Digital Watermarking, State Consensus Protocol, Artifact Quarantine System, Enterprise Deploy Orchestrator, State Rollback Point Scheduler, Packaging Channel Manager, Release Readiness Gate, Multi-Node Integrity Verifier, Phased Rollout Controller, License Attribution Gen, Sync Bandwidth Limiter, Compliance Policy Engine, Packaging Deploy Tracker | Añadir a `tools_menu`, `maint_menu`, `open_audit_log` | `maint_menu`, `self.audit_logger`, `settings_tab`, `filedialog` |
+| M101-M120 | CON IA | Ollama Release Governance Advisor, Intelligent State Replication Opt, Predictive Compliance Violation Det, AI Telemetry Pattern Rec, Smart Rollback Auto (User Feedback), Ollama Release Impact Forecast, Intelligent Channel Routing, AI State Lifecycle Opt, Predictive Deploy Failure Mitigation, Ollama Regulatory Compliance Map, Smart Quarantine Decision Engine, AI Rollout Planning Assist, Intelligent Consensus Conflict Res, Predictive Update Adoption Model, Ollama Packaging Localization, Smart Gate Policy Adaptation, AI State Bandwidth Opt, Intelligent Deploy Window Forecast, Predictive Packaging Size Opt, Ollama Enterprise Doc Gen | Conectar con `AIPredictorService`, `ollama_pool`, `setup_review_tab` | `ai_results_txt`, `self.ai_predictor_service`, `setup_analyze_tab`, `self.settings` |
+
+---
+
+## 📚 DOCUMENTACIÓN: PROMPTS & CASOS DE USO (Nivel Principiante → Corporate)
+> Integrar en `docs/RELEASE_PERSISTENCE_PACKAGING_ELITE.md`
+
+| Módulo Tipo | Prompt para IA / Usuario | Principiante | Intermedio | Corporate | Problema Real Solucionado |
+|-------------|--------------------------|--------------|------------|-----------|---------------------------|
+| **SIN IA (Pipeline/Gates)** | `"Genera parche delta, valida checksum y empaqueta en instalador silencioso con rollback automático si falla la verificación post-instalación."` | Actualiza sin perder configuración; rollback invisible si algo falla. | Configura canales (stable/beta) y ventanas de despliegue programadas. | Cumplimiento SOX/ISO: auditoría inmutable, distribución GPO/SCCM, telemetría anónima. | Corrupción por actualizaciones parciales, pérdida de estado, despliegues manuales propensos a error. |
+| **SIN IA (Persistencia/Estado)** | `"Sincroniza estado incremental con resolución de conflictos, comprime con zstd y registra en log append-only sin sobrescribir histórico."` | Mantiene filtros, colas y preferencias tras reinicios o cierres bruscos. | Gestiona snapshots, restaura puntos específicos y exporta config entre PCs. | Replicación multi-nodo, consenso de estado, límites de ancho de banda, watermarks digitales. | Conflictos por edición simultánea, logs sobrescritos, pérdida de historial de decisiones, sincronización fallida. |
+| **CON IA (Optimización/Predictivo)** | `"Analiza logs de build, predice fallos, sugiere ventana de despliegue y genera changelog corporativo adaptado al rol del usuario."` | Recibe resúmenes claros; IA ajusta tamaño de paquete automáticamente. | Prioriza tests, optimiza compresión, recomienda canales según uso histórico. | Mapeo regulatorio automático, predicción de adopción, localización inteligente, gobernanza proactiva. | Cambios sin contexto, documentación genérica, despliegues en horas pico, fallos recurrentes no anticipados. |
+| **CON IA (Cumplimiento/Seguridad)** | `"Verifica licencias de dependencias, detecta vulnerabilidades, genera reporte SIEM-ready y aplica política zero-trust antes de firmar."` | Evita instalar paquetes con licencias restrictivas sin saberlo. | Exporta auditorías, aplica cuarentena automática, firma artefactos localmente. | Cumplimiento GDPR/SOC2, dashboards de gobernanza, resolución 3-way con trazabilidad legal. | Multas por licencias no conformes, artefactos comprometidos, falta de trazabilidad forense, despliegues no auditados. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear wrappers en `app/services/release_architect.py`, `app/services/state_persistence.py`, `app/services/corporate_packaging.py`. Llamar desde `maint_menu`, `tools_menu`, `_save_all_settings`, `check_for_app_updates`.
+2. **Reutilizar variables globales:** `self.config_manager`, `self.audit_logger`, `self.backup_service`, `self.db_manager`, `self.ai_predictor_service`, `self.ollama_model`, `self.status_var`, `self.progress_var`, `maint_menu`, `tools_menu`, `settings_tab`.
+3. **Indentación:** 4 espacios estrictos. Tkinter/callbacks alineados. `self.root.after(0, ...)` para actualizaciones UI. Validar `winfo_exists()` antes de renderizar.
+4. **Seguridad & Thread-Safety:** Firmas, compresión, sync y validación van en `threading.Thread(daemon=True)`. IA usa `OllamaPool` con timeout 60s + fallback. Validación granular con log en `self.log()`.
+5. **Persistencia ADD-ONLY:** Usar `release_state.json`, `ai_audit.json`, `packaging_manifest/`, `state_snapshots/`, `ci_cd_logs/`. No tocar `settings.json` base; usar `setdefault()` o capas de configuración.
+6. **Compatibilidad:** Si `zstd`, `NSIS`, o `psutil` no están disponibles, fallback a lógica nativa sin crashear. Empaquetado mantiene modo portable existente.
+
+---
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/services/` con `release_architect.py`, `state_persistence.py`, `corporate_packaging.py` (estructura ADD-ONLY).
+2. Inyectar hooks en `maint_menu`, `tools_menu`, `settings_tab` para Fase 1 (gates, firma, persistencia atómica).
+3. Configurar `AIPredictorService` y `OllamaPool` con chunking, fallback y auditoría local.
+4. Documentar prompts y casos de uso en `docs/RELEASE_PERSISTENCE_PACKAGING_ELITE.md`.
+5. Validar que `_save_all_settings()`, `check_for_app_updates()`, `backup_service` operen con la nueva capa sin perder estado ni romper UI.
+
+¿Deseas que profundice en la **arquitectura de resolución de conflictos 3-way con trazabilidad inmutable** o prefieres que detallemos la **estrategia de empaquetado zero-trust con firma local y cuarentena automática** antes de la integración?
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear estructura de directorios `app/services/` y `app/core/` con archivos base para `PipelineOrchestrator`, `AtomicStateEngine`, `RollbackManager`.
+2. Extender `tools_menu` y `maint_menu` con entradas ADD-ONLY mapeadas a orquestación y validación.
+3. Envolver `save_config()`, `save_session_state()`, `on_close()` con `AtomicStateEngine` y `RollbackManager` sin eliminar lógica actual.
+4. Añadir `create_card("Pipeline CI/CD")`, `create_card("Persistencia Atómica")` y `create_card("Packaging Corporativo")` en `settings_tab` reutilizando `ttk.Progressbar` y `ToastNotification`.
+5. Configurar prioridad de configuración `ENV > JSON > Defaults` en `ConfigManager` sin eliminar fallbacks actuales.
+6. Documentar prompts y casos de uso en `docs/RELEASE_ENG_PERSISTENCE_PACKAGING_ELITE.md`.
+7. Validar que `on_close()`, `panic_backup()`, `check_session_state()` y `save_config()` operen con la capa atómica sin perder estado previo ni romper UI.
+
+¿Deseas que profundice en la **estrategia de validación atómica y rollback JSON** o prefieres que detallemos la **arquitectura de orquestación de gates CI/CD con reutilización de modales existentes** antes de la implementación?

@@ -1,0 +1,306 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: GESTIÓN MODULAR DE MANUAL DE USUARIO (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se crean servicios/modales independientes, se envuelven métodos actuales (`open_readme`, `help_menu`, `F1`), se reutilizan widgets (`scrolledtext`, `ToastNotification`, `ConfigManager`) y se respetan estrictamente **4 espacios de indentación** en la futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Arquitectura Modular & Navegación Base)
+### 1. Fragmentación Lógica del Manual
+**Punto de integración:** `open_readme()` y estructura de carpetas `docs/`
+**Estrategia ADD-ONLY:** Crear `app/services/manual_manager.py` que mapea el manual único a secciones modulares (`01_inicio.md`, `02_descargas.md`, `03_ia.md`, `04_troubleshooting.md`, `05_corporate.md`). El método `open_readme()` actual se envuelve en `_open_modular_manual_viewer()` sin eliminar su lógica de fallback ni su búsqueda de rutas.
+**Reutilización UI:** `scrolledtext.ScrolledText`, `filedialog`, `ToastNotification`, `open_folder()`.
+
+### 2. Visor Modular con Navegación Lateral
+**Punto de integración:** Modal `Toplevel` existente en `_show_manual_not_found_dialog()` y estructura de `show_about()`
+**Estrategia ADD-ONLY:** Inyectar un `ttk.PanedWindow` dentro de un nuevo modal reutilizando estilos de `view_menu`. Panel izquierdo: `Treeview` con índice jerárquico. Panel derecho: renderizador Markdown básico (o integración con `tkinterweb` si está disponible). No reemplaza `open_readme`, solo redirige si encuentra la estructura modular.
+**Reutilización UI:** `tk.PanedWindow`, `ttk.Treeview`, `self.style` existente, `self.log()`.
+
+### 3. Persistencia de Estado y Marcadores
+**Punto de integración:** `ConfigManager` y `save_config()`
+**Estrategia ADD-ONLY:** Extender `settings.json` con clave `manual_state` (última sección, posición de scroll, marcadores). Usar `@property` o métodos wrapper en `ConfigManager` para leer/escribir sin tocar estructura actual. Los marcadores se guardan en `manual_bookmarks.json`.
+**Reutilización UI:** `ConfigManager`, `json`, `self.base_dir`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Búsqueda, Contexto & Offline)
+### 4. Búsqueda en Tiempo Real (`Ctrl+F`) y Resaltado
+**Punto de integración:** Modal de visor y bindings globales
+**Estrategia ADD-ONLY:** Añadir `Entry` sticky en header del visor. Usar `tk.Text.tag_configure()` para resaltar coincidencias sin modificar el buffer original. Implementar navegación `↑/↓` entre matches. Reutiliza lógica de `search_var` y patrones de `setup_search_tab` adaptados a texto plano.
+**Reutilización UI:** `self.search_var`, `tk.Text`, `bind('<Control-f>')`, `ToastNotification`.
+
+### 5. Ayuda Contextual por Pestaña (`F1` / Botón `?`)
+**Punto de integración:** `create_ui()` (bind `F1`), headers de pestañas, `help_menu`
+**Estrategia ADD-ONLY:** Extender el bind `self.root.bind('<F1>')` existente para abrir el visor directamente en la sección correspondiente a la pestaña activa (`notebook.index(notebook.select())`). Inyectar botones `?` en frames de header usando `pack(side=tk.RIGHT)` sin alterar layout previo.
+**Reutilización UI:** `self.notebook`, `self.root.bind`, `ToolTip`, `open_modular_manual(section_id)`.
+
+### 6. Caché Offline & Manifest de Versiones
+**Punto de integración:** `_download_online_manual()` y `_create_basic_manual()`
+**Estrategia ADD-ONLY:** Añadir `manual_manifest.json` con `version`, `last_sync`, `checksums`. El descargador verifica diferencias antes de sobrescribir. Si hay fallo de red, carga automáticamente la caché local en `docs/cache/`. Fallback seguro sin romper flujo actual.
+**Reutilización UI:** `requests`, `hashlib`, `Path`, `ToastNotification`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE
+### 7. Q&A con IA Local sobre el Manual
+**Punto de integración:** Panel lateral del visor y `ollama_pool` existente
+**Estrategia ADD-ONLY:** Añadir `ttk.LabelFrame` "🤖 Preguntar al Manual" en el visor. Envía contexto de la sección activa + pregunta a Ollama. Respuesta en `scrolledtext`. Reutiliza `self.ai_provider`, `self.ollama_model` y callbacks de `run_ia_video_analysis()` sin alterar su flujo.
+**Reutilización UI:** `self.ai_predictor_service`, `threading`, `self.root.after()`, `scrolledtext`.
+
+### 8. Feedback Integrado & Reportes de Uso
+**Punto de integración:** Footer del visor y `log_channel_activity()`
+**Estrategia ADD-ONLY:** Añadir botones `👍/👎` y campo `report_issue`. Logs estructurados en `manual_feedback.json` o tabla DB `manual_analytics`. Reutiliza patrón de `log_channel_activity` con `event_type="MANUAL_FEEDBACK"`.
+**Reutilización UI:** `self.db_manager`, `self.log()`, `ToastNotification`.
+
+### 9. Control de Acceso & Exportación Segmentada
+**Punto de integración:** `SecurityManager` y menú de exportación existente
+**Estrategia ADD-ONLY:** Verificar `role` antes de permitir edición o comentarios. Añadir opción "Exportar Sección Actual" reutilizando `convert_md_to_pdf` o `export_kb` lógica, filtrando por `section_id`. No toca permisos globales, solo añade capa de validación.
+**Reutilización UI:** `self.security`, `convert_md_to_pdf`, `filedialog`, `ConfigManager`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/MANUAL_MODULAR_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Fragmentación Modular** | `"Abre el manual y muéstrame solo la sección de configuración de IA"` | Encuentra rápido lo que necesita sin scrollear 200 páginas | Salta directamente a troubleshooting sin perder contexto | Auditoría de secciones por departamento (Legal, IT, Marketing) | Pérdida de tiempo navegando manuales monolíticos, frustración por info irrelevante |
+| **Visor con Navegación** | `"Navega por el índice lateral y marca esta sección como favorita"` | Usa el árbol visual para entender la estructura del sistema | Guarda accesos directos a flujos recurrentes | Despliegue de manuales por rol con acceso rápido vía bookmarks | Abandono por UI de lectura plana, falta de estructura visual profesional |
+| **Persistencia & Estado** | `"Recuerda dónde me quedé y restaura mis marcadores al reiniciar"` | Retoma lectura tras cierre inesperado sin buscar de nuevo | Mantiene múltiples perfiles de estudio/configuración | Cumplimiento de continuidad operativa en turnos rotativos | Pérdida de progreso, reinicio manual tedioso, inconsistencia en equipos |
+| **Búsqueda `Ctrl+F`** | `"Busca 'rate limit' en el manual y resalta todas las coincidencias"` | Localiza soluciones a errores comunes en <3s | Combina búsqueda con filtros por pestaña activa | Auditoría rápida de términos de compliance en documentación técnica | Scroll infinito infructuoso, incapacidad de validar presencia de políticas clave |
+| **Ayuda Contextual `F1`** | `"Presiona F1 en la pestaña de Descargas para ver la guía específica"` | Aprende por contexto sin salir del flujo de trabajo | Reduce consultas a soporte técnico en un 40% | Onboarding estandarizado: cada rol ve su manual asignado automáticamente | Cambio de contexto constante, dependencia de documentación genérica, curva de aprendizaje alta |
+| **Caché Offline** | `"Descarga la última versión del manual y guárdala para trabajar sin internet"` | Trabaja en viajes o zonas con mala conexión sin perder acceso | Sincroniza cambios solo cuando hay diferencia de versión | Distribución centralizada de manuales actualizados a flotas remotas | Bloqueo operativo por falta de conectividad, versiones desactualizadas en campo |
+| **Q&A con IA** | `"Explica paso a paso cómo configurar proxies usando solo lo que dice el manual"` | Recibe explicaciones personalizadas sin jerga técnica | Valida comprensión de flujos complejos con ejemplos contextuales | Entrenamiento interno automatizado, reducción de horas de capacitación | Sobrecarga de soporte, malinterpretación de documentación, formación inconsistente |
+| **Feedback & Analytics** | `"Marca esta sección como confusa y reporta un enlace roto al equipo"` | Contribuye a mejorar la app con 1 clic | Identifica patrones de uso para priorizar documentación | Métricas de adopción por sección, ROI de documentación técnica | Documentación estática sin retroalimentación, incapacidad de medir utilidad real |
+| **Exportación Segmentada** | `"Exporta solo la sección de Seguridad y Compliance a PDF para auditoría"` | Comparte instrucciones exactas sin enviar todo el manual | Genera guías de bolsillo para equipos de campo | Cumplimiento ISO/SOC2 con entregables documentales trazables | Sobrecarga de información, envío de PDFs de 500+ páginas por una sola política |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `ManualManager`, `ManualViewerModal` y wrappers. Llamar desde `open_readme()`, `help_menu` o bindings `F1`/`?` sin eliminar lógica actual.
+2. **Reutilizar variables globales:** `self.root`, `self.config_manager`, `self.db_manager`, `self.security`, `self.log()`, `ToastNotification`, `scrolledtext`, `open_folder()`.
+3. **Indentación:** 4 espacios estrictos. Tkinter requiere alineación exacta de `pack()/grid()`, `bind()`, `after()` y callbacks de hilos.
+4. **Seguridad UI/Thread:** Carga de MD, búsquedas y consultas IA van en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `winfo_exists()` antes de renderizar.
+5. **Compatibilidad:** Si `tkinterweb` o `markdown2` no están disponibles, fallback a `scrolledtext` con renderizado plano sin crashear. Usar `try/except` granular.
+6. **Persistencia ADD-ONLY:** Usar `manual_state.json`, `manual_bookmarks.json`, `manual_feedback.json`, `docs/cache/` nuevos. No tocar `settings.json` existente; usar `setdefault()` o capas de configuración.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - Gestión Modular de Manual de Usuario Elite Corporate)
+
+> **Nota Arquitectónica:** Todos los módulos están estrictamente alineados al procesamiento de **transcripciones en texto y documentación Markdown (.vtt/.srt/.txt → JSON/MD)**, sin manejo de video/audio. Cumplen estándares ISO 27001, SOC2, WCAG 2.1 AA y principios de ingeniería documental empresarial para manuales de usuario.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate
+**Sí.** Con la aplicación de estos 120 módulos, el sistema alcanza el **100% de uso personal a nivel Elite Corporate** para gestión modular de manuales de usuario. Cierra brechas de versionado colaborativo, validación de accesibilidad, personalización contextual, trazabilidad de cambios, generación asistida de contenido y gobernanza de ciclo de vida documental sobre texto.
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para Manuales)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para generación/validación de contenido de manuales
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (estructura lógica de manuales), `llama3.1:8b` (redacción técnica/claridad), `mistral:7b` (velocidad para validaciones rápidas)
+3. **Gestión de Contexto:** Chunking de secciones de manual (256-512 tokens) + ventana deslizante con `system_prompt` de "Technical Writer & UX Specialist"
+4. **Fallback Local:** Si Ollama falla → encola generación en `manual_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Todo procesamiento de manuales se resuelve en `127.0.0.1`. Contenido sensible y documentación nunca salen del dispositivo.
+
+---
+
+## 🔄 Plan por Fases según Criticidad - Gestión Modular de Manual de Usuario
+
+| Fase | Criticalidad | Módulos | Impacto en Texto-Only | Estado Requerido |
+|------|-------------|---------|---------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Estructura base, versionado, validación de accesibilidad, exportación determinista | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Personalización contextual, flujos de aprobación, analytics de uso, búsqueda semántica | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Generación asistida, validación de claridad, optimización de navegación, feedback loops | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Auto-mejora predictiva, personalización adaptativa, gobernanza autónoma de contenido | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para gestión de manuales sobre texto. Las Fases 3+4 elevan a Platinum con generación inteligente y personalización adaptativa. **Ningún módulo desvía del objetivo: procesamiento exclusivo de transcripciones y documentación en texto.**
+
+---
+
+## 📋 LISTA 1: 60 MÓDULOS SIN IA (Estructura, Validación, Gobernanza & Flujo Documental)
+*(Reglas deterministas, versionado, accesibilidad, exportación, auditoría)*
+
+### 🔹 Estructura Modular & Versionado (Módulos 1-12)
+1. Parser de Esquema de Manual Modular (YAML/JSON → Estructura MD jerárquica)
+2. Validador de Sintaxis Markdown para Manuales (Frontmatter + Cuerpo + Metadatos)
+3. Controlador de Versionado Semántico de Secciones (SemVer por capítulo)
+4. Generador de Diffs Estructurales entre Versiones de Manual (Delta por sección)
+5. Sistema de Branching Documental para Manuales (Draft/Review/Published/Archived)
+6. Validador de Consistencia de Navegación entre Secciones (Links internos validados)
+7. Extractor de Metadatos desde Frontmatter de Manual (Regex + Schema JSON)
+8. Normalizador de Encabezados Jerárquicos con Numbering Automático (H1-H6)
+9. Indexador de Tabla de Contenidos Dinámica con Anclajes y Breadcrumbs
+10. Motor de Plantillas de Secciones Parametrizables (Jinja2-like para manuales)
+11. Validador de Conformidad con Guía de Estilo Corporativa (Reglas de formato)
+12. Generador Automático de Metadatos de Autoría y Fecha de Actualización
+
+### 🔹 Accesibilidad & Cumplimiento (Módulos 13-24)
+13. Validador de Accesibilidad WCAG 2.1 AA para Contenido de Manual (Contraste, ARIA)
+14. Verificador de Lectura Fácil (Índice Flesch-Szigriszt para manuales técnicos)
+15. Controlador de Etiquetas Alt para Imágenes/Diagramas en Manuales (Placeholder)
+16. Validador de Estructura de Tablas Accesibles (Headers, Scope, Caption)
+17. Generador de Versiones en Texto Plano para Lectores de Pantalla
+18. Controlador de Navegación por Teclado para Manuales Interactivos
+19. Validador de Consistencia de Terminología contra Glosario Corporativo
+20. Generador de Resúmenes Ejecutivos por Sección para Navegación Rápida
+21. Controlador de Marcadores de Progreso de Lectura por Usuario
+22. Validador de Enlaces Externos con Fallback a Contenido Local
+23. Generador de Versiones Imprimibles con Paginación y Márgenes Optimizados
+24. Controlador de Exportación Multi-Formato Simultáneo (MD/PDF/HTML/EPUB)
+
+### 🔹 Gobernanza & Auditoría (Módulos 25-36)
+25. Logger de Auditoría de Cambios en Manuales (Quién/Cuándo/Qué/Por qué)
+26. Sistema de Aprobación Multi-Nivel para Publicación de Secciones
+27. Controlador de Políticas de Retención por Tipo de Sección (Tutorial/Legal/Referencia)
+28. Validador de Integridad con Hash por Sección (SHA-256 granular para manuales)
+29. Sistema de Snapshots Inmutables para Compliance (WORM storage para manuales)
+30. Controlador de Sincronización Bidireccional con Repositorio Git para Manuales
+31. Validador de Compatibilidad de Codificación Multi-Plataforma para Exportación
+32. Optimizador de Tamaño de Archivos de Manual (Compresión sin pérdida de legibilidad)
+33. Sistema de Cache de Renderizado para Vista Previa Instantánea de Manuales
+34. Generador de Índices Temáticos y Glosarios Automáticos por Manual
+35. Controlador de Dependencias entre Secciones de Manual (Grafo de prerequisitos)
+36. Validador de Completitud por Checklist de Requisitos de Manual (Checklist-driven)
+
+### 🔹 Búsqueda & Navegación Determinista (Módulos 37-48)
+37. Motor de Búsqueda Full-Text Indexada por Manual (FTS5 optimizado para manuales)
+38. Controlador de Búsqueda Facetada por Metadatos (Categoría/Nivel/Dificultad)
+39. Validador de Relevancia de Resultados de Búsqueda (BM25 pre-calculado)
+40. Generador de Sugerencias de Búsqueda Basadas en Historial de Consultas
+41. Controlador de Navegación Contextual por Flujo de Trabajo del Usuario
+42. Validador de Consistencia de Breadcrumbs entre Secciones de Manual
+43. Generador de Atajos de Navegación por Perfil de Usuario (Principiante/Experto)
+44. Controlador de Marcadores y Notas Personales por Usuario en Manuales
+45. Validador de Enlaces Cruzados entre Manuales Relacionados
+46. Generador de Mapas de Ruta de Aprendizaje Basados en Estructura de Manual
+47. Controlador de Progreso de Lectura y Completitud por Sección
+48. Validador de Accesibilidad de Navegación para Dispositivos Móviles
+
+### 🔹 Métricas & Optimización (Módulos 49-60)
+49. Dashboard de Métricas de Uso de Manuales en Tiempo Real (Vistas/Tiempo/Completitud)
+50. Calculadora de Eficiencia de Navegación (Clics para encontrar información)
+51. Controlador de Benchmarking Histórico de Rendimiento de Búsqueda en Manuales
+52. Validador de Umbral de Satisfacción de Usuario por Sección (Encuestas integradas)
+53. Generador de Reportes de Cobertura de Manual vs. Requisitos del Producto
+54. Controlador de Alertas por Secciones con Baja Tasa de Completitud
+55. Optimizador de Orden de Secciones Basado en Patrones de Navegación Históricos
+56. Validador de Consistencia de Estado de Manual Post-Actualización
+57. Generador de Scripts de Migración de Esquema de Manual (Legacy → Nuevo)
+58. Controlador de Limpieza de Contenido Obsoleto Post-Migración de Esquema
+59. Validador de Integridad de Manual Post-Exportación Multi-Formato
+60. Compresor de Manuales para Distribución Eficiente (GZIP/ZSTD con índice)
+
+---
+
+## 📋 LISTA 2: 60 MÓDULOS CON IA (NLP, Generación, Validación Semántica & Personalización)
+*(Comprensión, redacción asistida, validación inteligente, personalización contextual)*
+
+### 🔹 Generación & Redacción Asistida (Módulos 1-15)
+1. Generador de Borradores de Secciones desde Transcripciones (Ollama: resumen estructurado)
+2. Validador de Claridad & Legibilidad vía Modelo Local (Flesch-Kincaid IA para manuales)
+3. Segmentador Inteligente de Contenido por Tema Semántico para Estructura de Manual
+4. Extractor de Conceptos Clave para Glosario Automático de Manual (Zero-shot NER)
+5. Generador de Resúmenes Ejecutivos Multi-Longitud por Sección (LLM local)
+6. Analizador de Tono & Consistencia de Voz Corporativa en Contenido de Manual
+7. Mapeador de Relaciones entre Conceptos para Grafo de Conocimiento del Manual
+8. Expansor de Siglas & Términos Técnicos con Definiciones Contextuales en Manuales
+9. Normalizador de Estilo Lingüístico por Guía de Estilo Empresarial para Manuales
+10. Clusterizador de Secciones por Similitud Temática para Reorganización Inteligente
+11. Generador de Preguntas Frecuentes desde Contenido Técnico de Manual (QA pairs)
+12. Extractor de Pasos de Procedimiento desde Texto Descriptivo para Manuales Técnicos
+13. Reconstrutor de Índices Lógicos desde Contenido No Estructurado de Transcripciones
+14. Detector de Contradicciones entre Secciones del Mismo Manual (Cross-check IA)
+15. Motor de Verificación de Hechos contra Base de Conocimiento Interna para Manuales
+
+### 🔹 Validación Inteligente & Personalización (Módulos 16-30)
+16. Etiquetador Automático de Secciones vía Embeddings + Clasificador Local para Manuales
+17. Puntuador de Calidad de Sección (Completitud/Claridad/Coherencia IA para manuales)
+18. Expansor Contextual de Secciones Breves Preservando Significado Original de Manual
+19. Condensador IA de Contenido Redundante en Manuales (Mantener esencia, eliminar ruido)
+20. Traductor & Alineador de Manuales Multi-Idioma (Local, sin API externa)
+21. Optimizador de Consultas para Búsqueda Semántica en Manuales (RAG local)
+22. Gestor de Plantillas de Prompt para Generación de Contenido de Manual (Versionado)
+23. Divisor Inteligente de Ventana de Contexto para Manuales Extensos (>10k tokens)
+24. Filtro de Alucinaciones & Puntuador de Confianza en Contenido Generado para Manuales
+25. Validador Híbrido (Reglas + Modelo) para Salida de Generación IA en Manuales
+26. Reescritor Dinámico de Prompt Basado en Calidad de Output Previo de Manual
+27. Generador de Nodos para Grafo de Conocimiento de Manual (Entidades + Relaciones)
+28. Constructor de Jerarquías Conceptuales desde Contenido Plano de Transcripciones
+29. Enriquecedor de Metadatos vía Análisis Semántico Local para Secciones de Manual
+30. Deduplicador de Similitud Semántica entre Secciones de Manuales (Cosine similarity)
+
+### 🔹 Personalización Contextual & Adaptación (Módulos 31-45)
+31. Creador de Resúmenes Ejecutivos por Audiencia Objetivo (Técnico/Gerencial/Usuario Final)
+32. Adaptador de Contenido por Nivel de Experticia del Lector (Principiante/Intermedio/Experto)
+33. Señalizador de Riesgos de Compliance en Texto de Manual (Contexto legal IA)
+34. Verificador de Alineación con Voz de Marca & Estilo Corporativo en Manuales
+35. Estructurador Asistido por IA para Contenido de Manual No Organizado
+36. Expansor Inteligente de Búsquedas con Sinónimos & Conceptos Relacionados en Manuales
+37. Motor de Recomendaciones de Secciones Relacionadas (Colaborativo + Semántico)
+38. Categorizador Predictivo de Contenido Nuevo de Manual (Zero-shot classification)
+39. Analizador de Brechas de Conocimiento vs. Requisitos del Manual (IA-driven)
+40. Generador Automático de FAQs desde Transcripciones Procesadas para Manuales
+41. Simulador de Preguntas de Usuario para Validación de Claridad de Manual
+42. Extractor de Lógica de Decisión (If/Then) desde Texto Descriptivo para Procedimientos
+43. Optimizador de Legibilidad vía Reescritura Asistida por IA para Secciones de Manual
+44. Traductor Técnico → Lenguaje Coloquial para Documentación de Usuario Final
+45. Enrutador de Fallback Local entre Modelos (qwen → llama → mistral) para Generación de Manual
+
+### 🔹 Gobernanza Predictiva & Auto-Mejora (Módulos 46-60)
+46. Programador de Inferencia Consciente de Carga (GPU/CPU según complejidad de sección)
+47. Selector de Modelos Cuantizados por Tipo de Tarea de Manual (Generación/Validación/Resumen)
+48. Gestor de Retención de Contexto para Manuales Extensos (>10k tokens) con IA
+49. Motor de Formateo de Salida IA a Markdown Estructurado para Manuales (JSON → MD)
+50. Constructor de Índices de Búsqueda Semántica con Embeddings Locales para Manuales
+51. Comparador de Versiones de Contenido de Manual vía Análisis Semántico (No solo diff textual)
+52. Detector Automatizado de Sesgos & Tono Inapropiado en Contenido Generado de Manual
+53. Bucle de Auto-Corrección de Modelo Local basado en Feedback de Usuario de Manual
+54. Escudo contra Inyección de Prompts en Generación de Contenido de Manual
+55. Adaptador de Umbral de Confianza IA por Tipo de Contenido de Manual (Legal/Técnico/General)
+56. Ranker de Búsqueda Híbrida (BM25 + Vectorial + Recencia) para Resultados de Manual
+57. Anonimizador de Datos Sensibles vía Reconocimiento de Entidades (PII detection) en Manuales
+58. Generador de Cross-Links Contextuales entre Secciones de Manuales Relacionados
+59. Optimizador de Disparadores de Flujo de Revisión vía Predicción de Complejidad de Sección
+60. Pipeline de Preparación de Datos para Fine-Tuning Local de Modelos para Generación de Manuales
+
+---
+
+## 🎯 Checklist de Aplicación para 100% Elite Corporate
+
+```markdown
+## Fase 1 (CRÍTICA - Módulos 1-30)
+- [ ] Implementar parser de esquema modular con versionado semántico por sección
+- [ ] Configurar validadores de accesibilidad WCAG 2.1 AA para contenido de manual
+- [ ] Establecer gobernanza de cambios con auditoría y aprobación multi-nivel
+- [ ] Habilitar exportación multi-formato con integridad verificada
+
+## Fase 2 (ALTA - Módulos 31-60)
+- [ ] Implementar búsqueda semántica con facetado por metadatos de manual
+- [ ] Configurar personalización contextual por perfil de usuario y nivel de experticia
+- [ ] Habilitar analytics de uso con alertas proactivas por secciones problemáticas
+- [ ] Establecer flujos de navegación optimizados basados en patrones históricos
+
+## Fase 3 (MEDIA - Módulos 61-90)
+- [ ] Optimizar generación de contenido con validación de claridad asistida por IA
+- [ ] Implementar feedback loops con auto-mejora de secciones basada en uso real
+- [ ] Configurar personalización adaptativa de tono y profundidad por contexto
+
+## Fase 4 (ENHANCEMENT - Módulos 91-120)
+- [ ] Integrar IA local para auto-generación de secciones desde transcripciones
+- [ ] Habilitar gobernanza autónoma con detección predictiva de brechas de contenido
+- [ ] Configurar fine-tuning local para especialización en dominio del manual
+```
+
+> **Nota Final:** La aplicación secuencial de estas 4 fases con los 120 módulos garantiza que el sistema de gestión de manuales de usuario alcance el **100% de nivel Elite Corporate**, cumpliendo estándares enterprise de accesibilidad, gobernanza, personalización y calidad documental. **Todos los módulos operan exclusivamente sobre texto (.vtt/.srt/.txt → JSON/MD), sin manejo de video/audio.**
+
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/services/manual_manager.py` y `app/ui/components/manual_viewer.py` con estructura ADD-ONLY.
+2. Envolver `open_readme()` para detectar estructura modular y redirir al nuevo visor sin eliminar fallback.
+3. Inyectar bindings `F1` contextual y botones `?` en headers de pestañas reutilizando frames existentes.
+4. Extender `ConfigManager` con persistencia de estado/marcadores usando `setdefault()` sobre `settings.json`.
+5. Documentar prompts y casos de uso en `docs/MANUAL_MODULAR_ELITE.md`.
+6. Validar que `_download_online_manual()`, `_create_basic_manual()` y `help_menu` operen con la capa de caché/versión sin perder funcionalidad precedente.
+
+¿Deseas que detalle la **arquitectura de mapeo contextual por pestaña** o prefieres que profundice en la **estrategia de persistencia y recuperación de estado** antes de la integración?

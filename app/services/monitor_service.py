@@ -128,14 +128,14 @@ class ChannelMonitorService:
         self.monitor_thread = None
         self.stop_event = threading.Event()
         
-        # Inicializar componentes de vigilancia (FASE 1 y FASE 2)
-        self._init_surveillance_components()
-        
-        # Callbacks para la GUI
+        # Callbacks para la GUI (deben ir ANTES de _init_surveillance_components)
         self.on_new_video_callback = None
         self.on_processing_complete_callback = None
         self.on_error_callback = None
         self.on_log_callback = None
+        
+        # Inicializar componentes de vigilancia (FASE 1 y FASE 2)
+        self._init_surveillance_components()
         
         # NotificationRouter inyectado
         self.notifier = notifier

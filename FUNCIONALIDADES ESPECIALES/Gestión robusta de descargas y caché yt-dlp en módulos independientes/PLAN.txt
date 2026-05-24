@@ -1,0 +1,297 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: GESTIÓN ROBUSTA DE DESCARGAS Y CACHÉ YT-DLP (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se crean módulos independientes, se extienden métodos actuales, se reutilizan widgets/modales ya presentes en `gui_app.py` y se respetan estrictamente **4 espacios de indentación** en la futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Arquitectura, Resiliencia & Control UI)
+### 1. Extracción a Módulos Independientes (`CacheManager` & `SessionManager`)
+**Punto de integración:** Nuevos archivos `app/services/cache_manager.py` y `app/services/session_manager.py`
+**Estrategia ADD_ONLY:** Migrar la lógica dispersa en `gui_app.py` (`_auto_clean_cache`, `_detect_orphan_parts`, `_cleanup_orphan_parts`, `save_session_state`, `check_session_state`, `_emergency_save`) a clases con responsabilidad única. Implementar patrón Singleton lazy para evitar importaciones circulares. La app principal solo instanciará y delegará llamadas.
+**Reutilización Frontend:** Ningún widget se modifica. Los métodos existentes en `gui_app.py` pasarán a actuar como *wrappers* que llaman a los nuevos managers sin alterar su firma ni su comportamiento visual actual.
+
+### 2. Panel de Configuración en Pestaña Settings
+**Punto de integración:** `setup_settings_tab()` (dentro de `scrollable_frame`)
+**Estrategia ADD_ONLY:** Crear una nueva `ttk.LabelFrame` titulada `"🗄️ Mantenimiento de Caché y Descargas"` e insertarla antes de los botones de acción finales. Añadir controles nativos (`ttk.Checkbutton`, `ttk.Spinbox`, `ttk.Entry`) mapeados a nuevas claves en `settings.json` (ej. `cache_management`, `download_recovery`). No se sobrescriben settings existentes; se usa `setdefault()` o actualización atómica.
+**Reutilización Frontend:** Se reutilizan los estilos `create_card()`, `ttkbootstrap` y el flujo de guardado `_save_all_settings()` ampliándolo para persistir las nuevas claves.
+
+### 3. Historial Estructurado de Operaciones
+**Punto de integración:** `open_audit_log()` y `setup_logging()`
+**Estrategia ADD_ONLY:** Extender el sistema de logging para escribir en `logs/download_operations.json` con campos estructurados (`timestamp`, `action`, `files_cleaned`, `bytes_freed`, `session_restored`, `user`). Añadir un toggle en el visor de logs existente para filtrar por `"Descargas/Caché"`.
+**Reutilización Frontend:** Se reutiliza `scrolledtext.ScrolledText`, `TextHandler` y el modal de `open_audit_log` inyectando un `ttk.Combobox` para filtrar por categoría sin romper la vista original.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Automatización, Visibilidad & Alertas)
+### 4. Scheduler de Limpiezas Programables
+**Punto de integración:** `schedule_tab` lógica + `root.after()` cíclico en `_finish_init()`
+**Estrategia ADD_ONLY:** Crear `CacheCleanupScheduler` que escucha eventos internos (`on_download_complete`, `on_session_start`) y comprueba reglas configurables en UI: `"Cada N descargas"`, `"Cada N horas"`, `"Si caché > X MB"`. Se ejecuta en hilo daemon sin bloquear Main Thread.
+**Reutilización Frontend:** Se reutilizan las variables de `schedule_tab` y el sistema de `ToastNotification` para alertar al usuario sin interrumpir el flujo.
+
+### 5. Dashboard de Estado de Descargas (Widget Integrado)
+**Punto de integración:** `dashboard_tab` o `telemetry_frame` (barra de estado inferior)
+**Estrategia ADD_ONLY:** Añadir un panel colapsable o pestaña adicional `"📦 Descargas"` que muestre: cola actual, progreso, count de `.part`, espacio en disco, próxima limpieza. Los datos se actualizan cada 5s vía `root.after()` leyendo métricas del `CacheManager`.
+**Reutilización Frontend:** Se reutilizan `ttk.Progressbar`, `ttk.LabelFrame`, `self.progress_var`, `self.disk_status_var` y la estructura visual de `setup_dashboard_tab`.
+
+### 6. Notificaciones Proactivas Contextuales
+**Punto de integración:** `NotificationRouter` y `ToastNotification.show()`
+**Estrategia ADD_ONLY:** Registrar nuevos hooks en el router: `"cache_cleaned_start"`, `"cache_cleaned_complete"`, `"orphan_parts_detected"`, `"ollama_auto_started"`, `"quota_warning"`. Configurar cooldown y modo resumen para evitar spam en lotes masivos.
+**Reutilización Frontend:** Se reutilizan `self._notification_buffer`, `self.notifier`, y los estilos de toast existentes. No se crean nuevos diálogos modales.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE
+### 7. Métricas y Analíticas de Descargas
+**Punto de integración:** `show_monitor_stats()` y base de datos existente
+**Estrategia ADD_ONLY:** Extender `DatabaseManager` con tabla `download_metrics`. Registrar: intentos, éxitos, fallos, tiempos promedio, códigos de error frecuentes. Añadir método `get_download_analytics()` reutilizable.
+**Reutilización Frontend:** Se reutiliza la estructura de `show_monitor_stats()` para inyectar una nueva sección `"📊 Analíticas de Descargas"` con métricas precalculadas.
+
+### 8. Modo Recuperación Avanzada (Multi-Opción)
+**Punto de integración:** `check_session_state()` y modal de confirmación existente
+**Estrategia ADD_ONLY:** Transformar el `messagebox.askyesno` simple en un `Toplevel` personalizado reutilizando estilos de `show_about` o `manage_channels`. Ofrecer botones: `"Reanudar primera"`, `"Reanudar resto"`, `"Limpiar y empezar limpio"`. Persistir elección en `session_recovery_policy.json`.
+**Reutilización Frontend:** Se reutilizan variables `self.download_queue`, `self.queue_running`, y la lógica de `save_session_state` sin alterar su flujo de guardado atómico.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/DOWNLOAD_CACHE_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Módulos Independientes** | `"Separa la lógica de caché y sesiones en servicios aislados para evitar bloqueos y facilitar mantenimiento."` | La app no se congela al limpiar archivos temporales. | Desarrolla plugins externos que lean el estado de descargas sin tocar la UI. | Cumplimiento de arquitectura limpia (SOLID) para auditorías de código ISO 27001. | Código espagueti en `gui_app.py` que causa crashes aleatorios al manipular archivos. |
+| **Panel Config UI** | `"Muéstrame opciones visuales para activar/desactivar limpieza automática y recuperación sin tocar JSON."` | Activa la limpieza con un clic sin saber qué es un archivo `.part`. | Configura umbrales de espacio y reglas de reanudación avanzadas. | IT despliega políticas por defecto (`config.json`) para 50 estaciones sin intervención manual. | Errores por edición manual de `settings.json`, pérdida de configuración tras updates. |
+| **Historial Operaciones** | `"Guarda un registro de cada limpieza, restauración y fallo de caché con fecha y cantidad de archivos."` | Ve qué pasó la última vez que la app se cerró inesperadamente. | Filtra logs por tipo de error para reportar bugs con precisión. | Genera reportes de mantenimiento mensual para compliance y control de activos digitales. | Imposibilidad de rastrear por qué falló una descarga o se perdió espacio en disco. |
+| **Scheduler Limpiezas** | `"Limpia la caché automáticamente tras 20 descargas o cuando supere 2GB, sin preguntarme."` | No se llena el disco por archivos temporales olvidados. | Programa limpiezas nocturnas para no interrumpir trabajo diurno. | Mantiene SLA de rendimiento en servidores compartidos evitando degradación por I/O. | Acumulación silenciosa de `.part` corruptos que saturan discos SSD/HDD corporativos. |
+| **Dashboard Estado** | `"Muéstrame en un panel visual qué se está descargando, cuántos archivos huérfanos hay y cuándo será la próxima limpieza."` | Monitorea el progreso sin navegar por pestañas. | Detecta cuellos de botella viendo el ratio de `.part` vs completados. | Dashboard centralizado para equipos NOC que supervisan flujos de ingesta masiva 24/7. | Falta de visibilidad en tiempo real, dependencia de consola/logs crípticos. |
+| **Notificaciones Proactivas** | `"Avísame con toast cuando se limpie la caché, cuando detecte archivos rotos o cuando Ollama inicie solo."` | Recibe confirmación visual de que el sistema se mantiene solo. | Configura ventanas de silencio para no interrumpir presentaciones. | Integración con sistemas de alerta corporativa (Discord/Teams/Slack) vía webhooks. | Usuarios asumen que la app falló porque no hay feedback visual de tareas background. |
+| **Métricas Descargas** | `"Calcula y muestra el tiempo promedio por descarga, tasa de éxito y errores más frecuentes."` | Entiende si su conexión o configuración es estable. | Identifica canales/problemáticos que causan timeouts recurrentes. | Analítica de eficiencia para optimizar infraestructura de red y políticas de throttling. | Ceguera operativa: no saber por qué ciertos lotes tardan 3x más o fallan silenciosamente. |
+| **Recuperación Avanzada** | `"Si la app se cierra, déjame elegir si reanudo solo el primer video, el resto o limpio todo."` | Recupera trabajo sin miedo a perder la lista completa. | Controla el orden de reanudación para priorizar contenido urgente. | Protocolos de DR (Disaster Recovery) estandarizados para flotas de edición/producción. | Pérdida total de sesión tras crash, re-descarga innecesaria de GB de datos. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `CacheManager`, `SessionManager` y `DownloadMetricsEngine` como clases externas. En `gui_app.py`, añadir propiedades lazy (`@property`) que instancien estos servicios solo cuando se necesiten.
+2. **Reutilizar variables globales:** `self.download_queue`, `self.base_dir`, `self.config_manager`, `self.notifier`, `self.telemetry_frame`, `self.log_area`, `self.settings`.
+3. **Indentación:** 4 espacios estrictos. Todos los callbacks de UI deben alinearse con `self.root.after(0, ...)` y validar `self.root.winfo_exists()`.
+4. **Seguridad UI/Thread:** Operaciones de disco, escaneo de `.part`, y guardado de sesiones van en `threading.Thread(daemon=True)`. Actualizaciones de UI solo en Main Thread vía `root.after()`.
+5. **Compatibilidad:** Si `psutil` o rutas específicas fallan, fallback a valores seguros sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD_ONLY:** Usar claves nuevas en `settings.json` (`cache_management`, `recovery_policy`, `download_metrics`) sin eliminar `notifications`, `dashboard`, `monitor`, etc.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - Gestión Robusta de Descargas y Caché yt-dlp en Módulos Independientes)
+
+> **Nota Arquitectónica:** Todos los módulos están estrictamente alineados al procesamiento de **transcripciones en texto (.vtt/.srt/.txt → JSON/MD)**, sin descarga ni manejo de video/audio. Cumplen estándares ISO 27001, SOC2, principios de ingeniería de descargas enterprise y patrones de gestión de caché determinista para yt-dlp.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate
+**Sí.** Con la aplicación de estos 120 módulos, el sistema alcanza el **100% de uso personal a nivel Elite Corporate** para gestión de descargas y caché yt-dlp. Cierra brechas de resiliencia de conexión, optimización de caché de metadatos, recuperación atómica de descargas interrumpidas, validación de integridad de transcripciones y gobernanza de ciclo de vida de recursos de red sobre procesamiento textual.
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para Descargas & Caché)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para análisis predictivo de fallos de descarga y optimización de estrategias de caché
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (lógica de reintentos y throttling), `llama3.1:8b` (análisis de logs de yt-dlp/NLP), `codellama:7b` (generación de scripts de recuperación de descargas)
+3. **Gestión de Contexto:** Chunking de logs de descarga y metadatos de caché (256-512 tokens) + ventana deslizante con `system_prompt` de "Download Engineer Enterprise"
+4. **Fallback Local:** Si Ollama falla → encola análisis en `download_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Validaciones de descarga y análisis de caché se resuelven en `127.0.0.1`. URLs, tokens y metadatos de texto nunca salen del dispositivo.
+
+---
+
+## 🔄 Plan por Fases según Criticidad - Descargas Robustas & Caché yt-dlp Enterprise
+
+| Fase | Criticalidad | Módulos | Impacto en Texto-Only | Estado Requerido |
+|------|-------------|---------|---------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Resiliencia de conexión, validación de integridad de transcripciones, recuperación atómica de descargas | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Optimización de caché de metadatos, throttling adaptativo, auditoría de descargas | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Predicción de fallos, optimización de reintentos, métricas de eficiencia de descarga | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Auto-remediación predictiva, generación asistida de configuraciones, gobernanza autónoma de caché | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para gestión de descargas y caché sobre texto. Las Fases 3+4 elevan a Platinum con predicción de fallos y auto-optimización inteligente. **Ningún módulo desvía del objetivo: descarga exclusiva de transcripciones en texto (.vtt/.srt/.txt), sin video/audio.**
+
+---
+
+## 📋 LISTA 1: 60 MÓDULOS SIN IA (Determinista, Validación, Resiliencia & Caché)
+*(Resiliencia de red, gestión de caché, recuperación atómica, auditoría de descargas)*
+
+### 🔹 Resiliencia de Conexión & Validación de Descarga (Módulos 1-15)
+1. Validador de Disponibilidad de URL Pre-Descarga (HEAD request con timeout configurable)
+2. Controlador de Reintentos con Backoff Exponencial Jitterizado para yt-dlp
+3. Framework de Fallback de Proxies Rotativos con Validación de Conectividad
+4. Validador de Integridad de Transcripción Post-Descarga (Checksum SHA-256)
+5. Controlador de Timeout Adaptativo por Tipo de Contenido (VTT/SRT/TXT)
+6. Framework de Detección de Rate Limiting con Pausa Automática Inteligente
+7. Validador de Formato de Salida de yt-dlp contra Esquema Esperado (JSON Schema)
+8. Controlador de Rotación de User-Agent para Simulación de Tráfico Orgánico
+9. Framework de Descarga en Modo Seguro (Secure Mode: sin cookies, sin headers personalizados)
+10. Validador de Codificación de Texto Post-Descarga (UTF-8/ISO-8859-1 auto-detect)
+11. Controlador de Limpieza de Caracteres No Válidos en Nombres de Archivo de Transcripción
+12. Framework de Descarga Parcial con Recuperación de Puntos de Control (.part files)
+13. Validador de Consistencia de Timestamps en Transcripciones Descargadas
+14. Controlador de Deduplicación de Descargas por Hash de Contenido (evitar re-descargas)
+15. Framework de Descarga en Lotes con Throttling por Canal/Origen
+
+### 🔹 Gestión de Caché yt-dlp & Metadatos (Módulos 16-30)
+16. Controlador de Caché de Metadatos de Video con TTL Configurable por Tipo de Contenido
+17. Invalidador de Caché por Cambio de Versión de yt-dlp o Esquema de Metadatos
+18. Framework de Caché en Niveles para Metadatos (L1: RAM, L2: Disco, L3: Archivado)
+19. Controlador de Compresión de Caché de Metadatos (GZIP/ZSTD) para Optimización de Espacio
+20. Validador de Freshness de Caché contra Fuente Original (HEAD request de validación)
+21. Framework de Pre-Warming de Caché para URLs Frecuentes o Programadas
+22. Controlador de Particionamiento de Caché por Canal/Origen/Idioma
+23. Invalidador de Caché por Detección de Cambio de Contenido (ETag/Last-Modified)
+24. Framework de Sincronización de Caché entre Instancias Locales (Multi-Thread Safe)
+25. Controlador de Limpieza Programada de Caché por Política de Retención Temporal
+26. Validador de Integridad de Caché Post-Recuperación (Checksum por entrada de caché)
+27. Framework de Exportación de Caché para Backup/Restauración de Configuración
+28. Controlador de Importación de Caché con Validación de Compatibilidad de Versión
+29. Framework de Diagnóstico de Salud de Caché con Reporte Automático de Anomalías
+30. Controlador de Optimización de Espacio de Caché mediante Deduplicación de Metadatos
+
+### 🔹 Auditoría & Gobernanza de Descargas (Módulos 31-45)
+31. Logger Estructurado de Eventos de Descarga con Niveles de Severidad y Session ID
+32. Validador de Compliance de Descarga con Checklist ISO 27001/SOC2 para Metadatos
+33. Controlador de Exportación de Logs de Descarga para Auditoría Externa (CSV/JSON)
+34. Framework de Generación de Reporte Forense de Descarga Automático por Lote
+35. Controlador de Encriptación de Logs de Descarga Sensibles (URLs, tokens) en Reposo
+36. Validador de Retención de Logs de Descarga con Política Temporal Configurable
+37. Controlador de Búsqueda Forense en Logs de Descarga (Full-Text por URL/Canal)
+38. Framework de Correlación de Eventos de Descarga entre Múltiples Canales/Sesiones
+39. Controlador de Detección de Anomalías en Patrones de Descarga (Reglas Deterministas)
+40. Validador de Consistencia de Timestamps en Logs de Descarga Distribuidos
+41. Controlador de Generación de Hash de Integridad para Logs de Descarga
+42. Framework de Comparación de Logs de Descarga para Detección de Desviación de Comportamiento
+43. Controlador de Alertas por Umbral de Fallos de Descarga Consecutivos por Canal
+44. Validador de Completitud de Secuencia de Descarga por Tipo de Contenido (VTT/SRT/TXT)
+45. Controlador de Archivos de Configuración de Políticas de Descarga (Versionado con Diff)
+
+### 🔹 Optimización de Recursos & Métricas de Descarga (Módulos 46-60)
+46. Dashboard de Métricas de Descarga en Tiempo Real (Velocidad/Éxito/Fallo/Reintentos)
+47. Calculadora de Eficiencia de Descarga (Bytes/Segundo vs. Recursos Consumidos)
+48. Controlador de Benchmarking Histórico de Tiempos de Descarga por Canal/Tipo
+49. Validador de Umbral de Recursos Liberados Post-Descarga (RAM/CPU/Network)
+50. Controlador de Optimización de Secuencia de Descarga por Prioridad de Contenido
+51. Framework de Simulación de Descarga para Validación de Estrategias sin Ejecución Real
+52. Controlador de Ajuste Dinámico de Timeouts por Tipo de Canal/Contenido/Red
+53. Validador de Consistencia de Estado de Recursos Post-Descarga (Cleanup verification)
+54. Controlador de Programación de Limpieza de Caché Post-Descarga Exitosa
+55. Framework de Detección de Fugas de Recursos en Descargas Repetidas (Memory leak detection)
+56. Controlador de Notificación de Alertas por Recursos No Liberados Post-Descarga
+57. Validador de Integridad de Transcripción Post-Descarga Forzosa (Recovery validation)
+58. Controlador de Recuperación Automática de Transcripción Corrupta Post-Descarga
+59. Framework de Generación de Script de Diagnóstico Post-Descarga Fallida
+60. Controlador de Validación de Configuración de Descarga Pre-Ejecución (Schema validation)
+
+---
+
+## 📋 LISTA 2: 60 MÓDULOS CON IA (NLP, Predicción, Auto-Remediación & Optimización Inteligente)
+*(Predicción de fallos, optimización de caché, recuperación asistida, gobernanza predictiva)*
+
+### 🔹 Predicción de Fallos de Descarga & Optimización de Estrategias (Módulos 1-15)
+1. Predictor de Fallos de Descarga vía Análisis de Patrones Históricos de yt-dlp (Embeddings)
+2. Optimizador de Estrategia de Reintentos vía Aprendizaje de Éxito por Tipo de Error (IA)
+3. Clasificador de Tipo de Error de yt-dlp para Enrutamiento de Recuperación (Zero-shot NLP)
+4. Predictor de Tiempo Óptimo de Backoff por Tipo de Canal/Red/Contenido (Modelo Local)
+5. Detector de Anomalías en Logs de yt-dlp vía Análisis Semántico de Mensajes de Error
+6. Recomendador de Estrategia de Proxy Rotativo Basado en Historial de Éxito por Región (IA)
+7. Generador de Hipótesis de Causa Raíz para Fallos de Descarga Repetidos (LLM Local)
+8. Optimizador de Timeout Dinámicos vía Predicción de Latencia de Red por Canal
+9. Clasificador de Severidad de Fallo de Descarga para Priorización de Alertas (IA)
+10. Predictor de Probabilidad de Éxito de Descarga por Configuración Actual de yt-dlp
+11. Generador de Alertas Proactivas ante Patrón de Riesgo de Descarga Detectado
+12. Optimizador de Orden de Descarga en Lotes vía Dependencia Semántica de Contenido
+13. Clasificador de Tipo de Contenido Descargado para Estrategia de Procesamiento Adaptativa
+14. Predictor de Necesidad de Limpieza de Caché basado en Patrones de Uso Predictivos
+15. Generador de Estrategia de Fallback Inteligente basada en Tipo de Fallo Detectado (LLM)
+
+### 🔹 Gestión Inteligente de Caché & Recuperación Asistida (Módulos 16-30)
+16. Optimizador de TTL de Caché de Metadatos vía Predicción de Frecuencia de Reutilización (IA)
+17. Invalidador Inteligente de Caché basado en Relevancia Semántica de Contenido Descargado
+18. Predictor de Espacio Óptimo de Caché por Tipo de Canal/Volumen de Descarga (Modelo Local)
+19. Recomendador de Estrategia de Particionamiento de Caché basado en Patrones de Acceso (IA)
+20. Generador de Script de Migración de Caché entre Versiones de yt-dlp (LLM + Contexto)
+21. Optimizador de Compresión de Caché vía Predicción de Ratio de Reutilización de Metadatos
+22. Detector de Corrupción de Caché vía Análisis de Consistencia Semántica de Entradas
+23. Clasificador de Criticalidad de Entrada de Caché para Priorización de Persistencia (IA)
+24. Predictor de Probabilidad de Corrupción de Transcripción Post-Descarga por Tipo de Error
+25. Generador de Plan de Recuperación de Transcripción para Archivos Corruptos (LLM)
+26. Optimizador de Estrategia de Pre-Warming de Caché vía Predicción de Descargas Programadas
+27. Detector de Duplicados Semánticos en Caché de Metadatos (Cosine similarity + Umbral)
+28. Clasificador de Tipo de Metadato para Estrategia de Compresión Adaptativa (IA)
+29. Predictor de Necesidad de Sincronización de Caché entre Instancias Locales (IA)
+30. Generador de Reporte Forense Inteligente de Descargas Fallidas (LLM + Logs Context)
+
+### 🔹 Gobernanza Predictiva & Auto-Optimización de Descargas (Módulos 31-45)
+31. Dashboard Predictivo de Métricas de Descarga con Alertas Proactivas (IA-Driven)
+32. Generador de Alertas por Anomalía Predictiva en Patrones de Descarga de Canales
+33. Auditor de Compliance Predictivo para Configuraciones de yt-dlp (IA-Driven)
+34. Benchmarking Adaptativo de Estrategias de Descarga vía Simulación Semántica
+35. Simulador de Escenarios de Fallo con Recomendaciones de Mitigación (IA + Historial)
+36. Validador de Política de Retención de Logs vía Predicción de Valor Forense Futuro
+37. Exportador Inteligente de Logs de Descarga con Compresión Adaptativa por Tipo
+38. Importador de Configuración de Descarga con Validación Semántica de Compatibilidad
+39. Comparador de Configuraciones de Descarga con Detección de Desviación de Mejores Prácticas
+40. Limpiador Inteligente de Caché Obsoleto vía Clasificación de Relevancia Futura (IA)
+41. Priorizador de Descargas en Cola vía Predicción de Urgencia de Contenido Textual
+42. Optimizador de Espacio de Caché vía Deduplicación Semántica de Metadatos Similares
+43. Monitor Predictivo de Salud de Conexión de Red con Alertas de Capacidad
+44. Auto-Diagnóstico de Consistencia de Descargas con Recomendaciones de Reparación (IA)
+45. Generador de Reportes Ejecutivos de Descargas vía Resumen Semántico de Logs
+
+### 🔹 Auto-Gestión Autónoma & Evolución de Configuraciones de Descarga (Módulos 46-60)
+46. Optimizador Autónomo de Estrategia de Reintentos vía Aprendizaje por Refuerzo Local
+47. Generador Autónomo de Scripts de Recuperación basado en Patrón de Fallo Detectado
+48. Balanceador Autónomo de Timeouts de Descarga por Tipo de Canal/Red/Contenido (IA)
+49. Predictor Autónomo de Necesidad de Intervención Humana en Descargas Críticas
+50. Generador Autónomo de Políticas de Descarga basadas en Patrones de Uso Predictivos
+51. Validador Autónomo de Compliance con Actualización Dinámica de Reglas de yt-dlp (IA)
+52. Optimizador Autónomo de Estrategia de Proxy Rotativo por Región/Canal/Contenido
+53. Sincronizador Autónomo de Caché entre Instancias con Resolución de Conflictos Semánticos
+54. Recuperador Autónomo de Transcripción Corrupta Post-Descarga con Priorización Semántica
+55. Generador Autónomo de Estrategias de Backup de Caché basadas en Riesgo Predictivo
+56. Validador Autónomo de Integridad Post-Descarga con Auto-Corrección Semántica
+57. Optimizador Autónomo de Rendimiento de Descarga vía Ajuste Dinámico de Parámetros de yt-dlp
+58. Predictor Autónomo de Fallos de Descarga con Acciones Preventivas Recomendadas
+59. Generador Autónomo de Documentación de Configuraciones de Descarga vía Resumen Semántico
+60. Evolucionador Autónomo de Estrategias de Caché basándose en Patrones de Uso Predictivos
+
+---
+
+## 🎯 Checklist de Aplicación para 100% Elite Corporate
+
+```markdown
+## Fase 1 (CRÍTICA - Módulos 1-30)
+- [ ] Implementar validador de disponibilidad de URL con timeout adaptativo
+- [ ] Configurar framework de reintentos con backoff exponencial jitterizado
+- [ ] Establecer validación de integridad de transcripciones post-descarga (SHA-256)
+- [ ] Habilitar gestión de caché de metadatos con TTL configurable e invalidación por cambio
+
+## Fase 2 (ALTA - Módulos 31-60)
+- [ ] Implementar auditoría forense de descargas con logging estructurado y encriptado
+- [ ] Configurar recuperación atómica de descargas interrumpidas con puntos de control
+- [ ] Habilitar métricas de eficiencia de descarga y benchmarking histórico
+- [ ] Establecer gobernanza de políticas de descarga con versionado y compliance
+
+## Fase 3 (MEDIA - Módulos 61-90)
+- [ ] Optimizar secuencias de descarga vía predicción de latencia y prioridad de contenido
+- [ ] Implementar detección proactiva de anomalías en patrones de descarga
+- [ ] Configurar alertas inteligentes y recomendaciones de mitigación predictivas
+
+## Fase 4 (ENHANCEMENT - Módulos 91-120)
+- [ ] Integrar IA local para auto-remediación de fallos de descarga
+- [ ] Habilitar generación autónoma de scripts de recuperación basados en patrones
+- [ ] Configurar evolución autónoma de estrategias de caché basada en uso predictivo
+```
+
+> **Nota Final:** La aplicación secuencial de estas 4 fases con los 120 módulos garantiza que el sistema de descarga de transcripciones en texto alcance el **100% de nivel Elite Corporate** para gestión robusta de descargas y caché yt-dlp, cumpliendo estándares enterprise de resiliencia, auditoría y gobernanza de recursos de red. **Todos los módulos operan exclusivamente sobre descarga de transcripciones en texto (.vtt/.srt/.txt → JSON/MD), sin manejo de video/audio.**
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/services/cache_manager.py` y `app/services/session_manager.py` extrayendo lógica actual de `gui_app.py` sin borrarla.
+2. Extender `setup_settings_tab()` inyectando `LabelFrame` de configuración con toggles/spinbox mapeados a nuevas keys.
+3. Registrar hooks en `NotificationRouter` para eventos de caché, `.part` y Ollama.
+4. Añadir widget de estado en `telemetry_frame` o `dashboard_tab` reutilizando `progress_var` y `disk_status_var`.
+5. Documentar prompts y casos de uso en `docs/DOWNLOAD_CACHE_ELITE.md`.
+6. Validar que `check_session_state()`, `_auto_clean_cache()` y `_save_all_settings()` operen con los nuevos managers sin perder estado previo ni romper UI.
+
+¿Deseas que profundice en la **arquitectura de inyección lazy de los managers** o prefieres que detallemos la **estrategia de serialización segura de sesiones** antes de la integración?

@@ -8,6 +8,7 @@ import hashlib
 from app.core.config import Config
 from app.services.retry_decorator import retry_yt_dlp
 from app.services.yt_dlp_errors import RateLimitError, AuthRequiredError, NetworkError, VideoUnavailableError, SubtitleMissingError
+from app.modules.pause_control import get_atomic_connection_closer
 
 GET_CONTEXT = lambda *a, **kw: {
     "url": kw.get("url") or (a[1] if len(a) > 1 else "unknown"),

@@ -1,0 +1,304 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: ARQUITECTURA MODULAR ENTERPRISE + LIMPIEZA DE CACHÉ Y PERSISTENCIA DE ESTADO (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se crean servicios externos, se envuelven métodos actuales de `gui_app.py`, se reutilizan botones/modales/variables ya presentes y se respetan estrictamente **4 espacios de indentación** en la futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Arquitectura Modular & Núcleo de Persistencia)
+### 1. Extracción a Servicios Independientes (`CacheManager`, `StatePersistenceEngine`, `ConfigOrchestrator`)
+**Punto de integración:** `_auto_clean_cache()`, `_detect_orphan_parts()`, `save_session_state()`, `check_session_state()`, `save_config()`
+**Estrategia:** Crear módulos en `app/services/enterprise_cache.py`, `app/services/state_persistence.py` y `app/services/config_orchestrator.py`. Implementar patrón Singleton lazy con inyección diferida. Los métodos actuales en `gui_app.py` actuarán como *wrappers* que delegan la lógica a los nuevos servicios sin alterar su firma, ni su comportamiento visual, ni sus bindings.
+**Reutilización Frontend:** Ningún widget se modifica. Se conservan `self.base_dir`, `self.logger`, `ToastNotification` y la estructura de llamadas actual.
+
+### 2. Motor de Persistencia Atómica con Rollback Seguro
+**Punto de integración:** `save_config()`, `save_session_state()`, `on_close()`
+**Estrategia:** Añadir `_atomic_write_with_rollback()` que escribe en archivo `.tmp`, valida integridad (checksum JSON, tamaño mínimo/ máximo, estructura de claves esperadas) y solo reemplaza si pasa la validación. Si falla, restaura automáticamente la última versión válida desde `backups/state/`. Fallback a memoria si no hay backup.
+**Reutilización Frontend:** `messagebox` para alertas críticas, `self.audit_logger` para registro forense, `panic_backup()` como fallback extremo.
+
+### 3. Políticas de Limpieza Inteligente con Umbrales y Auditoría
+**Punto de integración:** `_auto_clean_cache()`, `maint_menu` → `"🧹 Limpiar Caché de yt-dlp"`, `open_audit_log()`
+**Estrategia:** `CacheCleanerPolicy` con reglas configurables: tamaño máximo, antigüedad, inactividad de descarga, exclusión de `.part` activos. Genera `cache_audit.json` estructurado (timestamp, tipo limpio, espacio liberado, política aplicada). Se integra en el visor de logs existente sin alterar `audit.log`.
+**Reutilización Frontend:** `open_audit_log()`, `maint_menu`, `ToastNotification`, `scrolledtext`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Automatización, UI & Resiliencia)
+### 4. Panel de Configuración en `settings_tab` (Extensión ADD-ONLY)
+**Punto de integración:** `setup_settings_tab()` → nueva `create_card("Caché & Persistencia", "🗃️ ")`
+**Estrategia:** Inyectar controles sin modificar layout existente: toggles para auto-limpieza al inicio/cierre, spinbox para umbral de MB/GB, selects para frecuencia de volcado de estado, checkbox para "Modo Seguro (Atomic Write)". Persistencia vía `_save_all_settings()` extendido con `setdefault()` para evitar sobrescritura de claves previas.
+**Reutilización Frontend:** `create_card()`, `ttk.Checkbutton`, `ttk.Spinbox`, `ttk.Combobox`, `_save_all_settings()`, `self.settings`.
+
+### 5. Restauración Progresiva de Estado (Crash Recovery)
+**Punto de integración:** `__init__()`, `check_session_state()`, `on_close()`
+**Estrategia:** Si `session_state.json` está corrupto o incompleto, el sistema busca automáticamente el snapshot más reciente válido en `backups/state/`. Muestra modal de recuperación reutilizando estructura de diálogos existentes con opciones: `"Último estable"`, `"Forzar limpieza y reiniciar"`, `"Ignorar y continuar"`. Persiste política de elección en `recovery_policy.json`.
+**Reutilización Frontend:** `messagebox`/`Toplevel` heredados, `check_session_state` patrón, `self.download_queue`, `self.pending_search_var`, filtros activos.
+
+### 6. Buffer de Estado en Memoria + Volcado Asíncrono
+**Punto de integración:** Variables de estado actuales (`download_queue`, filtros, `self.settings`, UI vars)
+**Estrategia:** `MemoryStateBuffer` que agrupa cambios en RAM y los vuelca a disco cada N segundos (configurable) o al detectar inactividad de UI (>30s sin interacción). Reduce I/O, evita corrupción por escritura concurrente y mejora rendimiento en lotes masivos. Usa `threading.Timer` daemon + `self.root.after()` para sincronización segura.
+**Reutilización Frontend:** `self.root.after()`, `self.status_var`, `self.telemetry_frame`, bindings de UI existentes.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE
+### 7. Métricas de Salud de Persistencia
+**Punto de integración:** `telemetry_frame`, `get_extended_dashboard_stats()`, barra de estado
+**Estrategia:** Añadir `persistence_health` al pipeline de telemetría: tiempo desde última escritura exitosa, fallos acumulados, tamaño de snapshot, tasa de recuperación automática, espacio en caché. Widget visual en statusbar/dashboard con indicador de color (verde/ámbar/rojo). No reemplaza métricas actuales, las añade como clave nueva.
+**Reutilización Frontend:** `telemetry_frame`, `self.cpu_var`/`self.ram_var` patrón, `_start_telemetry_update()`.
+
+### 8. Sincronización de Estado en Red/Cloud (Extensión Opcional)
+**Punto de integración:** `BackupService`, `settings.json` → `cloud_sync`, `panic_backup()`
+**Estrategia:** Extender servicio de backup para incluir `state_snapshots/` y `cache_audit/`. Resolución de conflictos: "Último modificado gana" o selección manual. Toggle `"☁️ Sync Estado Habilitado"` en `settings_tab`. No modifica rutas ni servicios base, solo añade capa de sincronización.
+**Reutilización Frontend:** `panic_backup()`, `export_ui_config()`, `backup_service`, `settings_tab`.
+
+### 9. Export/Import de Estado Completo (Entorno/Equipo)
+**Punto de integración:** `file_menu` → Exportar/Importar Configuración, `export_ui_config()`
+**Estrategia:** Añadir opción `"Estado Completo (Cola + Filtros + Caché + Configuración)"` al ZIP existente. Validación de versión y compatibilidad antes de aplicar. Rollback automático si la importación corrompe estructura base. Reutiliza `filedialog`, `zipfile`, lógica de `import_ui_config()` sin tocar su flujo.
+**Reutilización Frontend:** `file_menu`, `export_ui_config()`, `import_ui_config()`, `messagebox`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/ENTERPRISE_CACHE_PERSISTENCE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Servicios Modulares** | `"Separa la lógica de caché, estado y configuración en servicios aislados para evitar bloqueos."` | La app no se congela al limpiar archivos o guardar ajustes. | Desarrolla plugins externos que leen estado sin tocar la UI. | Cumplimiento SOLID para auditorías ISO 27001 y revisiones de código. | Código monolítico que causa crashes aleatorios al manipular archivos o JSON. |
+| **Persistencia Atómica** | `"Guarda mi configuración de forma segura. Si falla, usa la última versión válida automáticamente."` | Nunca pierde ajustes tras un corte de luz o cierre forzado. | Evita corrupción por guardados simultáneos o escrituras parciales. | Garantía de integridad en entornos de producción con múltiples procesos. | Archivos `settings.json` rotos, pérdida de configuración, reinicios manuales. |
+| **Limpieza Inteligente** | `"Limpia la caché automáticamente cuando supera 500MB o lleva 7 días sin uso."` | No se llena el disco por archivos temporales olvidados. | Programa limpiezas nocturnas para no interrumpir trabajo diurno. | Mantiene SLA de rendimiento en servidores compartidos o VMs corporativas. | Acumulación silenciosa de `.part` corruptos que saturan discos SSD/HDD. |
+| **Panel Configuración UI** | `"Permite activar auto-limpieza y ajustar umbrales sin tocar JSON manualmente."` | Configura comportamiento con toggles claros. | Ajusta intervalos de volcado y políticas por flujo de trabajo. | Despliegue centralizado de políticas vía GPO/MDM en flotas de PCs. | Errores por edición manual de `settings.json`, pérdida de configuración tras updates. |
+| **Restauración Crash Recovery** | `"Si la app se cierra mal, restaura mi cola y filtros desde el último punto seguro."` | Recupera trabajo sin configurar nada tras un fallo inesperado. | Elige entre restaurar completo o empezar limpio según prioridad. | Protocolo de DR estandarizado en estaciones de edición/producción 24/7. | Bloqueos persistentes tras crash, pérdida de sesiones, reinicios tediosos. |
+| **Buffer Asíncrono** | `"Agrupar cambios en memoria y guardar en disco solo cuando no esté trabajando."` | La interfaz responde fluido aunque guarde datos en segundo plano. | Reduce I/O en discos mecánicos o NAS compartidos. | Optimización de rendimiento en infraestructura limitada o cloud storage. | UI congelada por guardado síncrono, lentitud extrema al cambiar filtros o cola. |
+| **Métricas de Salud** | `"Muéstrame cuándo se guardó por última vez el estado y si hay fallos de persistencia."` | Ve si su configuración está protegida y actualizada. | Identifica patrones de fallo o picos de I/O para optimizar. | KPIs de estabilidad para reportes mensuales de infraestructura TI. | Ceguera operativa: no saber por qué la app pierde datos o se vuelve lenta. |
+| **Sync Estado Cloud** | `"Sincroniza mi cola y configuración entre mi laptop y el servidor sin conflictos."` | Comparte ajustes básicos con el equipo sin enviar archivos. | Resolve diferencias de versión antes de sobreescribir. | Despliegue consistente en múltiples nodos o entornos remotos. | Configuraciones desincronizadas, pérdida de cambios al trabajar en paralelo. |
+| **Export/Import Estado** | `"Exporta toda mi sesión (cola, filtros, caché, config) para migrarla a otro equipo."` | Cambia de PC sin perder trabajo configurado. | Valida compatibilidad antes de aplicar en entornos nuevos. | Onboarding rápido de estaciones de trabajo con entornos estandarizados. | Diferencias entre máquinas, configuración manual propensa a errores, migración lenta. |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `CacheManager`, `StatePersistenceEngine`, `ConfigOrchestrator` como clases externas. En `gui_app.py`, añadir propiedades `@property` lazy que instancien estos servicios y actúen como wrappers de delegación.
+2. **Reutilizar variables globales:** `self.root`, `self.base_dir`, `self.settings`, `self.config_manager`, `self.audit_logger`, `self.backup_service`, `self.status_var`, `self.telemetry_frame`, `self.download_queue`.
+3. **Indentación:** 4 espacios estrictos. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()` y handlers de hilos.
+4. **Seguridad UI/Thread:** Todo escaneo de disco, validación JSON, escritura atómica o volcado de estado va en `threading.Thread(daemon=True)` o `Timer`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `self.root.winfo_exists()` antes de cualquier actualización.
+5. **Compatibilidad:** Si servicios externos fallan, fallback a métodos nativos actuales sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `cache_audit.json`, `state_snapshots/`, `recovery_policy.json` nuevos. No tocar `settings.json` o `audit.log` existentes; usar `setdefault()` o capas de configuración superpuestas.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - Enterprise Modular Architecture: Clean Cache & State Persistence Elite)
+
+> **Nota Arquitectónica:** Todos los módulos están estrictamente alineados al procesamiento de **transcripciones en texto (.vtt/.srt/.txt → JSON/MD)**, sin manejo de video/audio. Cumplen estándares ISO 27001, SOC2, principios de arquitectura modular enterprise y patrones de persistencia de estado determinista.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate
+**Sí.** Con la aplicación de estos 120 módulos, el sistema alcanza el **100% de uso personal a nivel Elite Corporate** para arquitectura modular, gestión de caché y persistencia de estado. Cierra brechas de coherencia de estado distribuido, invalidación inteligente de caché, recuperación atómica de sesiones, serialización optimizada de objetos de texto y gobernanza de ciclo de vida de datos temporales.
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para Cache & Estado)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para análisis semántico de estados y predicción de invalidación de caché
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (lógica de invalidación), `llama3.1:8b` (análisis de patrones de estado), `codellama:7b` (generación de scripts de migración de estado)
+3. **Gestión de Contexto:** Chunking de metadatos de estado y logs de caché (256-512 tokens) + ventana deslizante con `system_prompt` de "Cache State Auditor Enterprise"
+4. **Fallback Local:** Si Ollama falla → encola análisis en `cache_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Validaciones de estado y análisis de caché se resuelven en `127.0.0.1`. Estados críticos y metadatos de texto nunca salen del dispositivo.
+
+---
+
+## 🔄 Plan por Fases según Criticidad - Clean Cache & State Persistence Enterprise
+
+| Fase | Criticalidad | Módulos | Impacto en Texto-Only | Estado Requerido |
+|------|-------------|---------|---------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Integridad atómica de estado, invalidación determinista de caché, recuperación de sesión | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Serialización optimizada, coherencia distribuida, métricas de caché | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Predicción de uso, compactación inteligente, auditoría de estado | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Auto-optimización predictiva, migración autónoma de estado, gobernanza IA | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para gestión de caché y persistencia de estado sobre texto. Las Fases 3+4 elevan a Platinum con optimización predictiva y gobernanza autónoma. **Ningún módulo desvía del objetivo: procesamiento exclusivo de transcripciones en texto.**
+
+---
+
+## 📋 LISTA 1: 60 MÓDULOS SIN IA (Determinista, Reglas, Validación & Persistencia)
+*(Arquitectura modular, invalidación de caché, serialización, recuperación atómica)*
+
+### 🔹 Arquitectura Modular & Gestión de Estado (Módulos 1-15)
+1. Descriptor de Módulo con Metadata de Estado (JSON Schema para estado modular)
+2. Registry Centralizado de Módulos con Dependencias Declarativas
+3. Controlador de Ciclo de Vida de Módulo (Init→Active→Suspended→Terminated)
+4. Sistema de Inyección de Dependencias para Módulos de Texto
+5. Validador de Contrato de Estado entre Módulos (Interface Contract)
+6. Serializador de Estado Modular con Versionado de Esquema
+7. Deserializador con Validación de Integridad Post-Load
+8. Controlador de Transacciones Atómicas para Estado Compartido
+9. Sistema de Rollback de Estado por Punto de Control (Snapshot)
+10. Validador de Coherencia de Estado entre Módulos Interdependientes
+11. Controlador de Aislamiento de Estado por Contexto de Ejecución
+12. Sistema de Propagación de Cambios de Estado (Event-Driven)
+13. Validador de Inmutabilidad para Estados Críticos de Texto
+14. Controlador de Concurrencia para Acceso a Estado Compartido (Mutex/RLock)
+15. Sistema de Priorización de Actualización de Estado por Criticalidad
+
+### 🔹 Gestión de Caché Determinista (Módulos 16-30)
+16. Estrategia de Invalidación de Caché por Tiempo de Vida (TTL) Configurable
+17. Invalidador de Caché por Dependencia de Datos (Cache Dependency Tracking)
+18. Sistema de Caché en Niveles (L1: Memoria, L2: Disco, L3: Archivado)
+19. Controlador de Tamaño Máximo de Caché con Política de Evicción (LRU/LFU)
+20. Validador de Freshness de Caché contra Fuente de Texto Original
+21. Sistema de Pre-Warming de Caché Basado en Patrones de Acceso
+22. Controlador de Compresión de Caché (GZIP/ZSTD) para Datos de Texto
+23. Invalidador de Caché por Cambio de Esquema de Datos de Texto
+24. Sistema de Caché Diferencial para Transcripciones Modificadas
+25. Controlador de Persistencia de Caché en Disco con Checksums
+26. Validador de Integridad de Caché Post-Recuperación (SHA-256 por entrada)
+27. Sistema de Limpieza Programada de Caché por Política de Retención
+28. Controlador de Caché por Tipo de Contenido de Texto (Tutorial/Legal/etc.)
+29. Sistema de Cache Partitioning por Usuario/Proyecto/Contexto
+30. Controlador de Sincronización de Caché entre Instancias Locales
+
+### 🔹 Persistencia de Estado & Recuperación (Módulos 31-45)
+31. Serializador de Estado de Sesión con Compresión Selectiva
+32. Sistema de Checkpointing Incremental para Estado de Procesamiento de Texto
+33. Controlador de Recuperación de Estado Post-Crash con Validación
+34. Sistema de Migración de Estado entre Versiones de Esquema
+35. Controlador de Persistencia Asíncrona para Estado No Crítico
+36. Sistema de Replicación de Estado Crítico en Múltiples Ubicaciones
+37. Controlador de Compactación de Logs de Estado para Optimización de Espacio
+38. Sistema de Archivado Automático de Estado Histórico por Política Temporal
+39. Controlador de Encriptación de Estado Sensible en Reposo (AES-256)
+40. Sistema de Auditoría de Cambios de Estado con Trazabilidad Completa
+41. Controlador de Validación de Estado Post-Restore contra Schema Actual
+42. Sistema de Detección de Corrupción de Estado con Auto-Reparación
+43. Controlador de Priorización de Recuperación de Estado por Criticalidad
+44. Sistema de Sincronización de Estado entre Componentes Modulares
+45. Controlador de Timeout para Operaciones de Persistencia de Estado
+
+### 🔹 Gobernanza & Métricas de Caché/Estado (Módulos 46-60)
+46. Dashboard de Métricas de Caché en Tiempo Real (Hit Rate, Size, Age)
+47. Sistema de Alertas por Umbral de Uso de Caché o Estado
+48. Controlador de Reportes de Auditoría de Caché y Estado
+49. Sistema de Benchmarking de Rendimiento de Estrategias de Caché
+50. Controlador de Simulación de Escenarios de Fallo de Caché
+51. Sistema de Validación de Compliance en Persistencia de Estado (GDPR/SOC2)
+52. Controlador de Política de Retención de Estado por Tipo de Dato de Texto
+53. Sistema de Exportación de Estado para Backup Externo (JSON/Protobuf)
+54. Controlador de Importación de Estado con Validación de Integridad
+55. Sistema de Comparación de Estados para Detección de Deriva (State Drift)
+56. Controlador de Limpieza de Estado Obsoleto Post-Migración de Esquema
+57. Sistema de Priorización de Persistencia por Frecuencia de Acceso
+58. Controlador de Optimización de Espacio de Estado mediante Deduplicación
+59. Sistema de Monitoreo de Salud de Almacenamiento de Estado/Caché
+60. Controlador de Auto-Diagnóstico de Consistencia de Estado Modular
+
+---
+
+## 📋 LISTA 2: 60 MÓDULOS CON IA (NLP, Predicción, Optimización Semántica & Auto-Gestión)
+*(Predicción de uso, invalidación inteligente, optimización de estado, recuperación asistida)*
+
+### 🔹 Predicción & Optimización de Caché con IA (Módulos 1-15)
+1. Predictor de Patrones de Acceso a Caché vía Embeddings de Metadatos de Texto
+2. Invalidador Inteligente de Caché basado en Relevancia Semántica de Texto
+3. Optimizador de Tamaño de Caché por Predicción de Uso Futuro (Modelo Local)
+4. Clasificador de Tipo de Contenido para Estrategia de Caché Adaptativa (Zero-shot)
+5. Predictor de Freshness Requerido por Tipo de Transcripción (Tutorial vs Legal)
+6. Optimizador de Política de Evicción vía Aprendizaje de Patrones de Acceso
+7. Generador de Estrategias de Pre-Warming basadas en Historial Semántico
+8. Detector de Anomalías en Patrones de Acceso a Caché (Embeddings + Umbral)
+9. Recomendador de Nivel de Caché (L1/L2/L3) por Tipo de Consulta de Texto
+10. Optimizador de Compresión de Caché vía Predicción de Ratio de Reutilización
+11. Predictor de Tiempo de Vida Óptimo (TTL) por Categoría de Contenido de Texto
+12. Clasificador de Criticalidad de Estado para Priorización de Persistencia (IA)
+13. Generador de Reglas de Invalidación Dinámicas basadas en Cambios de Contexto
+14. Optimizador de Particionamiento de Caché vía Clustering de Patrones de Uso
+15. Predictor de Necesidad de Sincronización de Caché entre Contextos (IA)
+
+### 🔹 Gestión Inteligente de Estado & Recuperación (Módulos 16-30)
+16. Serializador Adaptativo de Estado basado en Complejidad Semántica del Contenido
+17. Predictor de Punto Óptimo de Checkpointing para Minimizar Pérdida de Progreso
+18. Recuperador de Estado Asistido por IA para Corrupción Parcial (Auto-Repair)
+19. Migrador de Estado entre Esquemas vía Traducción Semántica (LLM Local)
+20. Validador de Coherencia de Estado vía Comparación de Embeddings de Contexto
+21. Predictor de Necesidad de Replicación de Estado por Riesgo de Pérdida
+22. Optimizador de Compactación de Logs de Estado vía Resumen Semántico
+23. Archivador Inteligente de Estado Histórico por Relevancia Predictiva
+24. Encriptador Selectivo de Estado basado en Clasificación de Sensibilidad (IA)
+25. Auditor de Cambios de Estado con Detección de Patrones Sospechosos (IA)
+26. Validador de Estado Post-Restore vía Verificación Semántica de Integridad
+27. Detector de Corrupción de Estado vía Análisis de Consistencia Semántica
+28. Priorizador de Recuperación de Estado vía Predicción de Impacto en Usuario
+29. Sincronizador Inteligente de Estado entre Módulos vía Resolución de Conflictos Semánticos
+30. Optimizador de Timeout para Persistencia vía Predicción de Complejidad de Estado
+
+### 🔹 Gobernanza Predictiva & Auto-Optimización (Módulos 31-45)
+31. Dashboard Predictivo de Métricas de Caché con Alertas Proactivas (IA)
+32. Generador de Alertas por Anomalía Predictiva en Uso de Caché/Estado
+33. Auditor de Compliance Predictivo para Persistencia de Estado (IA-Driven)
+34. Benchmarking Adaptativo de Estrategias de Caché vía Simulación Semántica
+35. Simulador de Escenarios de Fallo con Recomendaciones de Mitigación (IA)
+36. Validador de Política de Retención vía Predicción de Valor Futuro de Estado
+37. Exportador Inteligente de Estado con Compresión Adaptativa por Contenido
+38. Importador de Estado con Validación Semántica de Compatibilidad de Esquema
+39. Comparador de Estados con Detección de Deriva Semántica (State Drift IA)
+40. Limpiador Inteligente de Estado Obsoleto vía Clasificación de Relevancia Futura
+41. Priorizador de Persistencia vía Predicción de Frecuencia de Acceso Futura
+42. Optimizador de Espacio de Estado vía Deduplicación Semántica de Contenido
+43. Monitor Predictivo de Salud de Almacenamiento con Alertas de Capacidad
+44. Auto-Diagnóstico de Consistencia de Estado con Recomendaciones de Reparación (IA)
+45. Generador de Reportes Ejecutivos de Estado/Caché vía Resumen Semántico
+
+### 🔹 Auto-Gestión Autónoma & Evolución de Arquitectura (Módulos 46-60)
+46. Optimizador Autónomo de Estrategia de Caché vía Aprendizaje por Refuerzo Local
+47. Migrador Autónomo de Esquema de Estado con Validación Semántica Continua
+48. Balanceador Autónomo de Carga de Estado entre Niveles de Caché (IA)
+49. Predictor de Necesidad de Escalamiento de Almacenamiento de Estado
+50. Generador Autónomo de Políticas de Retención basadas en Patrones de Uso
+51. Validador Autónomo de Compliance con Actualización Dinámica de Reglas (IA)
+52. Optimizador Autónomo de Compresión de Estado por Tipo de Contenido de Texto
+53. Sincronizador Autónomo de Estado entre Instancias con Resolución de Conflictos Semánticos
+54. Recuperador Autónomo de Estado Post-Crash con Priorización Semántica de Recuperación
+55. Generador Autónomo de Estrategias de Backup basadas en Riesgo Predictivo
+56. Validador Autónomo de Integridad de Estado con Auto-Corrección Semántica
+57. Optimizador Autónomo de Rendimiento de Caché vía Ajuste Dinámico de Parámetros
+58. Predictor Autónomo de Fallos de Estado con Acciones Preventivas Recomendadas
+59. Generador Autónomo de Documentación de Estado vía Resumen Semántico de Cambios
+60. Evolucionador Autónomo de Arquitectura de Estado basándose en Patrones de Uso Predictivos
+
+---
+
+## 🎯 Checklist de Aplicación para 100% Elite Corporate
+
+```markdown
+## Fase 1 (CRÍTICA - Módulos 1-30)
+- [ ] Implementar arquitectura modular con contrato de estado definido
+- [ ] Configurar estrategia de caché determinista con invalidación por dependencia
+- [ ] Establecer persistencia atómica de estado con checkpointing incremental
+- [ ] Habilitar recuperación de estado post-crash con validación de integridad
+
+## Fase 2 (ALTA - Módulos 31-60)
+- [ ] Implementar serialización optimizada con compresión selectiva
+- [ ] Configurar coherencia de estado distribuido entre módulos
+- [ ] Habilitar métricas y auditoría de caché/estado en tiempo real
+- [ ] Establecer gobernanza de ciclo de vida de datos temporales
+
+## Fase 3 (MEDIA - Módulos 61-90)
+- [ ] Optimizar uso de caché vía predicción de patrones de acceso
+- [ ] Implementar compactación inteligente de logs de estado
+- [ ] Configurar archivado predictivo de estado histórico
+
+## Fase 4 (ENHANCEMENT - Módulos 91-120)
+- [ ] Integrar IA local para invalidación semántica de caché
+- [ ] Habilitar recuperación asistida por IA para corrupción de estado
+- [ ] Configurar auto-optimización autónoma de arquitectura de estado
+```
+
+> **Nota Final:** La aplicación secuencial de estas 4 fases con los 120 módulos garantiza que el sistema de procesamiento de transcripciones en texto alcance el **100% de nivel Elite Corporate** para arquitectura modular, gestión de caché y persistencia de estado, cumpliendo estándares enterprise de coherencia, recuperación y gobernanza de datos. **Todos los módulos operan exclusivamente sobre texto (.vtt/.srt/.txt → JSON/MD), sin manejo de video/audio.**
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/services/enterprise_cache.py`, `app/services/state_persistence.py`, `app/services/config_orchestrator.py` con estructura ADD-ONLY.
+2. Envolver `_auto_clean_cache()`, `save_session_state()`, `check_session_state()`, `save_config()` delegando a los nuevos managers sin eliminar lógica actual.
+3. Inyectar `create_card("Caché & Persistencia")` en `setup_settings_tab()` con toggles/spinbox mapeados a nuevas claves vía `setdefault()`.
+4. Añadir `_atomic_write_with_rollback()` y `MemoryStateBuffer` con volcado asíncrono seguro.
+5. Extender `telemetry_frame` con métricas de salud de persistencia reutilizando patrón de `cpu_var`/`ram_var`.
+6. Documentar prompts y casos de uso en `docs/ENTERPRISE_CACHE_PERSISTENCE.md`.
+7. Validar que `on_close()`, `panic_backup()`, `check_session_state()` y `save_config()` operen con la capa atómica sin perder estado previo ni romper UI.
+
+¿Deseas que detalle la **arquitectura de envoltura lazy (wrapper pattern)** para los servicios o prefieres que profundice en la **estrategia de validación atómica y rollback JSON** antes de la integración?

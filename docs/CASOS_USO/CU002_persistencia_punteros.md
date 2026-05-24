@@ -184,5 +184,26 @@ Verifica tokens de sesión de YouTube después de pausas >1 hora.
 
 ---
 
-**Estado**: 10/10 módulos sin IA implementados  
-**Siguiente**: Módulos IA (PA1-PA20) o GitHub
+## 🔗 Integración con MetricsEngine
+
+Las métricas operativas de todos los módulos P2-P10 alimentan `app/services/metrics_engine.py`:
+
+| Módulo | Métrica expuesta | Dashboard |
+|--------|-----------------|-----------|
+| P2 — Pointer Persistence | Punteros activos, tasa de reanudación exitosa | `MetricsDashboard.state_backup_indicator` |
+| P3 — RAM Flushing | MB liberados por pausa, frecuencia de flush | `EfficiencyCalculator.resource_freed` |
+| P4 — FFmpeg Signal | Tiempo medio de terminación, procesos gestionados | `Benchmarking.ffmpeg_termination_time` |
+| P5 — Queue Snapshot | Snapshots creados/restaurados, tamaño en KB | `StateBackup.snapshot_count` |
+| P6 — Dynamic UI Lock | Eventos de lock/unlock, duración media | `MetricsDashboard.ui_lock_events` |
+| P7 — Temp File Monitor | Archivos verificados, integridad checksum | `BackupIntegrity.file_integrity_rate` |
+| P8 — Thread Parking | Hilos parkeados/reanudados, tiempo medio parkeado | `EfficiencyCalculator.thread_parking_efficiency` |
+| P9 — Pause Timestamping | Tiempo total pausado, ratio pausa/activo | `RootCauseDiagnosis.pause_correlation` |
+| P10 — Cookie Revalidation | Cookies revalidadas, tasa de expiración | `MetricsDashboard.cookie_health_rate` |
+
+Además, el `ErrorHandlerEngine` (`app/services/error_handler_engine.py`) clasifica y maneja fallos en cualquiera de estos módulos mediante su `DeterministicErrorClassifier` con categorías específicas `IO/Network/Validation/Logic`.
+
+---
+
+**Estado**: 10/10 módulos sin IA implementados ✅ — v3.4.9-dev  
+**Integración**: v3.5.1 — MetricsEngine + ErrorHandlerEngine  
+**Total módulos integrados**: 10 pause_control + 15 error_handler + 15 metrics = 40 módulos SIN IA

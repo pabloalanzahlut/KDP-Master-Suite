@@ -114,6 +114,10 @@ class ResourceMonitor:
         """Get the last recorded resource usage."""
         return self._last_usage
 
+    def add_alert_callback(self, callback: Callable[[ResourceAlert], None]) -> None:
+        """Register a callback for resource alerts."""
+        self.config.alert_callback = callback
+
     def _check_alerts(self, usage: ResourceUsage):
         """Check if resource usage exceeds thresholds and trigger alerts."""
         if not self.config.alert_callback:

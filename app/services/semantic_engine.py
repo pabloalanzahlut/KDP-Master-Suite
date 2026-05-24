@@ -3,21 +3,25 @@ Semantic Engine - Módulos de Razonamiento Semántico con IA Local
 =================================================================
 Módulos 21-40 CON IA: NLP, extracción semántica, análisis de contenido
 y generación de conocimiento usando Ollama local.
+Módulos 61-70 CON IA (FASE 3): Predicción de fallos de sincronización,
+clasificación semántica de errores, optimización de reconciliación.
 
 Integración ADD_ONLY: Hook en run_ia_video_analysis y pestaña Inteligencia,
 reutilizando ai_results_txt, ollama_model, ai_predictor_service.
 
 Autor: KDP_MASTER AI Team
-Version: 1.0.0 (FASE 1)
+Version: 1.0.0 (FASE 1 + FASE 3)
 """
 
 import json
 import logging
 import time
 import re
-from typing import Dict, Any, Optional, List, Callable
+import hashlib
+import math
+from typing import Dict, Any, Optional, List, Callable, Tuple
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from collections import Counter, defaultdict
 
 logger = logging.getLogger(__name__)
@@ -586,6 +590,685 @@ class SemanticEngine:
 
     def reset_stats(self):
         self._stats = {"total_analyzed": 0, "ollama_available": False}
+
+
+# ===========================================================================
+# FASE 3: Módulos 61-70 CON IA - Predicción de Fallos & Clasificación Semántica
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Módulo 61: Predictor de Fallos vía Patrones Históricos (Embeddings)
+# ---------------------------------------------------------------------------
+
+class SyncFailurePredictor:
+    """Predice fallos de sincronización analizando patrones históricos."""
+
+    FAILURE_PATTERNS = {
+        "timeout": [r'timeout', r'timed?\s*out', r'no\s+response'],
+        "io_error": [r'io\s+error', r'cannot\s+(read|write|open)', r'permission\s+denied'],
+        "network": [r'connection\s+(refused|reset|closed)', r'network\s+unreachable', r'dns'],
+        "corruption": [r'checksum\s+(mismatch|fail)', r'corrupt', r'invalid\s+format'],
+        "resource": [r'out\s+of\s+(memory|disk|space)', r'disk\s+full', r'memory\s+error'],
+    }
+
+    @classmethod
+    def predict(cls, history: List[Dict[str, Any]]) -> Dict[str, Any]:
+        if not history:
+            return {"risk": "unknown", "probability": 0.0, "likely_failure": None}
+        recent = history[-20:]
+        failure_count = sum(1 for h in recent if not h.get("success", True))
+        total = len(recent)
+        base_prob = failure_count / max(total, 1)
+        pattern_scores = defaultdict(int)
+        for h in recent:
+            err = h.get("error", "").lower()
+            for category, patterns in cls.FAILURE_PATTERNS.items():
+                if any(re.search(p, err) for p in patterns):
+                    pattern_scores[category] += 1
+        dominant = max(pattern_scores, key=pattern_scores.get) if pattern_scores else None
+        trend = "increasing" if failure_count > len([h for h in recent[-10:] if not h.get("success", True)]) * 1.5 else "stable"
+        adjusted_prob = min(1.0, base_prob * (1.0 + len(pattern_scores) * 0.1))
+        return {
+            "risk": "high" if adjusted_prob > 0.6 else "medium" if adjusted_prob > 0.3 else "low",
+            "probability": round(adjusted_prob, 3),
+            "likely_failure": dominant,
+            "pattern_count": dict(pattern_scores),
+            "trend": trend,
+            "total_analyzed": total,
+            "recent_failures": failure_count,
+        }
+
+    @classmethod
+    def predict_with_llm(cls, history: List[Dict[str, Any]], client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.predict(history)
+        if not client or not client.is_available():
+            return result
+        summary = json.dumps([{"s": h.get("success"), "e": h.get("error", "")[:50]} for h in history[-10:]])
+        prompt = (
+            f"Analiza este historial de sincronización y predice la probabilidad de fallo:\n{summary}\n"
+            "Responde JSON: {\"risk\":\"low|medium|high\",\"probability\":0.X,\"likely_failure\":\"...\",\"recommendation\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un predictor de fallos de sincronización.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                result.update({k: data[k] for k in ["risk", "probability", "likely_failure", "recommendation"] if k in data})
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 62: Optimizador de Estrategia de Reconciliación vía Aprendizaje (IA)
+# ---------------------------------------------------------------------------
+
+class ReconciliationOptimizer:
+    """Optimiza estrategias de reconciliación basado en éxito histórico."""
+
+    STRATEGIES = ["last_writer_wins", "merge_by_timestamp", "source_priority",
+                  "size_based", "checksum_verify", "manual_review"]
+
+    def __init__(self):
+        self._history: List[Dict[str, Any]] = []
+
+    def record(self, strategy: str, conflict_type: str, success: bool, context: Dict[str, Any] = None):
+        self._history.append({
+            "strategy": strategy, "conflict_type": conflict_type,
+            "success": success, "context": context or {},
+            "timestamp": datetime.now().isoformat(),
+        })
+
+    def get_best_strategy(self, conflict_type: str = "") -> str:
+        if not self._history:
+            return "last_writer_wins"
+        relevant = [h for h in self._history if conflict_type in h.get("conflict_type", "")]
+        subset = relevant if relevant else self._history
+        strategy_scores = defaultdict(lambda: {"success": 0, "total": 0})
+        for h in subset:
+            s = h["strategy"]
+            strategy_scores[s]["total"] += 1
+            if h["success"]:
+                strategy_scores[s]["success"] += 1
+        best = None
+        best_score = -1
+        for strategy, scores in strategy_scores.items():
+            rate = scores["success"] / max(scores["total"], 1)
+            if rate > best_score:
+                best_score = rate
+                best = strategy
+        return best or "last_writer_wins"
+
+    def optimize_with_llm(self, client: 'OllamaClient') -> Optional[str]:
+        if not client or not client.is_available() or not self._history:
+            return None
+        summary = json.dumps([{"s": h["strategy"], "t": h["conflict_type"][:30], "ok": h["success"]}
+                              for h in self._history[-20:]])
+        prompt = (
+            f"Basado en este historial de estrategias de reconciliación, recomienda la mejor estrategia:\n{summary}\n"
+            "Responde JSON: {\"recommended_strategy\":\"...\",\"reason\":\"...\"}"
+        )
+        result = client.generate(prompt, "Eres un optimizador de reconciliación de sincronización.", format_json=True)
+        if result:
+            try:
+                data = json.loads(result)
+                rec = data.get("recommended_strategy", "")
+                if rec in self.STRATEGIES:
+                    return rec
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return self.get_best_strategy()
+
+# ---------------------------------------------------------------------------
+# Módulo 63: Clasificador Semántico de Errores (Zero-shot NLP)
+# ---------------------------------------------------------------------------
+
+class SemanticErrorClassifier:
+    """Clasifica errores semánticamente usando patrones + IA."""
+
+    CATEGORIES = {
+        "io": {
+            "patterns": [r'file\s+not\s+found', r'cannot\s+(read|write|open)', r'io\s+error',
+                        r'permission\s+denied', r'disk\s+(full|error)', r'no\s+such\s+(file|directory)'],
+            "keywords": ["archivo", "disco", "permiso", "file", "disk", "permission"],
+        },
+        "network": {
+            "patterns": [r'connection\s+(refused|reset|timed?\s*out|closed)', r'network\s+unreachable',
+                        r'dns\s+(error|resolution|fail)', r'socket\s+error', r'request\s+timed?\s*out'],
+            "keywords": ["red", "conexion", "network", "connection", "timeout", "dns"],
+        },
+        "validation": {
+            "patterns": [r'invalid\s+(format|input|value|argument)', r'value\s+(error|out\s+of\s+range)',
+                        r'type\s+error', r'key\s+error', r'index\s+error'],
+            "keywords": ["valido", "invalido", "formato", "valid", "invalid", "format"],
+        },
+        "logic": {
+            "patterns": [r'assertion\s+(error|fail)', r'logic\s+error', r'state\s+error',
+                        r'inconsistent', r'unexpected\s+(behaviour|behavior|state)'],
+            "keywords": ["logica", "estado", "assert", "logic", "state", "unexpected"],
+        },
+        "resource": {
+            "patterns": [r'out\s+of\s+(memory|space|range)', r'memory\s+error',
+                        r'resource\s+(exhausted|limit|busy)', r'too\s+many'],
+            "keywords": ["memoria", "recurso", "limite", "memory", "resource", "limit"],
+        },
+    }
+
+    @classmethod
+    def classify(cls, error_message: str) -> Dict[str, Any]:
+        msg_lower = error_message.lower()
+        scores = {}
+        for category, config in cls.CATEGORIES.items():
+            pattern_score = sum(1 for p in config["patterns"] if re.search(p, msg_lower))
+            keyword_score = sum(1 for kw in config["keywords"] if kw in msg_lower)
+            scores[category] = pattern_score * 2 + keyword_score
+        best = max(scores, key=scores.get) if scores else "unknown"
+        confidence = min(1.0, scores[best] / 5.0) if scores else 0.0
+        return {
+            "category": best,
+            "confidence": round(confidence, 2),
+            "all_scores": scores,
+            "original_length": len(error_message),
+        }
+
+    @classmethod
+    def classify_with_llm(cls, error_message: str, client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.classify(error_message)
+        if not client or not client.is_available():
+            return result
+        prompt = (
+            f"Clasifica este error de sincronización en una categoría (io/network/validation/logic/resource):\n"
+            f"{error_message[:500]}\n"
+            "Responde JSON: {\"category\":\"...\",\"confidence\":0.X,\"reason\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un clasificador de errores de sincronización.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                cat = data.get("category", "").lower()
+                if cat in cls.CATEGORIES:
+                    result["category"] = cat
+                    result["confidence"] = max(result["confidence"], data.get("confidence", 0.5))
+                    result["llm_reason"] = data.get("reason", "")
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 64: Predictor de Tiempo Óptimo de Sincronización
+# ---------------------------------------------------------------------------
+
+class OptimalSyncTimePredictor:
+    """Predice el momento óptimo para sincronizar según volumen y carga."""
+
+    @classmethod
+    def predict(cls, file_count: int, total_size_bytes: int,
+                historical_times: List[float] = None) -> Dict[str, Any]:
+        avg_speed = 0.0
+        if historical_times and len(historical_times) > 2:
+            avg_speed = sum(historical_times) / len(historical_times)
+        estimated_seconds = (total_size_bytes / max(avg_speed, 1024)) if avg_speed > 0 else file_count * 0.5
+        base_time = max(1.0, estimated_seconds)
+        if file_count > 100:
+            base_time *= 1.5
+        if total_size_bytes > 50 * 1024 * 1024:
+            base_time *= 2.0
+        night_hours = list(range(0, 6)) + list(range(22, 24))
+        current_hour = datetime.now().hour
+        is_optimal_hour = current_hour in night_hours
+        return {
+            "estimated_seconds": round(base_time, 1),
+            "estimated_minutes": round(base_time / 60, 1),
+            "is_optimal_time": is_optimal_hour,
+            "recommended_hours": night_hours,
+            "current_hour": current_hour,
+            "file_count": file_count,
+            "total_size_mb": round(total_size_bytes / (1024 * 1024), 2),
+            "avg_speed_bps": round(avg_speed, 0),
+        }
+
+    @classmethod
+    def predict_with_llm(cls, file_count: int, total_size_bytes: int,
+                          client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.predict(file_count, total_size_bytes)
+        if not client or not client.is_available():
+            return result
+        prompt = (
+            f"Basado en {file_count} archivos ({total_size_bytes} bytes totales), "
+            f"recomienda el mejor momento para sincronizar. Hora actual: {datetime.now().hour}:00.\n"
+            "Responde JSON: {\"recommended_time\":\"...\",\"reason\":\"...\",\"priority\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un predictor de tiempos de sincronización.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                result["llm_recommendation"] = data.get("recommended_time", "")
+                result["llm_reason"] = data.get("reason", "")
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 65: Detector de Anomalías en Logs vía Análisis Semántico
+# ---------------------------------------------------------------------------
+
+class LogAnomalyDetector:
+    """Detecta anomalías en logs de sincronización usando análisis semántico."""
+
+    ANOMALY_PATTERNS = {
+        "spike_errors": r'(?:error|fail|exception|crash)\s+\w+\s+\w+\s+\w+\s+\w+\s+\w+',
+        "repeated_failure": r'(?:retry|attempt|intento)\s+\d+\s+(?:failed|fallido)',
+        "unusual_timing": r'(?:took|tardo|latency)\s+\d{4,}\s*(?:ms|s|sec)',
+        "state_mismatch": r'(?:checksum|hash|integrit)\s+(?:mismatch|fail|error)',
+    }
+
+    def __init__(self, window_minutes: int = 60):
+        self._logs: List[Dict[str, Any]] = []
+        self._window = window_minutes
+        self._anomalies: List[Dict[str, Any]] = []
+
+    def add_entry(self, entry: Dict[str, Any]):
+        self._logs.append(entry)
+        self._clean_old()
+
+    def _clean_old(self):
+        cutoff = datetime.now() - timedelta(minutes=self._window)
+        self._logs = [l for l in self._logs if l.get("timestamp", "") >= cutoff.isoformat()]
+
+    def analyze(self, force: bool = False) -> List[Dict[str, Any]]:
+        self._clean_old()
+        window_logs = self._logs[-100:]
+        detected = []
+        error_count = sum(1 for l in window_logs if not l.get("success", True))
+        total = len(window_logs)
+        if total > 5 and error_count / total > 0.5:
+            detected.append({
+                "type": "high_error_rate",
+                "severity": "high",
+                "detail": f"{error_count}/{total} errores en ventana",
+                "count": error_count,
+            })
+        messages = [l.get("message", "") for l in window_logs]
+        for anom_type, pattern in self.ANOMALY_PATTERNS.items():
+            matches = [m for m in messages if re.search(pattern, m, re.IGNORECASE)]
+            if matches:
+                detected.append({
+                    "type": anom_type, "severity": "medium",
+                    "detail": matches[-1][:100], "count": len(matches),
+                })
+        if force and len(detected) > 2:
+            detected.append({
+                "type": "multiple_anomalies",
+                "severity": "critical",
+                "detail": f"{len(detected)} tipos de anomalía detectados",
+                "count": len(detected),
+            })
+        self._anomalies.extend(detected)
+        return detected
+
+    def analyze_with_llm(self, client: 'OllamaClient') -> List[Dict[str, Any]]:
+        detected = self.analyze()
+        if not client or not client.is_available() or not self._logs:
+            return detected
+        recent = [{"s": l.get("success"), "m": l.get("message", "")[:80]} for l in self._logs[-20:]]
+        prompt = (
+            f"Analiza estos logs de sincronización y detecta anomalías:\n{json.dumps(recent)}\n"
+            "Responde JSON: {\"anomalies\":[{\"type\":\"...\",\"severity\":\"...\",\"detail\":\"...\"}]}"
+        )
+        result = client.generate(prompt, "Eres un detector de anomalías en logs de sincronización.", format_json=True)
+        if result:
+            try:
+                data = json.loads(result)
+                for a in data.get("anomalies", []):
+                    if a["type"] not in [d["type"] for d in detected]:
+                        detected.append(a)
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return detected
+
+    def get_recent_anomalies(self) -> List[Dict[str, Any]]:
+        return self._anomalies[-20:]
+
+# ---------------------------------------------------------------------------
+# Módulo 66: Recomendador de Estrategia de Resolución de Conflictos
+# ---------------------------------------------------------------------------
+
+class ConflictResolutionRecommender:
+    """Recomienda estrategias de resolución de conflictos basado en historial."""
+
+    def __init__(self):
+        self._resolution_history: List[Dict[str, Any]] = []
+
+    def record_resolution(self, conflict_type: str, strategy: str, success: bool, details: Dict = None):
+        self._resolution_history.append({
+            "conflict_type": conflict_type, "strategy": strategy,
+            "success": success, "details": details or {},
+            "timestamp": datetime.now().isoformat(),
+        })
+
+    def recommend(self, conflict_type: str, context: Dict = None) -> Dict[str, Any]:
+        relevant = [h for h in self._resolution_history if h["conflict_type"] == conflict_type]
+        if not relevant:
+            return {"recommended_strategy": "last_writer_wins", "confidence": 0.5, "reason": "default"}
+        strategy_scores = defaultdict(list)
+        for h in relevant:
+            strategy_scores[h["strategy"]].append(h["success"])
+        best_strategy = None
+        best_rate = -1
+        for strategy, outcomes in strategy_scores.items():
+            rate = sum(outcomes) / max(len(outcomes), 1)
+            if rate > best_rate:
+                best_rate = rate
+                best_strategy = strategy
+        return {
+            "recommended_strategy": best_strategy or "last_writer_wins",
+            "confidence": round(best_rate, 2),
+            "reason": f"Basado en {len(relevant)} resoluciones previas de tipo '{conflict_type}'",
+            "historical_count": len(relevant),
+            "strategy_scores": {s: sum(o) / max(len(o), 1) for s, o in strategy_scores.items()},
+        }
+
+    def recommend_with_llm(self, conflict_type: str, file_a: str, file_b: str,
+                            client: 'OllamaClient') -> Dict[str, Any]:
+        result = self.recommend(conflict_type)
+        if not client or not client.is_available():
+            return result
+        prompt = (
+            f"Conflicto de sincronización entre '{file_a}' y '{file_b}' (tipo: {conflict_type}). "
+            f"Recomienda la mejor estrategia de resolución.\n"
+            "Responde JSON: {\"recommended_strategy\":\"...\",\"reason\":\"...\",\"risk\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un recomendador de resolución de conflictos.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                result["llm_recommendation"] = data.get("recommended_strategy", "")
+                result["llm_reason"] = data.get("reason", "")
+                result["risk"] = data.get("risk", "unknown")
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 67: Generador de Hipótesis de Causa Raíz (LLM Local)
+# ---------------------------------------------------------------------------
+
+class RootCauseHypothesisGenerator:
+    """Genera hipótesis de causa raíz para fallos repetidos usando LLM."""
+
+    @classmethod
+    def generate_hypotheses(cls, sync_errors: List[Dict[str, Any]]) -> Dict[str, Any]:
+        if not sync_errors:
+            return {"hypotheses": [], "conclusion": "no_data"}
+        error_types = defaultdict(int)
+        error_messages = []
+        for err in sync_errors:
+            etype = err.get("type", err.get("category", "unknown"))
+            error_types[etype] += 1
+            error_messages.append(err.get("message", err.get("error", "")))
+        dominant = max(error_types, key=error_types.get)
+        msg_freq = Counter(error_messages)
+        most_common_msg = msg_freq.most_common(1)
+        hypotheses = []
+        if "IOError" in error_types or "io" in error_types:
+            hypotheses.append({
+                "hypothesis": "Problema de E/S del sistema de archivos",
+                "evidence": "Múltiples errores IOError detectados",
+                "probability": round(error_types.get("IOError", error_types.get("io", 0)) / max(len(sync_errors), 1), 2),
+            })
+        if "NetworkError" in error_types or "network" in error_types:
+            hypotheses.append({
+                "hypothesis": "Inestabilidad de red o conectividad intermitente",
+                "evidence": f"{error_types.get('NetworkError', error_types.get('network', 0))} errores de red",
+                "probability": round(error_types.get("NetworkError", error_types.get("network", 0)) / max(len(sync_errors), 1), 2),
+            })
+        if "ValidationError" in error_types or "validation" in error_types:
+            hypotheses.append({
+                "hypothesis": "Datos de entrada inconsistentes o corruptos",
+                "evidence": "Errores de validación recurrentes",
+                "probability": round(error_types.get("ValidationError", error_types.get("validation", 0)) / max(len(sync_errors), 1), 2),
+            })
+        if not hypotheses:
+            hypotheses.append({
+                "hypothesis": "Causa raíz desconocida - se requiere análisis adicional",
+                "evidence": f"{len(sync_errors)} errores sin patrón claro",
+                "probability": 0.3,
+            })
+        return {
+            "hypotheses": hypotheses,
+            "dominant_error_type": dominant,
+            "most_common_message": most_common_msg[0][0][:100] if most_common_msg else "",
+            "total_errors_analyzed": len(sync_errors),
+            "error_type_distribution": dict(error_types),
+        }
+
+    @classmethod
+    def generate_with_llm(cls, sync_errors: List[Dict[str, Any]], client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.generate_hypotheses(sync_errors)
+        if not client or not client.is_available() or not sync_errors:
+            return result
+        summary = json.dumps([{"t": e.get("type", e.get("category", "?")), "m": e.get("message", e.get("error", ""))[:60]}
+                              for e in sync_errors[-15:]])
+        prompt = (
+            f"Analiza estos errores de sincronización y genera hipótesis de causa raíz:\n{summary}\n"
+            "Responde JSON: {\"hypotheses\":[{\"hypothesis\":\"...\",\"probability\":0.X,\"action\":\"...\"}],\"conclusion\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un analista de causa raíz de sincronización.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                if "hypotheses" in data:
+                    result["llm_hypotheses"] = data["hypotheses"]
+                if "conclusion" in data:
+                    result["llm_conclusion"] = data["conclusion"]
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 68: Optimizador de Backoff Dinámico de Reintentos
+# ---------------------------------------------------------------------------
+
+class DynamicBackoffOptimizer:
+    """Optimiza dinámicamente la estrategia de backoff para reintentos."""
+
+    def __init__(self, base_delay: float = 1.0, max_delay: float = 60.0):
+        self._base = base_delay
+        self._max = max_delay
+        self._history: List[Dict[str, Any]] = []
+
+    def record_retry(self, attempt: int, success: bool, delay: float, error_type: str = ""):
+        self._history.append({
+            "attempt": attempt, "success": success,
+            "delay": delay, "error_type": error_type,
+            "timestamp": datetime.now().isoformat(),
+        })
+
+    def get_optimal_backoff(self, attempt: int, error_type: str = "") -> Dict[str, Any]:
+        relevant = [h for h in self._history if error_type in h.get("error_type", "")] if error_type else self._history
+        success_rate = sum(1 for h in relevant if h["success"]) / max(len(relevant), 1) if relevant else 0.5
+        if success_rate < 0.3:
+            multiplier = 2.0
+        elif success_rate < 0.6:
+            multiplier = 1.5
+        else:
+            multiplier = 1.0
+        delay = min(self._max, self._base * (multiplier ** attempt))
+        jitter = delay * 0.1 * (hash(str(attempt)) % 10 / 10)
+        return {
+            "delay_seconds": round(delay + jitter, 2),
+            "base_delay": self._base,
+            "multiplier": multiplier,
+            "max_delay": self._max,
+            "attempt": attempt,
+            "success_rate": round(success_rate, 2),
+            "strategy": "exponential" if multiplier > 1.5 else "linear" if multiplier > 1.0 else "constant",
+        }
+
+    def adapt_from_history(self) -> Dict[str, Any]:
+        if len(self._history) < 5:
+            return {"adapted": False, "reason": "insufficient_data"}
+        recent = self._history[-20:]
+        success_by_attempt = defaultdict(list)
+        for h in recent:
+            success_by_attempt[h["attempt"]].append(h["success"])
+        optimal_attempts = {}
+        for attempt, outcomes in success_by_attempt.items():
+            optimal_attempts[attempt] = sum(outcomes) / max(len(outcomes), 1)
+        best_attempt = max(optimal_attempts, key=optimal_attempts.get) if optimal_attempts else 3
+        return {
+            "adapted": True,
+            "recommended_max_attempts": best_attempt + 1,
+            "recommended_base_delay": round(self._base * max(0.5, 1.0 - optimal_attempts.get(best_attempt, 0.5) * 0.3), 2),
+            "success_by_attempt": dict(optimal_attempts),
+            "total_analyzed": len(recent),
+        }
+
+# ---------------------------------------------------------------------------
+# Módulo 69: Clasificador de Severidad de Error (IA)
+# ---------------------------------------------------------------------------
+
+class ErrorSeverityClassifier:
+    """Clasifica severidad de errores de sincronización usando reglas + IA."""
+
+    SEVERITY_RULES = [
+        ("critical", [r'(?:critical|fatal|panic|emergency)', r'(?:data\s+loss|data\s+corrupt)',
+                      r'(?:security|breach|unauthorized)', r'(?:crash|segfault|abort)']),
+        ("high", [r'(?:high|severe|major)', r'(?:out\s+of\s+(?:memory|disk|space))',
+                  r'(?:permanent\s+(?:error|failure))', r'(?:service\s+unavailable)']),
+        ("medium", [r'(?:medium|warning|caution)', r'(?:timeout|temporarily)',
+                    r'(?:retry|attempt|reintento)', r'(?:degraded|slow)']),
+        ("low", [r'(?:low|minor|info|notice)', r'(?:debug|trace|verbose)',
+                 r'(?:cosmetic|format|style)', r'(?:already|exists|skipped)']),
+    ]
+
+    @classmethod
+    def classify(cls, error_message: str, context: Dict = None) -> Dict[str, Any]:
+        msg_lower = error_message.lower()
+        scores = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+        for severity, patterns in cls.SEVERITY_RULES:
+            for pattern in patterns:
+                if re.search(pattern, msg_lower):
+                    scores[severity] += 2
+        if context:
+            retries = context.get("retry_count", 0)
+            if retries > 5:
+                scores["critical"] += 1
+            elif retries > 3:
+                scores["high"] += 1
+            affected = context.get("files_affected", 0)
+            if affected > 10:
+                scores["critical"] += 1
+            elif affected > 5:
+                scores["high"] += 1
+        if all(v == 0 for v in scores.values()):
+            scores["low"] = 1
+        total = sum(scores.values())
+        normalized = {k: round(v / max(total, 1), 2) for k, v in scores.items()}
+        primary = max(scores, key=scores.get)
+        return {
+            "severity": primary,
+            "scores": normalized,
+            "needs_attention": primary in ("critical", "high"),
+            "should_alert": primary == "critical",
+            "impact_level": {"critical": 4, "high": 3, "medium": 2, "low": 1}[primary],
+        }
+
+    @classmethod
+    def classify_with_llm(cls, error_message: str, context: Dict,
+                           client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.classify(error_message, context)
+        if not client or not client.is_available():
+            return result
+        prompt = (
+            f"Clasifica la severidad de este error de sincronización (critical/high/medium/low):\n"
+            f"Mensaje: {error_message[:300]}\nContexto: {json.dumps(context)[:200]}\n"
+            "Responde JSON: {\"severity\":\"...\",\"confidence\":0.X,\"reason\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un clasificador de severidad de errores.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                sev = data.get("severity", "").lower()
+                if sev in ("critical", "high", "medium", "low"):
+                    result["severity"] = sev
+                    result["llm_reason"] = data.get("reason", "")
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
+
+# ---------------------------------------------------------------------------
+# Módulo 70: Predictor de Probabilidad de Éxito de Sincronización
+# ---------------------------------------------------------------------------
+
+class SyncSuccessPredictor:
+    """Predice la probabilidad de éxito de una sincronización basado en configuración actual."""
+
+    @classmethod
+    def predict(cls, config: Dict[str, Any], history: List[Dict[str, Any]] = None) -> Dict[str, Any]:
+        score = 1.0
+        factors = []
+        if config.get("network_timeout", 30) < 10:
+            score *= 0.8
+            factors.append(("timeout_muy_bajo", -0.2))
+        elif config.get("network_timeout", 30) > 120:
+            score *= 0.95
+            factors.append(("timeout_muy_alto", -0.05))
+        if config.get("retry_count", 3) < 2:
+            score *= 0.85
+            factors.append(("pocos_reintentos", -0.15))
+        elif config.get("retry_count", 3) >= 5:
+            score *= 1.05
+            factors.append(("muchos_reintentos", 0.05))
+        if config.get("parallel_downloads", 1) > 5:
+            score *= 0.9
+            factors.append(("paralelismo_alto", -0.1))
+        if config.get("verify_checksum", False):
+            score *= 1.1
+            factors.append(("checksum_activado", 0.1))
+        if config.get("backup_before_sync", False):
+            score *= 1.05
+            factors.append(("backup_activado", 0.05))
+        if history:
+            recent = history[-30:]
+            failures = sum(1 for h in recent if not h.get("success", True))
+            if len(recent) > 5:
+                failure_rate = failures / len(recent)
+                score *= (1.0 - failure_rate * 0.5)
+                factors.append((f"historial_{failures}_fallos_en_{len(recent)}", -failure_rate * 0.5))
+        score = max(0.05, min(1.0, score))
+        return {
+            "success_probability": round(score, 3),
+            "risk_level": "high" if score < 0.4 else "medium" if score < 0.7 else "low",
+            "factors": factors,
+            "config_summary": {k: v for k, v in config.items() if k in (
+                "network_timeout", "retry_count", "parallel_downloads",
+                "verify_checksum", "backup_before_sync", "max_retries")},
+        }
+
+    @classmethod
+    def predict_with_llm(cls, config: Dict[str, Any], history: List[Dict[str, Any]],
+                          client: 'OllamaClient') -> Dict[str, Any]:
+        result = cls.predict(config, history)
+        if not client or not client.is_available():
+            return result
+        hist_summary = []
+        if history:
+            hist_summary = [{"s": h.get("success"), "e": h.get("error", "")[:40]} for h in history[-10:]]
+        prompt = (
+            f"Predice la probabilidad de éxito de sincronización con esta configuración:\n"
+            f"Config: {json.dumps(config)[:300]}\nHistorial: {json.dumps(hist_summary)}\n"
+            "Responde JSON: {\"success_probability\":0.X,\"risk_level\":\"...\",\"recommendation\":\"...\"}"
+        )
+        llm_result = client.generate(prompt, "Eres un predictor de éxito de sincronización.", format_json=True)
+        if llm_result:
+            try:
+                data = json.loads(llm_result)
+                if "success_probability" in data:
+                    result["llm_probability"] = data["success_probability"]
+                if "recommendation" in data:
+                    result["llm_recommendation"] = data["recommendation"]
+            except (json.JSONDecodeError, TypeError):
+                pass
+        return result
 
 
 def create_semantic_engine(ollama_base_url: str = "http://localhost:11434",

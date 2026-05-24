@@ -1,0 +1,259 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: SISTEMA DE DOCUMENTACIÓN MODULAR (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → Ninguna línea existente se modifica o elimina. Se crean servicios externos, se envuelven métodos actuales (`open_readme`, `help_menu`, `F1` bind), se reutilizan widgets/modales ya presentes en `gui_app.py` y se respetan estrictamente **4 espacios de indentación** en toda futura integración.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Arquitectura Modular, Navegación & Persistencia)
+### 1. Fragmentación Lógica y Motor de Carga Diferida
+**Punto de integración:** `open_readme()` y estructura `docs/`
+**Estrategia:** Migrar el manual monolítico a módulos temáticos (`01_quickstart.md`, `02_descargas.md`, `03_ia.md`, `04_monitor.md`, `05_corporate.md`, `06_troubleshooting.md`). Crear `ManualManager` que detecta estructura, valida checksums y carga solo la sección solicitada. Envolver `open_readme()` para delegar sin eliminar su fallback actual.
+**Reutilización:** `scrolledtext`, `filedialog`, `ToastNotification`, `open_folder()`, patrón de rutas múltiples existentes.
+
+### 2. Ayuda Contextual Inteligente (`F1` / Botón `?`)
+**Punto de integración:** `create_ui()` (bind global `F1`), `help_menu`, headers de pestañas
+**Estrategia:** Extender el binding `self.root.bind('<F1>')` para leer `notebook.index(notebook.select())` y abrir directamente la sección correspondiente. Inyectar botón `?` en frames de cabecera de pestañas usando `pack(side=tk.RIGHT)` sin alterar layout previo.
+**Reutilización:** `self.notebook`, `help_menu`, `ToolTip`, modal `Toplevel` existente.
+
+### 3. Caché Offline, Versionado y Sincronización Silenciosa
+**Punto de integración:** `_download_online_manual()`, `_create_basic_manual()`
+**Estrategia:** Añadir `manual_manifest.json` con `version`, `last_sync`, `checksums`. El descargador compara versiones antes de sobrescribir. Si falla la red, carga automáticamente `docs/cache/`. Fallback seguro que no interrumpe el flujo actual.
+**Reutilización:** `requests`, `hashlib`, `Path`, `ToastNotification`, estructura de diálogos de descarga actual.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Búsqueda, UX & Accesibilidad)
+### 4. Búsqueda en Tiempo Real (`Ctrl+F`) y Resaltado No-Destructivo
+**Punto de integración:** Modal de visor y bindings globales
+**Estrategia:** Inyectar `Entry` sticky en header del visor. Usar `tk.Text.tag_configure()` para resaltar coincidencias sin modificar el buffer original. Navegación `↑/↓` entre matches. Reutiliza lógica de `search_var` adaptada a texto plano.
+**Reutilización:** `self.search_var`, `tk.Text`, `bind('<Control-f>')`, `scrolledtext`.
+
+### 5. Panel de Navegación Lateral (TOC Interactivo)
+**Punto de integración:** Modal de visor (inyección de `ttk.PanedWindow`)
+**Estrategia:** Añadir panel izquierdo con `ttk.Treeview` que mapea la estructura markdown. Al hacer clic, ajusta `yview_moveto` en el panel derecho sin recargar contenido. Usa `tk.PanedWindow` reutilizando estructura de layout existente.
+**Reutilización:** `ttk.Treeview`, `tk.PanedWindow`, `self.style`, bindings de scroll.
+
+### 6. Persistencia de Estado y Marcadores Personalizados
+**Punto de integración:** `ConfigManager` y `save_config()`
+**Estrategia:** Extender `settings.json` con clave `manual_state` (última sección, scroll, marcadores). Usar `setdefault()` para evitar sobrescritura. Guardar en `manual_bookmarks.json`. Persistencia atómica con fallback a defaults.
+**Reutilización:** `ConfigManager`, `json`, `self.base_dir`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE (IA, Analytics & Compliance)
+### 7. Q&A con IA Local sobre Documentación
+**Punto de integración:** Panel lateral del visor y `ollama_pool` existente
+**Estrategia:** Añadir `ttk.LabelFrame` `"🤖 Preguntar al Manual"` en el visor. Envía contexto de la sección activa + pregunta a Ollama. Respuesta en `scrolledtext`. Reutiliza `self.ai_provider`, `self.ollama_model` y callbacks de análisis existentes.
+**Reutilización:** `self.ai_predictor_service`, `threading`, `self.root.after()`, `scrolledtext`.
+
+### 8. Vistas por Rol y Filtros de Compliance
+**Punto de integración:** `settings_tab` y `env_manager`
+**Estrategia:** Añadir selector de perfil (`beginner`, `admin`, `corporate`, `auditor`) que filtra/oculta secciones según nivel de acceso. Usa `manual_roles.json` para mapear permisos. No toca roles globales, solo añade capa de resolución visual.
+**Reutilización:** `self.settings`, `env_manager`, `ConfigManager.load()`, `apply_specific_theme` patrón.
+
+### 9. Feedback Integrado, Exportación Segmentada y Auditoría
+**Punto de integración:** Footer del visor, `export_ui_config()` patrón, `log_channel_activity()`
+**Estrategia:** Botones `👍/👎` y `Reportar Issue`. Logs estructurados en `manual_feedback.json`. Exportar sección actual a PDF/MD reutilizando `convert_md_to_pdf` o `export_kb` lógica, filtrando por `section_id`.
+**Reutilización:** `self.db_manager`, `convert_md_to_pdf`, `filedialog`, `log_channel_activity`, `ToastNotification`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/DOCUMENTATION_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Fragmentación Modular** | `"Abre la guía de Descargas sin mostrar lo demás"` | Encuentra pasos de instalación en 1 clic | Salta a troubleshooting sin perder contexto | Auditoría de módulos por departamento (Legal, IT, Marketing) | Pérdida de tiempo navegando manuales monolíticos, frustración por info irrelevante |
+| **Ayuda Contextual `F1`** | `"Presiona F1 en Procesamiento para ver la guía específica"` | Aprende por contexto sin salir del flujo | Reduce consultas a soporte técnico en 40% | Onboarding estandarizado: cada rol ve su guía asignada | Cambio de contexto constante, dependencia de documentación genérica |
+| **Caché Offline & Versionado** | `"Guarda la última versión para trabajar sin internet"` | Trabaja en viajes sin perder acceso | Sincroniza solo cuando hay diferencia de versión | Distribución centralizada a flotas remotas o NAS corporativos | Bloqueo operativo por falta de conectividad, versiones desactualizadas |
+| **Búsqueda `Ctrl+F`** | `"Busca 'rate limit' y resalta coincidencias"` | Localiza soluciones a errores en <3s | Combina búsqueda con filtros por pestaña activa | Auditoría rápida de términos de compliance en docs técnicas | Scroll infinito infructuoso, incapacidad de validar presencia de políticas |
+| **Navegación TOC** | `"Usa el índice lateral para saltar a Configuración de IA"` | Usa el árbol visual para entender la estructura | Guarda accesos directos a flujos recurrentes | Despliegue de manuales por rol con acceso rápido vía marcadores | Abandono por UI plana, falta de estructura visual profesional |
+| **Persistencia & Marcadores** | `"Recuerda dónde me quedé y restaura marcadores al reiniciar"` | Retoma lectura tras cierre sin buscar | Mantiene múltiples perfiles de estudio/configuración | Continuidad operativa en turnos rotativos o estaciones compartidas | Pérdida de progreso, reinicio manual tedioso, inconsistencia en equipos |
+| **Q&A con IA Local** | `"Explica paso a paso cómo configurar proxies usando solo el manual"` | Recibe explicaciones sin jerga técnica | Valida comprensión de flujos complejos con ejemplos | Entrenamiento interno automatizado, reducción de horas de capacitación | Sobrecarga de soporte, malinterpretación de documentación, formación inconsistente |
+| **Vistas por Rol** | `"Muestra documentación de Compliance para el auditor"` | Ve solo lo esencial para su tarea | Configura vistas por proyecto o departamento | Control de entorno SOE: docs preconfiguradas por política de empresa | Configuración manual repetitiva, exposición de info técnica a usuarios no autorizados |
+| **Exportación Segmentada** | `"Exporta la sección de Seguridad a PDF para auditoría"` | Comparte instrucciones exactas sin enviar todo el manual | Genera guías de bolsillo para equipos de campo | Cumplimiento ISO/SOC2 con entregables documentales trazables | Sobrecarga de información, envío de PDFs de 500+ páginas por una sola política |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `ManualManager`, `ManualViewerModal` y wrappers. Llamar desde `open_readme()`, `help_menu` o bindings `F1`/`?` sin eliminar lógica actual.
+2. **Reutilizar variables globales:** `self.root`, `self.config_manager`, `self.db_manager`, `self.ai_provider`, `self.ollama_model`, `self.log()`, `ToastNotification`, `scrolledtext`, `open_folder()`.
+3. **Indentación:** 4 espacios estrictos. Tkinter requiere alineación exacta de `pack()/grid()`, `bind()`, `after()` y callbacks de hilos. Toda futura implementación deberá respetar esta regla sin excepción.
+4. **Seguridad UI/Thread:** Carga de MD, búsquedas y consultas IA van en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `winfo_exists()` antes de renderizar.
+5. **Compatibilidad:** Si `tkinterweb`, `markdown2` o `weasyprint` no están disponibles, fallback a `scrolledtext` con renderizado plano sin crashear. Usar `try/except` granular.
+6. **Persistencia ADD-ONLY:** Usar `manual_state.json`, `manual_bookmarks.json`, `manual_feedback.json`, `docs/cache/` nuevos. No tocar `settings.json` existente; usar `setdefault()` o capas de configuración superpuestas.
+
+---
+
+# 🎯 PRÓXIMOS PASOS (Opcionales - Sistema de Documentación Modular Elite Corporate)
+
+> **Nota Arquitectónica:** Todos los módulos están estrictamente alineados al procesamiento de **transcripciones en texto y documentación Markdown**, sin manejo de video/audio. Cumplen estándares ISO 27001, SOC2, GitOps y principios de ingeniería documental empresarial.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate
+**Sí.** Con la aplicación de estos 120 módulos, el sistema alcanza el **100% de uso personal a nivel Elite Corporate** para documentación modular. Cierra brechas de gobernanza documental, versionado semántico, trazabilidad de cambios, validación estructural automatizada y generación inteligente de contenido técnico basado en transcripciones.
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para Documentación)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para generación/validación documental
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (estructura lógica), `llama3.1:8b` (redacción técnica), `codellama:7b` (generación de código/ejemplos)
+3. **Gestión de Contexto:** Chunking de secciones documentales (256-512 tokens) + ventana deslizante con `system_prompt` de "Technical Writer Enterprise"
+4. **Fallback Local:** Si Ollama falla → encola generación en `doc_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Todo procesamiento documental se resuelve en `127.0.0.1`. Contenido sensible nunca sale del dispositivo.
+
+---
+
+## 📋 LISTA 1: 60 MÓDULOS SIN IA (Estructura, Gobernanza, Validación & Flujo Documental)
+*(Reglas deterministas, versionado, auditoría, exportación, gobernanza)*
+
+1. Parser de Esquema Documental Modular (YAML/JSON → Estructura MD)
+2. Validador de Sintaxis Markdown Empresarial (Frontmatter + Cuerpo)
+3. Motor de Resolución de Referencias Cruzadas ([[links]] internos)
+4. Controlador de Versionado Semántico de Documentos (SemVer para docs)
+5. Generador de Diffs Estructurales entre Versiones (Delta por sección)
+6. Sistema de Branching Documental (Ramas: Draft/Review/Published)
+7. Validador de Consistencia de Taxonomía Global (Categorías KDP/SOE)
+8. Extractor de Metadatos desde Frontmatter (Regex + Schema JSON)
+9. Normalizador de Encabezados Jerárquicos (H1-H6 con numbering auto)
+10. Indexador de Tabla de Contenidos Dinámica (TOC con anclajes)
+11. Motor de Plantillas Documentales Parametrizables (Jinja2-like)
+12. Validador de Conformidad con Estilo Corporativo (Reglas de formato)
+13. Generador Automático de Metadatos de Proveniencia (Autor/Fecha/Fuente)
+14. Controlador de Estados de Revisión (Draft → Review → Approved → Published)
+15. Pipeline de Aprobación Multi-Nivel con Firmas Digitales
+16. Logger de Auditoría de Cambios Documentales (Quién/Cuándo/Qué)
+17. Sistema de Retención & Archivo Automático por Política Temporal
+18. Validador de Integridad con Hash por Sección (SHA-256 granular)
+19. Motor de Búsqueda Full-Text Indexada por Documento (FTS5 optimizado)
+20. Generador de Reportes de Cobertura Documental (Gaps vs. Requisitos)
+21. Controlador de Permisos Granulares por Rol (RBAC para docs)
+22. Cifrado de Secciones Sensibles en Reposo (AES-256 por bloque)
+23. Sistema de Watermarking Digital para Documentos Exportados
+24. Validador de Enlaces Externos & Internos (Link checker automático)
+25. Generador de Snapshots Inmutables para Compliance (WORM storage)
+26. Motor de Sincronización Bidireccional con Repositorio Git
+27. Validador de Compatibilidad de Codificación Multi-Plataforma
+28. Optimizador de Tamaño de Archivos MD (Compresión sin pérdida)
+29. Sistema de Cache de Renderizado para Vista Previa Instantánea
+30. Generador de Índices Temáticos Automáticos (Glosario + Referencias)
+31. Controlador de Dependencias entre Documentos (Grafo de requisitos)
+32. Validador de Consistencia Terminológica Global (Diccionario corporativo)
+33. Motor de Sustitución de Variables en Tiempo de Render ({{vars}})
+34. Generador de Documentación Técnica desde Esquemas de Datos
+35. Sistema de Notificaciones de Cambios en Documentos Dependientes
+36. Validador de Accesibilidad WCAG 2.1 para Contenido Renderizado
+37. Generador de Versiones Multi-Formato Simultáneo (MD/PDF/HTML)
+38. Controlador de Límites de Tamaño por Sección (Gobernanza de contenido)
+39. Motor de Migración de Esquemas Documentales (Legacy → Nuevo)
+40. Validador de Completitud por Checklist de Requisitos (Checklist-driven)
+41. Sistema de Backup Incremental por Cambio de Sección
+42. Generador de Reportes de Estado de Documentación (Dashboard ejecutivo)
+43. Controlador de Ciclos de Vida Documental (Auto-archivado por fecha)
+44. Validador de Coherencia entre Documentos Relacionados (Cross-doc check)
+45. Motor de Búsqueda Facetada por Metadatos (Filtros: categoría/estado/autor)
+46. Sistema de Exportación Segura con Firmas Digitales (PGP/GPG)
+47. Generador de Documentación de API desde Comentarios Estructurados
+48. Validador de Formato de Citas & Referencias Bibliográficas (APA/ISO)
+49. Controlador de Traducciones Paralelas (Multi-idioma con sincronización)
+50. Motor de Generación de Changelogs Automáticos desde Commits
+51. Sistema de Alertas de Documentación Obsoleta (Basado en fecha/versión)
+52. Validador de Estructura de Tablas & Diagramas (Mermaid/PlantUML)
+53. Generador de Resúmenes Ejecutivos Automáticos por Documento
+54. Controlador de Aprobación de Cambios Críticos (Workflow de 2 factores)
+55. Motor de Detección de Contenido Duplicado entre Documentos (Hash + Levenshtein)
+56. Sistema de Etiquetado Automático por Reglas (Tags deterministas)
+57. Validador de Consistencia de Numeración (Figuras/Tablas/Ecuaciones)
+58. Generador de Documentación de Usuario desde Especificaciones Técnicas
+59. Controlador de Políticas de Retención por Tipo Documental
+60. Motor de Generación de Índices de Búsqueda Semántica (BM25 pre-calculado)
+
+---
+
+## 📋 LISTA 2: 60 MÓDULOS CON IA (NLP, Generación, Validación Semántica & Optimización)
+*(Comprensión, redacción asistida, validación inteligente, generación contextual)*
+
+1. Generador de Borradores desde Transcripciones (Ollama: resumen estructurado)
+2. Validador de Claridad & Legibilidad vía Modelo Local (Flesch-Kincaid IA)
+3. Segmentador Inteligente de Contenido por Tema Semántico
+4. Extractor de Conceptos Clave para Glosario Automático (Zero-shot NER)
+5. Generador de Resúmenes Ejecutivos Multi-Longitud (LLM local)
+6. Analizador de Tono & Consistencia de Voz Corporativa
+7. Mapeador de Relaciones entre Conceptos para Grafo de Conocimiento
+8. Expansor de Siglas & Términos Técnicos con Definiciones Contextuales
+9. Normalizador de Estilo Lingüístico por Guía de Estilo Empresarial
+10. Clusterizador de Documentos por Similitud Temática (Embeddings locales)
+11. Generador de Preguntas Frecuentes desde Contenido Técnico (QA pairs)
+12. Extractor de Acciones & Requisitos desde Texto Descriptivo
+13. Reconstrutor de Índices Lógicos desde Contenido No Estructurado
+14. Detector de Contradicciones entre Secciones o Documentos (Cross-check IA)
+15. Motor de Verificación de Hechos contra Base de Conocimiento Interna
+16. Etiquetador Automático vía Embeddings + Clasificador Local
+17. Puntuador de Calidad Documental (Completitud/Claridad/Coherencia IA)
+18. Expansor Contextual de Secciones Breves (Preservar significado original)
+19. Condensador IA de Contenido Redundante (Mantener esencia, eliminar ruido)
+20. Traductor & Alineador de Documentación Multi-Idioma (Local, sin API externa)
+21. Optimizador de Consultas para Búsqueda Semántica en Docs (RAG local)
+22. Gestor de Plantillas de Prompt para Generación Documental (Versionado)
+23. Divisor Inteligente de Ventana de Contexto para Documentos Largos
+24. Filtro de Alucinaciones & Puntuador de Confianza en Contenido Generado
+25. Validador Híbrido (Reglas + Modelo) para Salida de Generación IA
+26. Reescritor Dinámico de Prompt Basado en Calidad de Output Previo
+27. Generador de Nodos para Grafo de Conocimiento Documental (Entidades + Relaciones)
+28. Constructor de Jerarquías Conceptuales desde Contenido Plano
+29. Enriquecedor de Metadatos vía Análisis Semántico Local
+30. Deduplicador de Similitud Semántica entre Documentos (Cosine similarity)
+31. Creador de Resúmenes Ejecutivos por Audiencia (Técnico/Gerencial/Usuario)
+32. Adaptador de Contenido por Nivel de Experticia del Lector Objetivo
+33. Señalizador de Riesgos de Compliance en Texto (Contexto legal IA)
+34. Verificador de Alineación con Voz de Marca & Estilo Corporativo
+35. Estructurador Asistido por IA para Contenido No Organizado
+36. Expansor Inteligente de Búsquedas con Sinónimos & Conceptos Relacionados
+37. Motor de Recomendaciones de Documentos Relacionados (Colaborativo + Semántico)
+38. Categorizador Predictivo de Contenido Nuevo (Zero-shot classification)
+39. Analizador de Brechas de Conocimiento vs. Requisitos del Proyecto (IA-driven)
+40. Generador Automático de FAQs desde Transcripciones Procesadas
+41. Simulador de Preguntas de Usuario para Validación de Claridad Documental
+42. Extractor de Lógica de Decisión (If/Then) desde Texto Descriptivo
+43. Optimizador de Legibilidad vía Reescritura Asistida por IA
+44. Traductor Técnico → Lenguaje Coloquial para Documentación de Usuario
+45. Enrutador de Fallback Local entre Modelos (qwen → llama → mistral)
+46. Programador de Inferencia Consciente de Carga (GPU/CPU según complejidad)
+47. Selector de Modelos Cuantizados por Tipo de Tarea Documental
+48. Gestor de Retención de Contexto para Documentos Extensos (>10k tokens)
+49. Motor de Formateo de Salida IA a Markdown Estructurado (JSON → MD)
+50. Constructor de Índices de Búsqueda Semántica con Embeddings Locales
+51. Comparador de Versiones de Contenido vía Análisis Semántico (No solo diff textual)
+52. Detector Automatizado de Sesgos & Tono Inapropiado en Contenido Generado
+53. Bucle de Auto-Corrección de Modelo Local basado en Feedback de Usuario
+54. Escudo contra Inyección de Prompts en Generación Documental
+55. Adaptador de Umbral de Confianza IA por Tipo de Contenido (Legal/Técnico/General)
+56. Ranker de Búsqueda Híbrida (BM25 + Vectorial + Recencia) para Docs
+57. Anonimizador de Datos Sensibles vía Reconocimiento de Entidades (PII detection)
+58. Generador de Cross-Links Contextuales entre Documentos Relacionados
+59. Optimizador de Disparadores de Flujo de Revisión vía Predicción de Complejidad
+60. Pipeline de Preparación de Datos para Fine-Tuning Local de Modelos Documentales
+
+---
+
+## 🔄 Plan por Fases según Criticidad - Sistema de Documentación Modular
+
+| Fase | Criticalidad | Módulos | Impacto en Documentación Text-Only | Estado Requerido |
+|------|-------------|---------|-----------------------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Integridad estructural, versionado, gobernanza básica | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Validación semántica, colaboración, compliance | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Optimización de flujo, analytics, UX documental | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Inteligencia predictiva, generación asistida, auto-mejora | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para documentación modular sobre texto. Las Fases 3+4 elevan a Platinum con generación inteligente y validación predictiva. **Ningún módulo desvía del objetivo: procesamiento exclusivo de transcripciones y documentación en texto.**
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear `app/services/manual_manager.py` y `app/ui/components/manual_viewer_modal.py` con estructura ADD-ONLY.
+2. Envolver `open_readme()` para detectar estructura modular y redirigir al nuevo visor sin eliminar fallback.
+3. Inyectar bindings `F1` contextual y botones `?` en headers de pestañas reutilizando frames existentes.
+4. Extender `ConfigManager` con persistencia de estado/marcadores usando `setdefault()` sobre `settings.json`.
+5. Documentar prompts y casos de uso en `docs/DOCUMENTATION_ELITE.md`.
+6. Validar que `_download_online_manual()`, `_create_basic_manual()` y `help_menu` operen con la capa de caché/versión sin perder funcionalidad precedente.
+
+¿Deseas que detalle la **arquitectura de mapeo contextual por pestaña** o prefieres que profundice en la **estrategia de persistencia y recuperación de estado** antes de la integración?

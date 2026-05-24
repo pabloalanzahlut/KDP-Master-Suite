@@ -1,0 +1,25 @@
+{
+  "tcl": {
+    "library": "",
+    "tk_library": ""
+  },
+  "validation": {
+    "pre_build": true,
+    "post_build": true,
+    "check_versions": true,
+    "minimum_tcl_version": "8.6"
+  },
+  "diagnostics": {
+    "verbose": false,
+    "export_json": false,
+    "show_checksums": false
+  },
+  "fallback": {
+    "enabled": true,
+    "log_strategy": true
+  },
+  "caching": {
+    "enabled": true,
+    "cache_file": ".tcl_cache.json"
+  }
+}

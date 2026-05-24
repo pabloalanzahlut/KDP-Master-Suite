@@ -994,6 +994,9 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.root.after(2000, self._auto_check_updates_on_startup)
         # === FIN: CHECK AUTOMATICO DE ACTUALIZACIONES ===
 
+        # [UIUX-2] Tour interactivo de primer uso
+        self.root.after(1500, self._start_onboarding_tour)
+
     # --- INICIO FUNCIONALIDAD US-OPT-001: LÓGICA DE ARRANQUE ASÍNCRONO ---
     def _run_optimized_asynchronous_startup(self):
         """
@@ -3818,6 +3821,10 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.root.bind('<F1>', lambda e: self.open_readme())
         self.root.bind('<F5>', lambda e: self.refresh_file_list())
         self.root.bind('<Control-q>', lambda e: self.on_closing())
+        # [UIUX-1] Paleta de Comandos Global Ctrl+K
+        self.root.bind('<Control-K>', lambda e: self.show_command_palette())
+        # [UIUX-3] Centro de Actividad Unificado Ctrl+L
+        self.root.bind('<Control-L>', lambda e: self._toggle_activity_center())
 
     # --- INICIO FUNCIONALIDAD UI-001: MOTOR DE ANIMACIÓN DE TABS ---
     def _animate_tab_transition(self, event):
@@ -11159,6 +11166,343 @@ Descripción: {video.get('description', '')[:800]}
                     getattr(self, lbl_name).configure(text=status_text)
         except Exception:
             pass
+
+    # =========================================================================
+    # [UIUX-1] PALETA DE COMANDOS GLOBAL (Ctrl+K)
+    # =========================================================================
+    def show_command_palette(self):
+        """Abre paleta de comandos modal para acceso rápido a funciones."""
+        win = tk.Toplevel(self.root)
+        win.title("Paleta de Comandos")
+        win.geometry("500x400")
+        win.transient(self.root)
+        win.grab_set()
+        win.resizable(False, False)
+
+        # Posicionar centrado sobre el padre
+        x = self.root.winfo_x() + (self.root.winfo_width() - 500) // 2
+        y = self.root.winfo_y() + (self.root.winfo_height() - 400) // 2
+        win.geometry(f"+{x}+{y}")
+
+        commands = [
+            ("toggle_monitor", "🔄 Alternar Monitor", lambda: self.toggle_monitor()),
+            ("refresh_pending", "📋 Refrescar Lista Pendientes", lambda: self.refresh_pending_tree()),
+            ("refresh_files", "📂 Refrescar Lista Archivos", lambda: self.refresh_file_list()),
+            ("run_batch", "⚡ Iniciar Procesamiento por Lotes", lambda: self.start_processing()),
+            ("open_settings", "⚙️ Abrir Configuración", lambda: self._switch_tab(4)),
+            ("open_about", "ℹ️ Acerca de KDP Master", lambda: self.show_about()),
+            ("export_kb", "📚 Exportar Base de Conocimiento", lambda: self.export_knowledge_base('both')),
+            ("check_updates", "🌐 Buscar Actualizaciones", lambda: self.check_for_app_updates()),
+            ("manage_channels", "⭐ Gestionar Canales", lambda: self.manage_channels()),
+            ("clear_console", "🧹 Limpiar Consola", lambda: self.clear_console()),
+            ("open_readme", "📖 Ver Manual de Usuario", lambda: self.open_readme()),
+        ]
+
+        frame = ttk.Frame(win, padding=10)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        search_var = tk.StringVar()
+        search_entry = ttk.Entry(frame, textvariable=search_var, font=("Segoe UI", 11))
+        search_entry.pack(fill=tk.X, pady=(0, 10))
+        search_entry.focus_set()
+
+        listbox = tk.Listbox(frame, font=("Segoe UI", 10), selectbackground="#3b82f6",
+                             activestyle="none", borderwidth=0, highlightthickness=0)
+        listbox.pack(fill=tk.BOTH, expand=True)
+
+        scrollbar = ttk.Scrollbar(listbox, orient=tk.VERTICAL, command=listbox.yview)
+        listbox.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        def populate(filter_text=""):
+            listbox.delete(0, tk.END)
+            ft = filter_text.lower()
+            for key, label, _ in commands:
+                if ft in label.lower() or ft in key:
+                    listbox.insert(tk.END, label)
+            if listbox.size() == 0:
+                listbox.insert(tk.END, "Sin resultados")
+                listbox.itemconfig(0, foreground="#64748b")
+
+        def on_select(event):
+            sel = listbox.curselection()
+            if not sel:
+                return
+            label = listbox.get(sel[0])
+            for key, lbl, cmd in commands:
+                if lbl == label:
+                    win.destroy()
+                    cmd()
+                    return
+
+        def on_key(event):
+            if event.keysym == "Escape":
+                win.destroy()
+            elif event.keysym == "Return":
+                on_select(event)
+            elif event.keysym == "Up":
+                idx = listbox.curselection()
+                if idx and idx[0] > 0:
+                    listbox.selection_clear(0, tk.END)
+                    listbox.selection_set(idx[0] - 1)
+                    listbox.see(idx[0] - 1)
+            elif event.keysym == "Down":
+                idx = listbox.curselection()
+                if idx and idx[0] < listbox.size() - 1:
+                    listbox.selection_clear(0, tk.END)
+                    listbox.selection_set(idx[0] + 1)
+                    listbox.see(idx[0] + 1)
+
+        search_var.trace_add("write", lambda *_: populate(search_var.get()))
+        listbox.bind("<<ListboxSelect>>", on_select)
+        win.bind("<Key>", on_key)
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+        populate()
+
+    # =========================================================================
+    # [UIUX-2] TOUR INTERACTIVO DE PRIMER USO
+    # =========================================================================
+    def _start_onboarding_tour(self):
+        """Muestra tour interactivo guiado si es primera ejecución."""
+        try:
+            if hasattr(self, 'settings') and self.settings.get("onboarding_completed", False):
+                return
+        except Exception:
+            return
+
+        steps = [
+            {"title": "Bienvenido a KDP Master Suite",
+             "text": "Este tour rapido te mostrara las secciones clave de la aplicacion.",
+             "target": None},
+            {"title": "Menu de Navegacion",
+             "text": "Usa el menu lateral para cambiar entre Descarga, Procesamiento, Analisis, etc.",
+             "target": "side_nav"},
+            {"title": "Directorio de Entrada",
+             "text": "Aquí se selecciona la carpeta con los archivos de transcripcion a procesar.",
+             "target": "input_dir"},
+            {"title": "Lista de Archivos",
+             "text": "Esta tabla muestra los archivos disponibles. Selecciona uno para ver su metadata.",
+             "target": "tree"},
+            {"title": "Barra de Estado",
+             "text": "Monitorea el progreso, telemetria y estado del sistema en tiempo real.",
+             "target": "status_var"},
+        ]
+
+        self._onboarding_step = 0
+        self._onboarding_steps = steps
+        self._onboarding_win = None
+
+        def create_overlay(step_idx):
+            if self._onboarding_win:
+                try:
+                    self._onboarding_win.destroy()
+                except Exception:
+                    pass
+
+            step = steps[step_idx]
+            win = tk.Toplevel(self.root)
+            win.title("Tour de inicio rapido")
+            win.transient(self.root)
+            win.grab_set()
+            win.overrideredirect(True)
+            win.configure(bg="#1e293b")
+            self._onboarding_win = win
+
+            # Calcular posicion cerca del target
+            target = step["target"]
+            if target and hasattr(self, target):
+                try:
+                    widget = getattr(self, target)
+                    if widget and hasattr(widget, "winfo_rootx"):
+                        rx = widget.winfo_rootx()
+                        ry = widget.winfo_rooty()
+                        rw = widget.winfo_width()
+                        rh = widget.winfo_height()
+                        ox = max(0, rx + rw // 2 - 200)
+                        oy = max(0, ry + rh + 10)
+                        win.geometry(f"420x180+{ox}+{oy}")
+                except Exception:
+                    win.geometry("420x180+{}+{}".format(
+                        self.root.winfo_x() + self.root.winfo_width() // 2 - 210,
+                        self.root.winfo_y() + self.root.winfo_height() // 2 - 90))
+            else:
+                win.geometry("420x180+{}+{}".format(
+                    self.root.winfo_x() + self.root.winfo_width() // 2 - 210,
+                    self.root.winfo_y() + self.root.winfo_height() // 2 - 90))
+
+            main_frame = ttk.Frame(win, padding=15)
+            main_frame.pack(fill=tk.BOTH, expand=True)
+
+            ttk.Label(main_frame, text=step["title"], font=("Segoe UI", 12, "bold"),
+                      foreground="#3b82f6").pack(anchor=tk.W, pady=(0, 5))
+            ttk.Label(main_frame, text=step["text"], font=("Segoe UI", 10),
+                      wraplength=380, justify=tk.LEFT).pack(anchor=tk.W, fill=tk.X, pady=(0, 15))
+
+            progress_text = "Paso {}/{}".format(step_idx + 1, len(steps))
+            ttk.Label(main_frame, text=progress_text, font=("Segoe UI", 8),
+                      foreground="#64748b").pack(anchor=tk.W)
+
+            btn_frame = ttk.Frame(main_frame)
+            btn_frame.pack(fill=tk.X, side=tk.BOTTOM)
+
+            ttk.Button(btn_frame, text="Saltar", bootstyle="secondary",
+                       command=lambda: finish_tour(skipped=True)).pack(side=tk.LEFT)
+
+            if step_idx < len(steps) - 1:
+                ttk.Button(btn_frame, text="Siguiente →", bootstyle="primary",
+                           command=lambda: create_overlay(step_idx + 1)).pack(side=tk.RIGHT)
+            else:
+                ttk.Button(btn_frame, text="Finalizar", bootstyle="success",
+                           command=lambda: finish_tour(skipped=False)).pack(side=tk.RIGHT)
+
+        def finish_tour(skipped=False):
+            if self._onboarding_win:
+                try:
+                    self._onboarding_win.destroy()
+                except Exception:
+                    pass
+                self._onboarding_win = None
+            try:
+                self.settings["onboarding_completed"] = True
+                if hasattr(self, 'config_file'):
+                    with open(self.config_file, 'w', encoding='utf-8') as f:
+                        json.dump(self.settings, f, indent=2)
+                if not skipped:
+                    try:
+                        ToastNotification.show(self.root, "Tour completado. Usa Ctrl+K para la paleta de comandos.", "info", duration=5000)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        self.root.after(300, lambda: create_overlay(0))
+
+    # =========================================================================
+    # [UIUX-3] CENTRO DE ACTIVIDAD UNIFICADO (Ctrl+L)
+    # =========================================================================
+    def _toggle_activity_center(self):
+        """Abre/cierra el centro de actividad con pestañas de Progreso, Logs y Notificaciones."""
+        if hasattr(self, '_activity_win') and self._activity_win is not None:
+            try:
+                self._activity_win.destroy()
+            except Exception:
+                pass
+            self._activity_win = None
+            if hasattr(self, '_activity_refresh_id'):
+                try:
+                    self.root.after_cancel(self._activity_refresh_id)
+                except Exception:
+                    pass
+            return
+
+        win = tk.Toplevel(self.root)
+        win.title("Centro de Actividad")
+        win.geometry("650x450")
+        win.transient(self.root)
+        win.grab_set()
+        self._activity_win = win
+        self._activity_refresh_id = None
+
+        x = self.root.winfo_x() + (self.root.winfo_width() - 650) // 2
+        y = self.root.winfo_y() + (self.root.winfo_height() - 450) // 2
+        win.geometry(f"+{x}+{y}")
+
+        nb = ttk.Notebook(win)
+        nb.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+
+        # TAB 1: Progreso
+        tab_progress = ttk.Frame(nb)
+        nb.add(tab_progress, text=" Progreso ")
+        progress_frame = ttk.Frame(tab_progress, padding=15)
+        progress_frame.pack(fill=tk.BOTH, expand=True)
+        self._activity_progress_bar = ttk.Progressbar(progress_frame, orient=tk.HORIZONTAL,
+                                                       length=500, mode='determinate',
+                                                       variable=self.progress_var)
+        self._activity_progress_bar.pack(pady=20)
+        self._activity_progress_label = ttk.Label(progress_frame,
+                                                   textvariable=self.progress_var,
+                                                   font=("Segoe UI", 24, "bold"),
+                                                   foreground="#3b82f6")
+        self._activity_progress_label.pack(pady=10)
+        ttk.Label(progress_frame, text="Progreso global del procesamiento",
+                  font=("Segoe UI", 9), foreground="#64748b").pack()
+
+        # TAB 2: Logs
+        tab_logs = ttk.Frame(nb)
+        nb.add(tab_logs, text=" Logs ")
+        log_frame = ttk.Frame(tab_logs, padding=5)
+        log_frame.pack(fill=tk.BOTH, expand=True)
+        self._activity_log_text = scrolledtext.ScrolledText(
+            log_frame, state='disabled', font=("Consolas", 9),
+            bg="#0f172a", fg="#10b981", relief=tk.FLAT, borderwidth=0)
+        self._activity_log_text.pack(fill=tk.BOTH, expand=True)
+
+        # TAB 3: Notificaciones
+        tab_notif = ttk.Frame(nb)
+        nb.add(tab_notif, text=" Notificaciones ")
+        notif_frame = ttk.Frame(tab_notif, padding=5)
+        notif_frame.pack(fill=tk.BOTH, expand=True)
+        self._activity_notif_text = scrolledtext.ScrolledText(
+            notif_frame, state='disabled', font=("Consolas", 9),
+            bg="#0f172a", fg="#fbbf24", relief=tk.FLAT, borderwidth=0)
+        self._activity_notif_text.pack(fill=tk.BOTH, expand=True)
+
+        def refresh_activity():
+            if not hasattr(self, '_activity_win') or self._activity_win is None:
+                return
+            try:
+                # Refresh logs
+                if hasattr(self, 'log_area'):
+                    try:
+                        log_content = self.log_area.get("1.0", tk.END)
+                        self._activity_log_text.configure(state='normal')
+                        self._activity_log_text.delete("1.0", tk.END)
+                        self._activity_log_text.insert(tk.END, log_content[-5000:])
+                        self._activity_log_text.configure(state='disabled')
+                    except Exception:
+                        pass
+                # Refresh notifications
+                if hasattr(self, '_notification_buffer'):
+                    try:
+                        self._activity_notif_text.configure(state='normal')
+                        self._activity_notif_text.delete("1.0", tk.END)
+                        if self._notification_buffer:
+                            for n in self._notification_buffer[-50:]:
+                                ch = n.get('channel', '?')
+                                msg = n.get('message', '?')
+                                ts = n.get('timestamp', '')
+                                self._activity_notif_text.insert(tk.END,
+                                    f"[{ts}] [{ch}] {msg}\n")
+                        else:
+                            self._activity_notif_text.insert(tk.END, "Sin notificaciones recientes.\n")
+                        self._activity_notif_text.configure(state='disabled')
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+            try:
+                self._activity_refresh_id = self.root.after(2000, refresh_activity)
+            except Exception:
+                pass
+
+        def on_close():
+            if hasattr(self, '_activity_refresh_id') and self._activity_refresh_id:
+                try:
+                    self.root.after_cancel(self._activity_refresh_id)
+                except Exception:
+                    pass
+            self._activity_win = None
+            try:
+                win.destroy()
+            except Exception:
+                pass
+
+        win.protocol("WM_DELETE_WINDOW", on_close)
+        self.root.after(500, refresh_activity)
+
+    # =========================================================================
+    # FIN MODULOS UIUX
+    # =========================================================================
 
 if __name__ == "__main__":
     error_msg = "No se pudo inicializar la aplicación."

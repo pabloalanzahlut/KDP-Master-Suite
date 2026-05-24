@@ -139,5 +139,29 @@ El sistema expone métricas en tiempo real:
 
 > **Nota Técnica**: Este módulo implementa el patrón de diseño "Resource Acquisition Is Initialization" (RAII) adaptado para entornos de red asíncronos, garantizando que los recursos se adquieran y liberen de forma determinista incluso en presencia de excepciones o interrupciones externas.
 
+## 🔗 Integración con Servicios Core
+
+### ErrorHandlerEngine (`app/services/error_handler_engine.py`)
+El AtomicConnectionCloser se integra con el clasificador determinista de errores para manejar fallos de cierre de conexión:
+- **Categoría**: `Network` — errores de socket/timeout se clasifican automáticamente
+- **Auto-recuperación**: Si un cierre graceful falla, `AutoRecoveryController` ejecuta retry con backoff exponencial
+- **Cuarentena**: Conexiones que fallan repetidamente entran en cuarentena para análisis forense
+- **Trazabilidad**: Cada cierre exitoso/fallido queda registrado con `trace_id` en logs JSON estructurados
+
+### SyncEngine (`app/services/sync_engine.py`)
+El estado de las conexiones se sincroniza atómicamente con el motor de reconciliación:
+- **Two-Phase Commit**: El cierre de conexiones sigue el protocolo Prepare → Commit/Rollback
+- **Delta Sync**: Solo las conexiones cuyo estado cambió desde el último snapshot se sincronizan
+- **Conflict Detection**: Si una conexión se cierra externamente mientras el closer intenta cerrarla, se detecta y resuelve el conflicto
+
+### MetricsEngine (`app/services/metrics_engine.py`)
+Las métricas del closer alimentan el dashboard de rendimiento:
+- `MetricsDashboard` — Visualización de conexiones activas/cerradas en tiempo real
+- `EfficiencyCalculator` — Ratio de cierres exitosos vs fallidos
+- `RootCauseDiagnosis` — Correlación de fallos de cierre con picos de latencia
+
+---
+
 **Versión**: 1.0.0 - Implementado en KDP Master Suite v3.4.9-dev  
+**Versión extendida**: v3.5.1 — Integración con ErrorHandlerEngine + SyncEngine + MetricsEngine  
 **Estado**: ✅ Listo para producción - 22/22 tests passing

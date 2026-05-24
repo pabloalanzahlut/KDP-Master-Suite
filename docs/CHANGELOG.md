@@ -1,3 +1,50 @@
+## v3.5.2 (2026-05-24) - FASE SYNC F3: Predicción de Fallos & Recuperación Inteligente CON IA
+### 🧠 Extensión CON IA (3 servicios existentes, 30 módulos CON IA)
+- ✅ **SemanticEngine IA** (`app/services/semantic_engine.py`): +10 módulos CON IA
+  - SyncFailurePredictor (predicción con embeddings + LLM)
+  - ReconciliationOptimizer (aprendizaje de éxito por tipo de conflicto)
+  - SemanticErrorClassifier (zero-shot con Ollama + reglas)
+  - OptimalSyncTimePredictor (volumen + carga histórica)
+  - LogAnomalyDetector (ventana temporal + patrones)
+  - ConflictResolutionRecommender (historial de éxito)
+  - RootCauseHypothesisGenerator (LLM + clustering)
+  - DynamicBackoffOptimizer (adaptación por tasa de éxito)
+  - ErrorSeverityClassifier (4 niveles + contexto)
+  - SyncSuccessPredictor (config + historial)
+- ✅ **AIWorkflow IA** (`app/services/ai_workflow.py`): +10 módulos CON IA
+  - ProactiveAlertGenerator (5 patrones de riesgo)
+  - SemanticOrderOptimizer (dependencias + LLM)
+  - AdaptiveSyncClassifier (6 tipos de transcripción)
+  - FullReconciliationPredictor (cambios estructurales)
+  - SmartRecoveryStrategyGenerator (5 categorías de error)
+  - ConflictRuleOptimizer (aprendizaje por rendimiento)
+  - StaleFileInvalidator (antigüedad + relevancia)
+  - SpaceRequirementPredictor (compresión + overhead)
+  - QuarantineStrategyRecommender (historial de recuperabilidad)
+  - RecoveryScriptGenerator (scripts por tipo de corrupción)
+- ✅ **AIGovernance IA** (`app/services/ai_governance.py`): +10 módulos CON IA
+  - SyncFrequencyOptimizer (intervalos de cambio)
+  - PostSyncCorruptionDetector (6 patrones de corrupción)
+  - CriticalityClassifier (4 niveles + peso por fuente)
+  - CorruptionRiskPredictor (6 factores de riesgo)
+  - RecoveryPlanGenerator (planes por tipo de corrupción)
+  - RetryStrategyOptimizer (predicción de transitoriedad)
+  - SemanticDuplicateDetector (Jaccard + Cosine)
+  - AdaptiveErrorClassifier (patrones personalizados + feedback)
+  - BidirectionalSyncPredictor (cambios en ambos lados)
+  - ForensicReportGenerator (LLM + timeline + recomendaciones)
+
+### 📦 Archivos Modificados
+- `app/services/semantic_engine.py` — +10 módulos CON IA (~350 líneas)
+- `app/services/ai_workflow.py` — +10 módulos CON IA (~400 líneas)
+- `app/services/ai_governance.py` — +10 módulos CON IA (~400 líneas)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md`, `PRODUCT_BACKLOG.md`, `PRODUCT_ROADMAP.md`
+- `RELEASE_NOTES.md`, `docs/CHANGELOG.md`, `PLAN.txt`, `VERSION.txt`
+
+---
+
 ## v3.5.1 (2026-05-24) - FASE SYNC F2: Auditoría & Métricas Elite Corporate
 ### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
 - ✅ **AuditEngine** (`app/services/audit_engine.py`): 15 módulos de auditoría ISO 27001/SOC2

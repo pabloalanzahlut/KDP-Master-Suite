@@ -1,0 +1,282 @@
+# 📋 PLAN DE IMPLEMENTACIÓN: ARQUITECTURA CI/CD CORPORATIVA & PERSISTENCIA DE ESTADO EN PIPELINES ENTERPRISE (Nivel Elite Corporate)
+
+> **Principio Base:** `ADD_ONLY` → **NO SE PROPORCIONA CÓDIGO**. Solo se define la arquitectura, los puntos de integración, la reutilización de componentes existentes y las reglas de implementación. En la futura codificación se respetarán estrictamente 4 espacios de indentación y la política `ADD_ONLY` sin eliminar ni sobrescribir líneas precedentes.
+
+---
+
+## 🔹 FASE 1: ALTA PRIORIDAD (Núcleo CI/CD & Persistencia Atómica)
+### 1. Motor de Orquestación de Pipeline CI/CD
+**Punto de integración:** `tools_menu`, `maint_menu`, `run_health_check()` patrón
+**Estrategia ADD_ONLY:** Crear módulo `PipelineOrchestrator` que envuelve los scripts existentes (`build_exe.py`, `run_tests.py`, `validate_build.py`). Expone métodos `trigger_build()`, `run_tests()`, `bump_version()` y `check_gates()`. Se vincula a entradas nuevas en los menús sin alterar su estructura actual. Muestra progreso reutilizando el patrón de `ToastNotification` + `status_var`.
+**Reutilización Frontend:** `tools_menu`, `maint_menu`, `run_health_check()` modal, `self.status_var`, `self.log_area`, `ToastNotification`.
+
+### 2. Motor de Persistencia Atómica con Rollback Seguro
+**Punto de integración:** `save_config()`, `save_session_state()`, `on_close()`, `_save_all_settings()`
+**Estrategia ADD_ONLY:** Crear `AtomicStateManager` que intercepta las escrituras a JSON/estado. Implementa flujo: `escribir a .tmp` → `validar checksum/integridad` → `renombrar atómico` → `liberar`. Si falla, restaura automáticamente el último snapshot válido desde `backups/state/`. Envuelve métodos existentes sin modificar su firma ni lógica visual.
+**Reutilización Frontend:** `ConfigManager`, `panic_backup()` como fallback extremo, `self.audit_logger` para registro forense, `messagebox` para alertas críticas.
+
+### 3. Registro de Estado de Pipeline & Versionado
+**Punto de integración:** `setup_logging()`, `ExportAuditLogger`, `check_for_app_updates()`
+**Estrategia ADD_ONLY:** Implementar `PipelineStateTracker` que persiste en `pipeline_state.json` y `artifact_registry.json`. Registra: `build_id`, `stage`, `duration_ms`, `exit_code`, `artifact_hash`, `timestamp`. Se expone en `check_for_app_updates()` para mostrar historial de builds y versiones sin tocar su flujo de comprobación externa.
+**Reutilización Frontend:** `ExportAuditLogger`, `check_for_app_updates()`, `self.logger`, `self.telemetry_frame`.
+
+---
+
+## 🔹 FASE 2: MEDIA PRIORIDAD (Automatización, UI & Observabilidad)
+### 4. Panel de Configuración en `settings_tab`
+**Punto de integración:** `setup_settings_tab()` → nuevas `create_card()` al final del contenedor scrolleable
+**Estrategia ADD_ONLY:** Inyectar `create_card("CI/CD Pipeline", "🚀")` y `create_card("Persistencia de Estado", "💾")` sin alterar cards existentes. Añadir toggles para: auto-pipeline en commit, escrituras atómicas, política de rollback (automático/manual), compresión de estado. Persistir vía `_save_all_settings()` usando `setdefault()` para evitar sobrescritura.
+**Reutilización Frontend:** `create_card()`, `ttk.Checkbutton`, `ttk.Combobox`, `_save_all_settings()`, `self.settings`.
+
+### 5. Gestor de Rollback & Recuperación de Snapshot
+**Punto de integración:** Extensión de `restore_backup()` y `check_session_state()`
+**Estrategia ADD_ONLY:** Transformar la lógica simple en un modal de selección de versiones (`Toplevel` con `Treeview`). Lista snapshots con fecha, hash, tamaño y estado. Botones: `"Restaurar"`, `"Comparar diferencias"`, `"Eliminar"`. Reutiliza estilos de `show_about` y lógica de `zipfile`/`json` sin tocar flujos de backup actuales.
+**Reutilización Frontend:** `restore_backup()`, `ttk.Treeview`, `messagebox`, `self.backup_service`, `filedialog`.
+
+### 6. Sincronización Delta & Compresión de Estado
+**Punto de integración:** `save_config()`, `_save_all_settings()`, `_start_background_services()`
+**Estrategia ADD_ONLY:** Implementar `DeltaStateSyncer` que compara JSON actual vs último snapshot. Guarda solo diferencias (`diff`). Aplica compresión gzip para versiones >5. Volcado asíncrono en hilo daemon. No bloquea Main Thread ni UI. Reutiliza `ConfigManager` sin alterar su interfaz pública.
+**Reutilización Frontend:** `self.settings`, `self.config_file`, `self.telemetry_frame`, `self.status_var`.
+
+---
+
+## 🔹 FASE 3: BAJA PRIORIDAD & ENTERPRISE (Multi-Entorno, Cloud & Compliance)
+### 7. Pipeline Multi-Entorno (Dev/Staging/Prod)
+**Punto de integración:** `env_manager`, `settings_tab`, `load_config()`
+**Estrategia ADD_ONLY:** Añadir selector de entorno que aplica overlay de configuración sobre base JSON. Valida gates antes de promoción. No modifica `settings.json` original, solo superpone en memoria con fallback seguro. Reutiliza `env_manager` panel existente.
+**Reutilización Frontend:** `env_manager` panel, `ttk.Combobox`, `load_config()`, `settings_tab`.
+
+### 8. Sincronización Cloud con Resolución de Conflictos
+**Punto de integración:** `backup_service.sync_to_github`, `settings_tab` toggle
+**Estrategia ADD_ONLY:** Extender servicio de backup para incluir `state_snapshots/` y `pipeline_artifacts/`. Implementar resolución `"último timestamp gana"` o selección manual. Toggle `"☁️ Sync Pipeline Habilitado"` en Settings. Reutiliza flujo de `panic_backup` adaptado a sync.
+**Reutilización Frontend:** `backup_service`, `settings_tab`, `panic_backup()`, `ToastNotification`.
+
+### 9. Trail de Auditoría Estructurado & Validación de Integridad
+**Punto de integración:** `ExportAuditLogger`, `open_audit_log()`, `validate_configuration()`, `repair_integrity()`
+**Estrategia ADD_ONLY:** Escribir cambios de pipeline y estado en `logs/pipeline_audit.json` con campos SIEM-ready: `actor`, `action`, `previous_hash`, `new_hash`, `env`, `success`. Añadir filtro en visor de logs existente. Validar checksums de archivos críticos en cada inicio. Reutiliza `repair_integrity()` y `open_audit_log()` sin alterar sus flujos.
+**Reutilización Frontend:** `open_audit_log()`, `ttk.Combobox`, `self.audit_logger`, `scrolledtext`, `repair_integrity()`.
+
+---
+
+## 📚 DOCUMENTACIÓN TÉCNICA Y DE USUARIO
+> Integrar en `docs/CI_CD_PIPELINE_STATE_ELITE.md`
+
+| Módulo | Prompt para IA/Usuario | Principiante | Intermedio | Corporate | Problema Real Resuelto |
+|--------|------------------------|--------------|------------|-----------|------------------------|
+| **Pipeline Orquestador** | `"Ejecuta el pipeline CI/CD y notifícame si los tests pasan antes de generar el .exe"` | Verifica que la app no falle tras una actualización manual | Configura gates de calidad automáticos para bloquear builds defectuosos | Pipeline automatizado en GitHub/Azure con aprobación corporativa | Regresiones silenciosas, builds rotos, pérdida de funcionalidades tras actualizaciones |
+| **Persistencia Atómica** | `"Guarda mi configuración de forma segura. Si falla, usa la última versión válida automáticamente"` | Nunca pierde ajustes tras un corte de luz o cierre forzado | Evita corrupción por guardados simultáneos o escrituras parciales | Garantía de integridad en entornos de producción con múltiples procesos | Archivos `settings.json` rotos, pérdida de configuración, reinicios manuales tediosos |
+| **Gestor de Rollback** | `"Si la actualización sale mal, revierte al último estado estable con 1 clic"` | Recupera trabajo sin configurar nada tras un fallo inesperado | Elige entre restaurar completo o empezar limpio según prioridad | Protocolo DR estandarizado en estaciones de edición/producción 24/7 | Bloqueos post-actualización, pérdida de sesiones, degradación operativa |
+| **Sync Delta & Compresión** | `"Guarda solo lo que cambié desde la última vez para no saturar el disco"` | La app responde fluido aunque guarde datos en segundo plano | Reduce I/O en discos mecánicos o NAS compartidos | Optimización de rendimiento en infraestructura limitada o cloud storage | UI congelada por guardado síncrono, lentitud extrema al cambiar filtros o configuración |
+| **Multi-Entorno** | `"Carga configuración de prod sin afectar mi entorno de pruebas local"` | Alterna entre carpetas de trabajo según necesidad sin reinstalar | Mantiene claves separadas para dev/prod sin sobrescribir settings | Despliegue seguro con aislamiento de entornos en equipos multidisciplinarios | Mezcla accidental de datos de prueba con producción, pérdida de configuración |
+| **Sync Cloud** | `"Sincroniza mi estado y pipeline entre laptop y servidor sin conflictos"` | Comparte ajustes básicos sin enviar archivos manualmente | Resolve diferencias de versión antes de sobreescribir | Despliegue consistente en múltiples nodos o entornos remotos | Configuraciones desincronizadas, pérdida de cambios al trabajar en paralelo |
+| **Auditoría Estructurada** | `"Exporta logs de pipeline y cambios de estado en formato JSON para SIEM"` | Historial legible de quién hizo qué y cuándo | Filtra por evento o recurso para debugging avanzado | Integración Splunk/ELK para cumplimiento ISO 27001 y forense | Logs desestructurados, incapacidad de rastrear accesos, auditorías manuales |
+
+---
+
+## 🛠️ DIRECTRICES DE INTEGRACIÓN (MANTENER INTACTO)
+1. **Nunca sobrescribir métodos existentes.** Crear `PipelineOrchestrator`, `AtomicStateManager`, `DeltaStateSyncer`, `RollbackManager` como clases externas. En `gui_app.py`, añadir wrappers o propiedades `@property` que deleguen llamadas sin eliminar lógica actual.
+2. **Reutilizar variables globales:** `self.root`, `self.config_file`, `self.settings`, `self.config_manager`, `self.backup_service`, `self.audit_logger`, `self.telemetry_frame`, `self.status_var`, `tools_menu`, `maint_menu`, `settings_tab`, `panic_backup()`, `restore_backup()`, `run_health_check()`.
+3. **Indentación:** 4 espacios estrictos en toda futura implementación. Tkinter y callbacks requieren alineación exacta de `after()`, `bind()`, `pack()/grid()`.
+4. **Seguridad UI/Thread:** Todo escaneo, escritura atómica, validación de checksum o ejecución de pipeline va en `threading.Thread(daemon=True)`. Actualizaciones de UI solo vía `self.root.after(0, ...)`. Validar `self.root.winfo_exists()` antes de cualquier actualización visual.
+5. **Compatibilidad:** Si `git`, `psutil`, `requests` o `gzip` no están disponibles, fallback a validaciones nativas o mensajes informativos sin crashear. Usar `try/except` granular con log en `self.log()`.
+6. **Persistencia ADD-ONLY:** Usar `pipeline_state.json`, `artifact_registry.json`, `state_snapshots/`, `logs/pipeline_audit.json` nuevos. No tocar `settings.json`, `audit.log` o `session_state.json` existentes; usar `setdefault()` o capas de configuración superpuestas.
+
+---
+
+# 🎯 PLAN POR FASES SEGÚN CRITICIDAD - Arquitectura CI/CD Enterprise & Persistencia de Estado (Texto-Only)
+
+> **Nota Arquitectónica Crítica:** Todos los 120 módulos están estrictamente alineados al procesamiento de **transcripciones en texto (.vtt/.srt/.txt → JSON/MD)**, sin manejo de video/audio. Cumplen ISO 27001, SOC2, GitOps y principios de ingeniería de pipelines empresariales para conocimiento textual.
+
+---
+
+## ✅ Confirmación de Nivel Elite Corporate 100%
+**Sí.** La aplicación secuencial de estas 4 fases con los 120 módulos garantiza el **100% de uso personal a nivel Elite Corporate** para CI/CD y persistencia de estado. Cada fase cierra brechas específicas: Fase 1 (integridad), Fase 2 (orquestación), Fase 3 (optimización), Fase 4 (inteligencia predictiva).
+
+---
+
+## 🔗 Integración de IA con Ollama Local (Arquitectura para CI/CD Text-Only)
+1. **Endpoint Unificado:** `http://localhost:11434/api/generate` y `/api/chat` para validación semántica de pipelines de texto
+2. **Modelos Recomendados (Local):** `qwen2.5:7b` (validación lógica de flujos), `llama3.1:8b` (análisis de errores en logs de texto), `codellama:7b` (generación de scripts de recuperación)
+3. **Gestión de Contexto:** Chunking de logs de ejecución y contenido de transcripciones (256-512 tokens) + ventana deslizante con `system_prompt` de "Pipeline Auditor for Text"
+4. **Fallback Local:** Si Ollama falla → encola validaciones en `pipeline_queue` y reintenta con `root.after()` cíclico sin bloquear UI
+5. **Seguridad:** Sin tráfico externo. Validaciones de pipeline y análisis de transcripciones se resuelven en `127.0.0.1`. Configuraciones críticas y contenido textual nunca salen del dispositivo.
+
+---
+
+## 📋 FASE 1: CRÍTICA (Módulos 1-30) - Infraestructura Base & Integridad de Datos
+*(Sin estos módulos, el sistema NO es Enterprise. Prioridad máxima.)*
+
+### 🔹 LISTA 1A: 15 MÓDULOS SIN IA (Fase 1 Crítica)
+1. Validador de Integridad de Transcripción (Checksum SHA-256 por archivo .txt/.vtt/.srt)
+2. Pipeline Definition Parser para Flujos de Procesamiento de Texto (JSON/YAML)
+3. Gestor de Checkpoints de Estado por Etapa de Pipeline (Serialización JSON atómica)
+4. Recuperador de Pipeline desde Último Checkpoint Válido (Rollback determinista)
+5. Logger de Ejecución Estructurado por Pipeline ID + Timestamp de Transcripción
+6. Trazador de Linaje de Datos entre Etapas (Input TXT → Output JSON/MD)
+7. Controlador de Reintentos con Backoff Exponencial Configurable para Procesamiento de Texto
+8. Validador de Sintaxis de Pipeline contra Schema Enterprise (JSON Schema)
+9. Motor de Resolución de Dependencias entre Etapas de Pipeline de Texto
+10. Ejecutor de Etapas con Aislamiento de Contexto (Sandbox para procesamiento de texto)
+11. Gestor de Variables de Entorno por Pipeline (Scoped a procesamiento de transcripciones)
+12. Inyector de Secrets Cifrados en Tiempo de Ejecución para conexiones a KB textual
+13. Controlador de Timeout por Etapa con Notificación para procesamiento de texto largo
+14. Validador de Integridad de Artefactos Intermedios (SHA-256 para JSON/MD generados)
+15. Archivador de Artefactos de Pipeline con Política de Retención para transcripciones procesadas
+
+### 🔹 LISTA 1B: 15 MÓDULOS CON IA (Fase 1 Crítica)
+1. Limpiador de Transcripciones con LLM Local (Ollama) para normalización de texto pre-pipeline
+2. Validador Semántico de Output de Etapa vía Comparación de Embeddings Locales
+3. Detector de Alucinaciones & Puntuador de Confianza en generación de resúmenes de texto
+4. Generador Automático de Scripts de Recuperación basado en análisis de logs de error (LLM)
+5. Clasificador Automático de Errores de Pipeline por Categoría Semántica (IA)
+6. Validador de Calidad de Output de Etapa vía Comparación Semántica contra Contrato de Datos
+7. Restaurador de Puntuación Contextual en transcripciones para garantizar integridad semántica
+8. Segmentador de Temas Semánticos para chunking inteligente en pipelines de texto
+9. Extractor de Conceptos Clave (Zero-shot) para validación de contenido procesado
+10. Detector de Contradicciones & Inconsistencias en contenido generado por pipeline
+11. Motor de Verificación de Hechos (Cruce interno) para validación de datos extraídos de texto
+12. Etiquetador Automático vía Embeddings Locales para clasificación de artefactos de pipeline
+13. Puntuador de Madurez & Profundidad de Contenido para validación de calidad de salida
+14. Validador Híbrido (Reglas + Modelo) de Salida IA para procesamiento de transcripciones
+15. Escudo contra Inyección de Prompts para proteger prompts de pipeline de manipulación
+
+---
+
+## 📋 FASE 2: ALTA (Módulos 31-60) - Orquestación & Validación Determinista
+*(Habilita escalabilidad, gobernanza y recuperación ante fallos.)*
+
+### 🔹 LISTA 2A: 15 MÓDULOS SIN IA (Fase 2 Alta)
+16. Orquestador de Ejecución Paralela de Ramas de Pipeline para procesamiento masivo de texto
+17. Sincronizador de Estados en Ejecuciones Concurrentes de pipelines de transcripciones
+18. Motor de Condicionales de Flujo (If/Else Determinista) para rutas de procesamiento de texto
+19. Ejecutor de Hooks Pre/Post-Etapa (Scripts Externos) para validación de contenido textual
+20. Validador de Salida de Etapa contra Contrato de Datos (Schema JSON para transcripciones)
+21. Agregador de Resultados Parciales en Pipeline Multi-Rama para consolidación de texto
+22. Generador de Reporte de Ejecución (Success/Fail Metrics) para auditoría de pipelines
+23. Buscador de Historial de Ejecuciones por Filtros (Fecha/Estado/Transcripción)
+24. Comparador de Ejecuciones para Detección de Regresión en procesamiento de texto
+25. Motor de Promoción de Pipeline entre Entornos (Dev→Prod) para flujos de conocimiento
+26. Validador de Compatibilidad de Versión de Pipeline para evolución de lógica de texto
+27. Gestor de Migración de Estado entre Versiones de Pipeline para transcripciones
+28. Ejecutor de Rollback Automático ante Fallo Crítico en procesamiento de texto
+29. Controlador de Concurrencia Máxima de Pipelines Activos para gestión de recursos
+30. Priorizador de Cola de Ejecución por Nivel de Servicio (SLA) para procesamiento textual
+
+### 🔹 LISTA 2B: 15 MÓDULOS CON IA (Fase 2 Alta)
+16. Optimizador de Orden de Etapas vía Aprendizaje de Ejecuciones Previas de pipelines de texto
+17. Predictor de Tiempo de Ejecución por Etapa (Modelo Local) para planificación de procesamiento
+18. Detector de Anomalías en Métricas de Pipeline (Embeddings + Umbral) para texto
+19. Generador Automático de Tests para Etapas Nuevas (Prompt Engineering para validación de texto)
+20. Analizador de Cobertura de Casos de Uso en Pipeline (IA-Driven) para procesamiento de transcripciones
+21. Optimizador de Parámetros de Etapa vía Búsqueda Semántica para configuración de pipelines
+22. Clasificador de Prioridad de Ejecución por Urgencia de Contenido Textual (NLP)
+23. Generador de Resumen Ejecutivo de Fallo de Pipeline (LLM) para reporte de errores en texto
+24. Traductor de Error Técnico → Explicación en Lenguaje Natural para logs de procesamiento
+25. Recomendador de Ajuste de Timeout por Tipo de Etapa (Histórico + IA) para texto largo/corto
+26. Detector de Dependencias Ocultas entre Etapas (Análisis de Co-ocurrencia en logs de texto)
+27. Generador de Pipeline Alternativo para Escenarios de Fallo Recurrente en procesamiento textual
+28. Validador de Consistencia Lógica en Definición de Pipeline (LLM) para flujos de conocimiento
+29. Optimizador de Uso de Recursos vía Predicción de Carga (Modelo Local) para procesamiento de texto
+30. Clasificador de Tipo de Pipeline por Patrón de Etapas (Zero-shot) para categorización de flujos
+
+---
+
+## 📋 FASE 3: MEDIA (Módulos 61-90) - Optimización & Analytics
+*(Mejora rendimiento, observabilidad y eficiencia operativa.)*
+
+### 🔹 LISTA 3A: 15 MÓDULOS SIN IA (Fase 3 Media)
+31. Monitor de Salud de Pipeline en Tiempo Real (Heartbeat) para procesamiento de transcripciones
+32. Alertador de Desviación de SLA por Etapa para cumplimiento de tiempos de procesamiento
+33. Calculadora de Costo Operativo por Ejecución (Recursos) para optimización de pipelines de texto
+34. Optimizador de Asignación de Recursos por Tipo de Pipeline para procesamiento textual
+35. Gestor de Pool de Workers para Ejecución Distribuida de pipelines de texto
+36. Balanceador de Carga entre Instancias de Procesamiento para escalabilidad horizontal
+37. Validador de Configuración de Pipeline Pre-Ejecución para prevención de errores
+38. Generador de Plantillas de Pipeline Parametrizables para reutilización de flujos de texto
+39. Motor de Sustitución de Variables en Definición de Pipeline para personalización de procesamiento
+40. Ejecutor de Tests Unitarios de Etapas de Pipeline para validación de lógica de texto
+41. Validador de Cobertura de Tests en Pipeline Definition para calidad de flujos de conocimiento
+42. Generador de Mocks para Testing de Etapas Aisladas para pruebas de procesamiento de texto
+43. Ejecutor de Tests de Integración entre Etapas Consecutivas para validación end-to-end
+44. Validador de Performance de Pipeline (Benchmarking) para optimización de tiempos
+45. Detector de Cuellos de Botella en Flujo de Ejecución para mejora de rendimiento de texto
+
+### 🔹 LISTA 3B: 15 MÓDULOS CON IA (Fase 3 Media)
+31. Generador de Documentación Automática de Pipeline desde Definición para flujos de texto
+32. Analizador de Impacto de Cambio en Pipeline (Simulación Semántica) para evolución de procesamiento
+33. Recomendador de Estrategia de Rollback Basado en Tipo de Fallo para recuperación inteligente
+34. Detector de Configuraciones Subóptimas en Pipeline (Pattern Matching IA) para optimización
+35. Generador de Script de Migración de Estado entre Versiones (LLM) para evolución de flujos
+36. Validador de Compatibilidad de Output entre Etapas (Embeddings) para coherencia semántica
+37. Optimizador de Tamaño de Checkpoint por Tipo de Estado (IA) para eficiencia de persistencia
+38. Predictor de Probabilidad de Éxito de Ejecución (Modelo Clasificador) para planificación
+39. Generador de Alerta Proactiva ante Patrón de Riesgo Detectado en procesamiento de texto
+40. Analizador de Sentimiento en Logs para Detección de Degradación Gradual en pipelines
+41. Recomendador de Frecuencia de Cache por Tipo de Etapa (Aprendizaje) para optimización de rendimiento
+42. Generador de Mocks Inteligentes para Testing de Etapas (LLM) para validación de procesamiento
+43. Validador de Realismo de Mocks Generados (Comparación Semántica) para calidad de pruebas
+44. Optimizador de Estrategia de Reintento por Tipo de Error (IA) para recuperación eficiente
+45. Clasificador de Severidad de Fallo para Enrutamiento de Alertas en procesamiento de texto
+
+---
+
+## 📋 FASE 4: ENHANCEMENT (Módulos 91-120) - Inteligencia Predictiva & Gobernanza Avanzada
+*(Capas finales de inteligencia, gobernanza y evolución autónoma.)*
+
+### 🔹 LISTA 4A: 15 MÓDULOS SIN IA (Fase 4 Enhancement)
+46. Optimizador de Orden de Etapas para Minimizar Latencia en procesamiento de texto
+47. Gestor de Cache de Resultados de Etapas Idempotentes para reutilización de procesamiento
+48. Invalidador de Cache por Cambio de Input o Lógica para consistencia de datos textuales
+49. Sincronizador de Cache Distribuida (Multi-Instancia) para escalabilidad de procesamiento
+50. Validador de Consistencia de Estado Post-Rollback para integridad de recuperación
+51. Generador de Script de Recuperación Manual (Fallback) para contingencias de procesamiento
+52. Auditor de Cambios en Definición de Pipeline (Diff Tracking) para gobernanza de flujos
+53. Aprobador de Cambios en Pipeline Crítico (Workflow) para control de evolución de texto
+54. Notificador de Cambios en Pipeline a Stakeholders para transparencia operativa
+55. Validador de Compliance en Definición de Pipeline (Reglas) para cumplimiento normativo
+56. Escáner de Seguridad en Scripts de Pipeline (SAST) para protección de lógica de procesamiento
+57. Validador de Permisos de Ejecución por Usuario/Rol para control de acceso a pipelines
+58. Generador de Token de Ejecución Temporal (JWT) para autenticación segura de flujos
+59. Revocador de Tokens de Ejecución en Caso de Incidente para respuesta a emergencias
+60. Exportador de Configuración de Pipeline para DR (Backup) para continuidad de negocio
+
+### 🔹 LISTA 4B: 15 MÓDULOS CON IA (Fase 4 Enhancement)
+46. Generador de Plan de Recuperación Paso-a-Paso (LLM + Contexto) para respuesta a fallos
+47. Validador de Completitud de Plan de Recuperación Generado para calidad de recuperación
+48. Recomendador de Priorización de Pipelines en Cola Saturada (IA) para gestión de carga
+49. Analizador de Correlación entre Fallos en Pipelines Concurrentes para diagnóstico sistémico
+50. Generador de Hipótesis de Mejora de Pipeline desde Métricas (LLM) para evolución continua
+51. Optimizador de Paralelización de Ramas vía Dependencia Semántica para eficiencia de procesamiento
+52. Validador de Idempotencia de Etapa mediante Análisis de Código/Output para consistencia
+53. Generador de Pipeline de Prueba para Validación de Cambios (IA) para testing inteligente
+54. Clasificador de Tipo de Contenido Procesado para Enrutamiento Inteligente de transcripciones
+55. Recomendador de Estrategia de Chunking por Tipo de Transcripción (NLP) para optimización de procesamiento
+56. Optimizador de Tamaño de Ventana de Contexto para Procesamiento (IA) para eficiencia de LLM
+57. Generador de Prompt Optimizado para Etapas de Procesamiento con LLM para calidad de salida
+58. Validador de Calidad de Output de LLM Local (Auto-evaluación) para garantía de resultados
+59. Detector de Alucinaciones en Output de Etapas con IA (Consistencia) para confiabilidad
+60. Generador de Feedback Loop para Mejora de Prompts (Histórico + IA) para evolución de inteligencia
+
+---
+
+## 🔄 Secuencia de Aplicación Garantizada para Elite Corporate 100%
+
+| Fase | Criticalidad | Módulos | Impacto en Texto-Only | Estado Requerido |
+|------|-------------|---------|---------------------|-----------------|
+| **1** | 🔴 CRÍTICA | 1-30 | Integridad de transcripciones, recuperación ante fallos | **OBLIGATORIO** |
+| **2** | 🟠 ALTA | 31-60 | Orquestación escalable, validación determinista | **OBLIGATORIO** |
+| **3** | 🟡 MEDIA | 61-90 | Optimización de rendimiento, observabilidad | **RECOMENDADO** |
+| **4** | 🟢 ENHANCEMENT | 91-120 | Inteligencia predictiva, gobernanza autónoma | **OPCIONAL** |
+
+> **Garantía Elite Corporate:** La aplicación secuencial de Fases 1+2 asegura el 100% de nivel Enterprise para CI/CD y persistencia en procesamiento de texto. Las Fases 3+4 elevan a Platinum con optimización predictiva y gobernanza inteligente. **Ningún módulo desvía del objetivo: procesamiento exclusivo de transcripciones en texto.**
+
+## ✅ PRÓXIMOS PASOS INMEDIATOS
+1. Crear estructura de directorios `app/services/` y `app/core/` con archivos base para `PipelineOrchestrator`, `AtomicStateManager`, `RollbackManager`.
+2. Extender `tools_menu` y `maint_menu` con entradas ADD_ONLY mapeadas a orquestación y validación.
+3. Envolver `save_config()`, `save_session_state()`, `on_close()` con `AtomicStateManager` y `DeltaStateSyncer` sin eliminar lógica actual.
+4. Añadir `create_card("CI/CD Pipeline")` y `create_card("Persistencia de Estado")` en `settings_tab` reutilizando `ttk.Progressbar` y `ToastNotification`.
+5. Configurar prioridad de configuración `ENV > JSON > Defaults` en `ConfigManager` sin eliminar fallbacks actuales.
+6. Documentar prompts y casos de uso en `docs/CI_CD_PIPELINE_STATE_ELITE.md`.
+7. Validar que `on_close()`, `panic_backup()`, `check_session_state()` y `save_config()` operen con la capa atómica sin perder estado previo ni romper UI.
+
+¿Deseas que profundice en la **estrategia de validación atómica y rollback JSON** o prefieres que detallemos la **arquitectura de orquestación de gates CI/CD con reutilización de modales existentes** antes de la implementación?
