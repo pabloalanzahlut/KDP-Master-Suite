@@ -1,7 +1,25 @@
 # KDP Master Suite - Release Notes
 
-**Version actual:** 3.4.13
-**Ultima actualizacion:** 2026-05-22
+**Version actual:** 3.5.0
+**Ultima actualizacion:** 2026-05-24
+
+---
+
+## v3.5.0 - FASE SYNC F1: Sincronizacion & Error Elite Corporate
+
+**Fecha:** 2026-05-24
+**Estado:** Produccion Estable (Stable)
+
+### Nuevos Servicios Core (2 servicios, 30 modulos SIN IA)
+
+| Servicio | Modulos | Tipo |
+|----------|---------|------|
+| `sync_engine.py` | 15 SIN IA | Reconciliacion atomica, deteccion de conflictos, Two-Phase Commit, sincronizacion delta, backoff exponencial |
+| `error_handler_engine.py` | 15 SIN IA | Clasificador IO/Network/Validation/Logic, recuperacion automatica, cuarentena, PII redaction, busqueda forense |
+
+### Archivos Nuevos
+- `app/services/sync_engine.py` (15 modulos, reconciliacion atomica)
+- `app/services/error_handler_engine.py` (15 modulos, clasificacion y manejo de errores)
 
 ---
 

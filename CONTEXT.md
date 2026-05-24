@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-22 (v3.4.13)
+## Last Updated: 2026-05-24 (v3.5.0)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos).
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2)**
+**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + 20/66 FASE 7 (F1-CRÍTICO 10/10) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2) + ✅ FASE SYNC F1 (30/30 módulos Sync & Error)**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -114,6 +114,17 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | P2-8 | Soporte multi-plataforma (Linux, macOS, Conda) | `run_build.py` | ✅ NUEVO |
 | P2-9 | Alertas de obsolescencia (Python EOL, Tcl mínimo) | `run_build.py` | ✅ NUEVO |
 
+### ✅ FASE SYNC F1 — Sincronización & Error Elite Corporate (v3.5.0)
+| # | Módulos | Archivo | Estado |
+|---|---------|---------|--------|
+| F1-SYNC | 15 módulos SIN IA (Reconciliación atómica, Delta sync, Conflictos, Two-Phase Commit, Checksum granular, Bidireccional, Incremental, Backoff, Priorización, Logging) | `app/services/sync_engine.py` | ✅ NUEVO |
+| F1-ERROR | 15 módulos SIN IA (Clasificador IO/Network/Validation/Logic, Auto-recuperación, Escalamiento, Cuarentena, Reportes, PII Redaction, Búsqueda forense, Comparación regresión) | `app/services/error_handler_engine.py` | ✅ NUEVO |
+
+### Nuevos Módulos v3.5.0
+- **2 nuevos servicios core de sincronización y errores**: `sync_engine.py`, `error_handler_engine.py`
+- **30 módulos SIN IA** para reconciliación atómica, detección de conflictos, sincronización delta, clasificación y manejo de errores determinista
+- **Cobertura total**: 156 módulos SIN IA + 130 módulos CON IA
+
 ### Nuevos Módulos v3.4.10
 - **8 servicios core de orquestación**: `data_engine.py`, `semantic_engine.py`, `data_persistence.py`, `workflow_orchestrator.py`, `ai_workflow.py`, `enterprise_governance.py`, `ai_governance.py`, `business_logic.py`
 - **10 funcionalidades Elite Corporate**: Dashboard métricas, cooldown, alertas, export/import, filtros por canal, batch asíncrono, auto-tuning keywords, historial decisiones, filtros compuestos, config UI
@@ -145,6 +156,8 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 | `app/services/ai_governance.py` | **20 módulos CON IA** (Fase 3) | v1.0.0 NUEVO |
 | `app/services/elite_corporate_features.py` | **10 funcionalidades Elite** | v1.0.0 NUEVO |
 | `app/services/business_logic.py` | **Orquestador transversal** | v1.0.0 NUEVO |
+| `app/services/sync_engine.py` | **15 módulos SIN IA** (Fase Sync F1) | v1.0.0 NUEVO |
+| `app/services/error_handler_engine.py` | **15 módulos SIN IA** (Fase Error F1) | v1.0.0 NUEVO |
 - Sistema de prompts IA diseñado para respuestas JSON estructuradas
 
 ## Relevant Files
@@ -164,6 +177,8 @@ FASE 4 (Esenciales) tiene 13 tests con fallos pre-existentes (API mismatch).
 - `app/services/ai_governance.py`: 20 módulos CON IA (Fase 3) ✅ NUEVO
 - `app/services/elite_corporate_features.py`: 10 funcionalidades Elite ✅ NUEVO
 - `app/services/business_logic.py`: Orquestador transversal ✅ NUEVO
+- `app/services/sync_engine.py`: 15 módulos SIN IA (Fase Sync F1) ✅ NUEVO
+- `app/services/error_handler_engine.py`: 15 módulos SIN IA (Fase Error F1) ✅ NUEVO
 - `app/ui/components/ai_stats_panel.py`: Panel UI de stats IA
 - `app/core/ollama_pool.py`: Pool Ollama existente
 - `app/core/ollama_startup_engine.py`: Motor de auto-inicio Ollama (FASE 7)

@@ -1,7 +1,7 @@
 # ROADMAP — KDP Master Suite
 
-**Versión:** 3.4.13  
-**Última actualización:** 2026-05-22
+**Versión:** 3.5.0  
+**Última actualización:** 2026-05-24
 
 ---
 
@@ -24,7 +24,9 @@ Convertir KDP Master Suite en el **sistema operativo de conocimiento** para crea
 | Mayo | 10 Funcionalidades Elite Corporate | Filtros compuestos, métricas, cooldown | ✅ |
 | Mayo | Ollama Auto-Start Elite F1 (10/10 críticos) | 10/33 módulos implementados | ✅ |
 | Mayo | FASE P0/P1/P2 Tcl/Tk Build | Cache, schema, multi-plataforma | ✅ |
+| Mayo | FASE SYNC F1: Sync & Error Elite | 30/30 módulos Sync + Error | ✅ |
 | Junio | Ollama Auto-Start Elite F2-F4 | 33/33 módulos completados | 🚧 |
+| Junio | FASE SYNC F2: Audit & Metrics Elite | 30/30 módulos Auditoría + Métricas | 🚧 |
 
 ### OKRs Actualizados
 - **O1:** Orquestación corporativa → 120+ módulos integrados

@@ -1,44 +1,54 @@
-## 🎯 PRÓXIMOS PASOS (Opcionales - Nivel Elite Corporate)
+## 🎯 PRÓXIMOS PASOS (Nivel Elite Corporate) — v3.5.0
+
+> **FASE SYNC F1 COMPLETADA:** SyncEngine (15 módulos) + ErrorHandlerEngine (15 módulos) implementados en `app/services/sync_engine.py` y `app/services/error_handler_engine.py`.
 
 ### Procesamiento Avanzado
 
-1. **Filtros en tiempo real**: Buscar/filtrar archivos por nombre, canal, fecha, extensión
-2. **Selección avanzada**: Seleccionar por rango (Shift+click), invertir selección, seleccionar por tipo
-3. **Vista previa de contenido**: Ver primeras líneas del archivo antes de procesar
-4. **Historial de procesamiento**: Registrar qué archivos se procesaron y cuándo (evitar duplicados visuales)
+1. **Filtros en tiempo real**: Buscar/filtrar archivos por nombre, canal, fecha, extensión ✅ *Ya existe*
+2. **Selección avanzada**: Seleccionar por rango (Shift+click), invertir selección, seleccionar por tipo ✅ *Ya existe*
+3. **Vista previa de contenido**: Ver primeras líneas del archivo antes de procesar ⚠️ *Parcial (solo metadata)*
+4. **Historial de procesamiento**: Registrar qué archivos se procesaron y cuándo ✅ *Ya existe*
 
 ### Interfaz Mejorada
 
-5. **Indicador de progreso en sincronización**: Feedback visual durante escaneo de miles de archivos
-6. **Agrupación por canal**: Treeview jerárquico para organizar por carpeta
-7. **Columnas adicionales**: Fecha, duración (si se lee de metadatos .info.json), estado
-8. **Auto-refresco**: Sincronizar automáticamente al cambiar de pestaña o detectar cambios
+5. **Indicador de progreso en sincronización**: Feedback visual durante escaneo de archivos ⚠️ *Parcial (solo batch)*
+6. **Agrupación por canal**: Treeview jerárquico para organizar por carpeta ✅ *Ya existe*
+7. **Columnas adicionales**: Fecha, duración, estado ✅ *Ya existe*
+8. **Auto-refresco**: Sincronizar al cambiar de pestaña o detectar cambios ✅ *Ya existe*
 
 ### Productividad
 
-9. **Procesamiento parcial**: Seleccionar "últimos N archivos" o "últimos N días"
-10. **Preview de limpieza**: Mostrar muestra del texto limpio antes de procesar batch
-11. **Exportar lista**: Exportar lista de archivos a CSV/Excel
-12. **Comparar transcripciones**: Ver contenido de dos archivos lado a lado
+9. **Procesamiento parcial**: Seleccionar "últimos N archivos" o "últimos N días" ⚠️ *Backend listo, sin UI*
+10. **Preview de limpieza**: Mostrar muestra del texto limpio antes de procesar batch ❌ *No existe*
+11. **Exportar lista**: Exportar lista de archivos a CSV/Excel ✅ *Ya existe*
+12. **Comparar transcripciones**: Ver contenido de dos archivos lado a lado ❌ *No existe*
 
 ### Integración Sistema
 
-13. **Arrastrar y soltar**: Importar archivos externos arrastrándolos al treeview
-14. **Menú contextual avanzado**: Opciones por clic derecho (renombrar, mover, duplicar)
-15. **Keyboard shortcuts**: Ctrl+A (todo), Ctrl+E (procesar), Supr (eliminar)
+13. **Arrastrar y soltar**: Importar archivos arrastrándolos al treeview ❌ *No existe*
+14. **Menú contextual avanzado**: Opciones rename/move/duplicate ⚠️ *Parcial*
+15. **Keyboard shortcuts**: Ctrl+E para procesar ⚠️ *Parcial (sin Ctrl+E)*
 
 ---
 
-### ⚖️ PRIORIDADES SUGERIDAS
+### ⚖️ PRIORIDADES ACTUALIZADAS (v3.5.0)
 
-| Pri | Feature | Impacto | Esfuerzo |
-|-----|---------|---------|----------|
-| 🔴 Alta | Filtros en tiempo real | Alto | Medio |
-| 🔴 Alta | Auto-refresco | Alto | Bajo |
-| 🟡 Media | Selección avanzada | Medio | Medio |
-| 🟡 Media | Vista previa | Medio | Alto |
-| 🟢 Baja | Exportar lista | Bajo | Bajo |
-| 🟢 Baja | Keyboard shortcuts | Bajo | Bajo |
+| Pri | Feature | Impacto | Esfuerzo | Estado |
+|-----|---------|---------|----------|--------|
+| 🔴 Alta | Preview de limpieza | Alto | Medio | ❌ Pendiente |
+| 🔴 Alta | Comparar transcripciones | Alto | Alto | ❌ Pendiente |
+| 🔴 Alta | Arrastrar y soltar | Alto | Medio | ❌ Pendiente |
+| 🟡 Media | Vista previa contenido texto | Medio | Bajo | ⚠️ Mejora |
+| 🟡 Media | Procesamiento parcial UI | Medio | Medio | ⚠️ Mejora |
+| 🟡 Media | Menú contextual avanzado | Medio | Bajo | ⚠️ Mejora |
+| 🟢 Baja | Keyboard shortcuts (Ctrl+E) | Bajo | Bajo | ⚠️ Mejora |
+| ✅ Hecho | Filtros en tiempo real | Alto | Medio | ✅ |
+| ✅ Hecho | Auto-refresco | Alto | Bajo | ✅ |
+| ✅ Hecho | Selección avanzada | Medio | Medio | ✅ |
+| ✅ Hecho | Agrupación por canal | Medio | Medio | ✅ |
+| ✅ Hecho | Columnas adicionales | Medio | Bajo | ✅ |
+| ✅ Hecho | Historial procesamiento | Medio | Medio | ✅ |
+| ✅ Hecho | Exportar lista | Bajo | Bajo | ✅ |
 
 ---
 

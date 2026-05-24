@@ -1,3 +1,42 @@
+## v3.5.0 (2026-05-24) - FASE SYNC F1: Sincronización & Error Elite Corporate
+### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
+- ✅ **SyncEngine** (`app/services/sync_engine.py`): 15 módulos de reconciliación atómica de estado
+  - PreSyncValidator, DeltaSyncController, ConflictDetector, MetadataConsistencyValidator
+  - AtomicReconciliationController (Two-Phase Commit con rollback)
+  - DeterministicConflictResolver (reglas por fuente/timestamp/tamaño)
+  - PostSyncIntegrityValidator (checksum granular por bloque)
+  - BidirectionalSyncController, IncrementalSyncFramework (marcadores persistentes)
+  - ReplicaConsistencyValidator, MetadataSyncController
+  - ExponentialBackoffRetryFramework (base 1s, max 60s, 5 reintentos)
+  - BatchCompletionValidator, SyncPrioritizationController (critical/high/normal/low)
+  - SyncOperationsLogger (JSONL con trazabilidad completa)
+- ✅ **ErrorHandlerEngine** (`app/services/error_handler_engine.py`): 15 módulos de clasificación y manejo de errores
+  - DeterministicErrorClassifier (IO/Network/Validation/Logic/Unknown con 35+ patrones regex)
+  - AutoRecoveryController (Retry/Skip/Rollback/Alert por categoría)
+  - CriticalErrorEscalationFramework (handlers personalizables)
+  - MaxRetryValidator (límites por tipo de operación)
+  - ErrorQuarantineController (cuarentena + reporte JSON)
+  - BatchErrorReportFramework (reportes + export CSV)
+  - ErrorLogConsistencyValidator (comparación entre sesiones)
+  - SimilarErrorAggregator (ventana de 60 min, agrupación por tipo/categoría)
+  - RepetitiveErrorPatternDetector (umbral configurable 5 ocurrencias/30 min)
+  - ErrorInfoCompletenessValidator (score 0-100)
+  - PIIRedactionController (emails, phones, CC, API keys, tokens)
+  - ErrorLogExportFramework (JSON/CSV con PII redacted)
+  - ErrorLogRetentionValidator (política por tipo, purga automática)
+  - ForensicErrorLogSearchController (índice invertido full-text)
+  - ErrorRegressionComparisonFramework (detección de regresión entre versiones)
+
+### 📦 Archivos Nuevos
+- `app/services/sync_engine.py` — 15 módulos SIN IA (+430 líneas)
+- `app/services/error_handler_engine.py` — 15 módulos SIN IA (+450 líneas)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md`, `PRODUCT_BACKLOG.md`, `PRODUCT_ROADMAP.md`
+- `RELEASE_NOTES.md`, `docs/CHANGELOG.md`, `PLAN.txt`, `VERSION.txt`
+
+---
+
 ## v3.4.13 (2026-05-22) - FASE P2: Tcl/Tk Build Modular Elite Corporate
 ### 🏗️ Mejoras Tcl/Tk en Build Pipeline (P2)
 - ✅ **P2-8: Soporte multi-plataforma** — `detect_tcl_tk_paths()` ahora detecta Tcl/Tk en Linux (`/usr/lib/tcl*`, `/usr/lib/x86_64-linux-gnu/tcl*`, `/usr/share/tcl*`), macOS (`/Library/Frameworks/Tcl.framework/*`, `/opt/homebrew/lib/tcl*`, `/usr/local/lib/tcl*`), y Conda environments (`CONDA_PREFIX/Library/lib/tcl` en Windows, `CONDA_PREFIX/lib/tcl` en Linux/macOS).

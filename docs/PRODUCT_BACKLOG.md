@@ -1,8 +1,8 @@
 # PRODUCT BACKLOG — KDP Master Suite
 
-**Versión:** 3.4.13  
-**Última actualización:** 2026-05-22  
-**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1
+**Versión:** 3.5.0  
+**Última actualización:** 2026-05-24  
+**Cambios:** 8 Servicios Core + 10 Elite Corporate + FASE P0/P1/P2 Tcl/Tk + Ollama Auto-Start F1 + FASE SYNC F1 (Sync & Error)
 
 ---
 
@@ -19,11 +19,14 @@
 | US-014 | Validación de schema build_config.json y diagnóstico Tcl/Tk | Should | v3.4.12 | ✅ |
 | US-015 | Soporte multi-plataforma Tcl/Tk (Linux, macOS, Conda) | Should | v3.4.13 | ✅ |
 | US-016 | Alertas de obsolescencia (Python EOL, Tcl mínimo) | Could | v3.4.13 | ✅ |
+| US-024 | SyncEngine: 15 módulos SIN IA (reconciliación atómica, conflictos, backoff) | Must | v3.5.0 | ✅ |
+| US-025 | ErrorHandlerEngine: 15 módulos SIN IA (clasificación, recuperación, forense) | Must | v3.5.0 | ✅ |
 
 ## Próximo Sprint (v3.5.x)
 
 | ID | Historia de Usuario | Prioridad | Esfuerzo |
 |---|---|---|---|
+| US-026 | FASE SYNC F2: AuditEngine (15 módulos) + MetricsEngine (15 módulos) | Must | 16h |
 | US-020 | Completar Ollama Auto-Start F2-F4 (módulos 11-33) | Must | 20h |
 | US-021 | UIUX Elite Corporate Fase 1 (Paleta comandos, Tour, Centro actividad) | Should | 16h |
 | US-022 | Exportación KB a PDF profesional | Could | 8h |

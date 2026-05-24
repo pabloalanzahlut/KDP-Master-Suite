@@ -1,7 +1,40 @@
 # 🚀 KDP Master Suite - Release Notes
 
-**Versión actual:** 3.4.13  
-**Última actualización:** 2026-05-22
+**Versión actual:** 3.5.0  
+**Última actualización:** 2026-05-24
+
+---
+
+## v3.5.0 - FASE SYNC F1: Sincronización & Error Elite Corporate
+
+**Fecha:** 2026-05-24  
+**Estado:** Producción Estable (Stable)
+
+### 🚀 Nuevos Servicios Core (2 servicios, 30 módulos SIN IA)
+
+| Servicio | Módulos | Tipo | Clases Implementadas |
+|----------|---------|------|---------------------|
+| `sync_engine.py` | 15 SIN IA | Reconciliación atómica, conflictos, sincronización | PreSyncValidator, DeltaSyncController, ConflictDetector, MetadataConsistencyValidator, AtomicReconciliationController, DeterministicConflictResolver, PostSyncIntegrityValidator, BidirectionalSyncController, IncrementalSyncFramework, ReplicaConsistencyValidator, MetadataSyncController, ExponentialBackoffRetryFramework, BatchCompletionValidator, SyncPrioritizationController, SyncOperationsLogger |
+| `error_handler_engine.py` | 15 SIN IA | Clasificación de errores, recuperación, forense | DeterministicErrorClassifier, AutoRecoveryController, CriticalErrorEscalationFramework, MaxRetryValidator, ErrorQuarantineController, BatchErrorReportFramework, ErrorLogConsistencyValidator, SimilarErrorAggregator, RepetitiveErrorPatternDetector, ErrorInfoCompletenessValidator, PIIRedactionController, ErrorLogExportFramework, ErrorLogRetentionValidator, ForensicErrorLogSearchController, ErrorRegressionComparisonFramework |
+
+### 🔒 Seguridad y Compliance
+- **PII Redaction**: Enmascaramiento automático de emails, phones, API keys, tokens en logs de error
+- **Forensic Search**: Búsqueda full-text en logs de error por tipo/archivo/mensaje
+- **Error Quarantine**: Cuarentena atómica de archivos con errores no recuperables + reporte JSON
+- **Two-Phase Commit**: Rollback ante fallo parcial con operaciones atómicas
+
+### 📦 Archivos Nuevos
+- `app/services/sync_engine.py` (NUEVO - 15 módulos, reconciliación atómica)
+- `app/services/error_handler_engine.py` (NUEVO - 15 módulos, clasificación y manejo de errores)
+
+### 📝 Documentación Actualizada
+- `CONTEXT.md` — Nuevos módulos FASE SYNC F1
+- `PRODUCT_BACKLOG.md` — Nuevos items US-024/US-025
+- `PRODUCT_ROADMAP.md` — Hitos Q2 2026 extendidos
+- `RELEASE_NOTES.md` — Esta sección
+- `docs/CHANGELOG.md` — Entrada cronológica
+- `PLAN.txt` — Checklist actualizado
+- `VERSION.txt` — 3.4.13 → 3.5.0
 
 ---
 
