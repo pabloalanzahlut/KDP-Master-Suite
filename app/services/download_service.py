@@ -652,8 +652,8 @@ class DownloadService:
         try:
             ydl_opts = {
                 'skip_download': True,
-                'writeautomaticsub': False,
-                'writesubtitles': False,
+                'write_auto_subs': False,
+                'write_subs': False,
                 'quiet': True,
                 'no_warnings': True,
                 'extract_flat': True,
@@ -694,8 +694,8 @@ class DownloadService:
 
             list_opts = {
                 'skip_download': True,
-                'writeautomaticsub': False,
-                'writesubtitles': False,
+                'write_auto_subs': False,
+                'write_subs': False,
                 'writeinfojson': False,
                 'quiet': True,
                 'no_warnings': True,
@@ -880,9 +880,9 @@ class DownloadService:
         """
         ydl_opts = {
             'skip_download': True,
-            'writeautomaticsub': True,
-            'writesubtitles': True,
-            'subtitlesformat': self._subtitles_format,
+            'write_auto_subs': True,
+            'write_subs': True,
+            'subtitles_format': self._subtitles_format,
             'subtitleslangs': self._subtitles_langs,
             'writeinfojson': True,
             'write_description': False,

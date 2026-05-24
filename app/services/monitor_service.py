@@ -1168,7 +1168,7 @@ class ChannelMonitorService:
             else:
                 ydl_opts = {
                     'skip_download': True,
-                    'writeautomaticsub': True,
+                    'write_auto_subs': True,
                     'writesub': True,
                     'subtitleslangs': ['es', 'en'],
                     'outtmpl': f'{self.input_dir}/%(title)s [%(id)s].%(ext)s',

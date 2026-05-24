@@ -158,9 +158,9 @@ class ParallelSubtitleFetcher:
 
         ydl_opts = {
             'skip_download': True,
-            'writeautomaticsub': False,
-            'writesubtitles': True,
-            'subtitlesformat': ext,
+            'write_auto_subs': False,
+            'write_subs': True,
+            'subtitles_format': ext,
             'outtmpl': output_template,
             'quiet': True,
             'no_warnings': True,

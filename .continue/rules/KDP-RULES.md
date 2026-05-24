@@ -255,7 +255,7 @@ yt_dlp_errors.py, selection_manager.py, retry_decorator.py, processing_service.p
 knowledge_db.py, db_manager.py, batch_manager.py
 </app_database>
 <app_core>
-utils.py, task_queue.py, security.py, scheduler.py, safe_ai_wrapper.py, plugin_manager.py, ollama_pool.py, ollama_startup_engine.py, notification_router.py, notification_hub.py, agent_loader.py, doc_updater.py
+utils.py, task_queue.py, security.py, scheduler.py, safe_ai_wrapper.py, plugin_manager.py, ollama_pool.py, ollama_startup_engine.py, notification_router.py, notification_hub.py, doc_updater.py
 </app_core>
 <ui_tabs>
 download_tab.py, dashboard_tab.py

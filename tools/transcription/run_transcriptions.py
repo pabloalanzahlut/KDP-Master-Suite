@@ -46,7 +46,7 @@ class TranscriptionManager:
     def __init__(self):
         self.ydl_opts = {
             'skip_download': True,  # No descargar video, solo metadatos/subs
-            'writeautomaticsub': True,
+            'write_auto_subs': True,
             'writesub': True,
             'subtitleslangs': DEFAULT_LANGUAGES,
             'outtmpl': f'{DOWNLOAD_DIR}/%(title)s [%(id)s].%(ext)s',

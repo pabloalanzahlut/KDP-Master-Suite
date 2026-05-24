@@ -13,3 +13,25 @@ Los 120 módulos (60 SIN IA + 60 CON IA) + 10 Elite Corporate features fueron im
 - `ai_governance.py` (20 CON IA)
 - `business_logic.py` (orquestador transversal)
 - `elite_corporate_features.py` (10 funcionalidades Elite Corporate)
+
+---
+
+## ACTUALIZACIÓN v3.5.0 — FASE SYNC F1 ✅
+
+- `sync_engine.py` (15 SIN IA) — Reconciliación atómica, Two-Phase Commit, Delta Sync
+- `error_handler_engine.py` (15 SIN IA) — Clasificación determinista, PII Redaction, Búsqueda forense
+
+## ACTUALIZACIÓN v3.5.1 — FASE SYNC F2 ✅
+
+- `audit_engine.py` (15 SIN IA) — ISO 27001/SOC2 Compliance, EventCorrelation, LogEncryption
+- `metrics_engine.py` (15 SIN IA) — MetricsDashboard, RootCauseDiagnosis, StateBackup
+
+## ACTUALIZACIÓN v3.5.2 — FASE SYNC F3 CON IA ✅
+
+- `semantic_engine.py` (+10 CON IA) — SyncFailurePredictor, SemanticErrorClassifier
+- `ai_workflow.py` (+10 CON IA) — ProactiveAlertGenerator, SmartRecoveryStrategy
+- `ai_governance.py` (+10 CON IA) — CorruptionRiskPredictor, ForensicReportGenerator
+
+---
+
+**Cobertura total v3.5.2:** 186 módulos SIN IA + 160 módulos CON IA

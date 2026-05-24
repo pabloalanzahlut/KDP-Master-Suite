@@ -51,7 +51,7 @@ class DownloadService:
         try:
             ydl_opts = {
                 'skip_download': self.optimize,
-                'writeautomaticsub': True,
+                'write_auto_subs': True,
                 'writesub': True,
                 'writeinfojson': True,
                 'subtitleslangs': ['es', 'en'],

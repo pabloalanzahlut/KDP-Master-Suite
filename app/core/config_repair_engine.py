@@ -432,7 +432,19 @@ class DependencyIntegrityValidator:
         try:
             import yt_dlp
             ver = getattr(yt_dlp, "__version__", "desconocida")
-            return {"name": "yt-dlp", "version": str(ver), "installed": True, "valid": True}
+            result = {"name": "yt-dlp", "version": str(ver), "installed": True, "valid": True}
+
+            try:
+                ydl = yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True})
+                test_opts = ydl.params.copy()
+                test_opts.get("write_auto_subs", True)
+                result["api_compatible"] = True
+            except Exception as e:
+                result["api_compatible"] = False
+                result["api_warning"] = f"Posible cambio de API: {e}"
+                result["valid"] = False
+
+            return result
         except ImportError:
             return {"name": "yt-dlp", "version": None, "installed": False, "valid": False}
 

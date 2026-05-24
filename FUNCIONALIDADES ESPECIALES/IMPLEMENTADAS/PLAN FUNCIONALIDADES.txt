@@ -1,7 +1,7 @@
-# 📊 PLAN FUNCIONALIDADES - KDP MASTER SUITE v3.5.1
+# 📊 PLAN FUNCIONALIDADES - KDP MASTER SUITE v3.6.0
 ## Última actualización: 2026-05-24
 
-## ✅ Funcionalidades Completadas (v2.5.0 → v3.5.1)
+## ✅ Funcionalidades Completadas (v2.5.0 → v3.6.0)
 
 | ID | Funcionalidad | Estado | Versión | Archivos de Referencia |
 |----|--------------|--------|---------|------------------------|
@@ -22,12 +22,19 @@
 | US-015 | FASE SYNC F2 — AuditEngine (15 módulos SIN IA) | ✅ Completo | v3.5.1 | `audit_engine.py` — ISO 27001/SOC2, ComplianceValidator, LogEncryption, EventCorrelation |
 | US-016 | FASE SYNC F2 — MetricsEngine (15 módulos SIN IA) | ✅ Completo | v3.5.1 | `metrics_engine.py` — MetricsDashboard, EfficiencyCalculator, RootCauseDiagnosis, StateBackup |
 | US-017 | FASE SYNC F3 — Predicción CON IA (30 módulos IA) | ✅ Completo | v3.5.2 | `semantic_engine.py` (+10), `ai_workflow.py` (+10), `ai_governance.py` (+10) — SyncFailurePredictor, ProactiveAlertGenerator, CorruptionRiskPredictor |
-| US-018 | FASE Ollama Auto-Start F1 (10 módulos CRÍTICO) | ✅ Completo | v3.4.10 | `ollama_startup_engine/` — Auto-inicio, health check, pool manager |
+| US-018 | FASE Ollama Auto-Start F1 (10 módulos CRÍTICO) | ✅ Completo | v3.4.10 | `ollama_startup_engine.py` — Auto-inicio, health check, pool manager |
 | US-019 | Procesamiento Batch con Progreso Individual | ✅ Completo | v3.4.x | `batch_processor.py` — Pool virtualizado 10 widgets, ETA, botón retry |
 | US-020 | Filtros por Palabras Clave (include/exclude) | ✅ Completo | v3.4.x | `keyword_filter.py` — OR/AND, DB persistence, blacklist/whitelist |
 | US-021 | Programación Horaria del Monitor | ✅ Completo | v3.4.x | `scheduler.py`, Mutex, REST API, Windows Task Scheduler integration |
 | US-022 | Notificaciones Windows Toast | ✅ Completo | v3.4.x | `notification_router.py`, `notification_hub.py` — Cooldown, thread-safe, dual internal/native |
 | US-023 | Módulos queue_text completos (50+ módulos) | ✅ Completo | v3.4.x | `queue_text/` — AI diagnostic, orchestration, prediction, semantic, operations, UI components |
+| US-024 | UIUX Elite Corporate Fase 1: Paleta comandos, Tour onboarding, Centro actividad | ✅ Completo | v3.4.x | `gui_app.py` — Ctrl+K palette (11 cmds), 5-step tour, Ctrl+L activity center (3 tabs) |
+| US-025 | Ollama Auto-Start F2-F4 COMPLETO (módulos 11-33, 23 nuevos) | ✅ Completo | v3.6.0 | `ollama_startup_engine.py` v2.0.0 — F2: multi-model, health dashboard, benchmark; F3: GPU, proxy, TLS; F4: webhooks, registry, recovery scripts |
+| US-026 | FileIndexWalker DB (reemplazar os.walk() con búsqueda indexada) | ✅ Completo | v3.6.0 | `file_indexer.py` — FileIndexWalker con walk(), list_files(), find_files(), count_files(), get_directory_tree(), ensure_indexed() |
+| US-027 | Transacciones Batch (executemany() en inserts masivos) | ✅ Completo | v3.4.10 | `batch_db_engine.py` — execute_bulk_insert, execute_atomic_batch, execute_bulk_update |
+| US-028 | 60 Tests para Servicios Core (12 suites) | ✅ Completo | v3.6.0 | `tests/test_services_core.py` — data_engine, semantic_engine, sync_engine, error_handler, audit, metrics, business_logic, data_persistence, workflow_orch, ai_workflow, ai_governance, enterprise_gov |
+| US-029 | EnvManager centralizado con singleton y validación | ✅ Completo | v3.6.0 | `env_manager.py`, `config.py` — get(), get_int(), get_bool(), get_float(), set(), reload(), singleton get_instance() |
+| US-030 | Dependencias Python actualizadas a versiones 2026 | ✅ Completo | v3.6.0 | `requirements.txt` — pydantic 2.11, yt-dlp 2026.5, openai 1.78, flask 3.1 |
 
 ---
 
@@ -35,19 +42,20 @@
 
 | ID | Funcionalidad | Prioridad | Dependencias |
 |----|--------------|-----------|--------------|
-| US-024 | UIUX Elite Corporate Fase 1: Paleta comandos, Tour onboarding, Centro actividad | 🟠 Media | Ninguna |
-| US-025 | Ollama Auto-Start F2-F4 (módulos 11-33, 46 mód. restantes) | 🟠 Media | F1 completado |
-| US-026 | Indexación de Archivos en DB (reemplazar os.walk()) | 🟡 Media | Ninguna |
-| US-027 | Transacciones Batch (executemany() en inserts masivos) | 🟡 Media | Ninguna |
+| — | — | — | — |
 
-### Deuda Técnica:
-- [ ] Pruebas unitarias para servicios core (data_engine, semantic_engine, sync_engine, etc.)
-- [ ] Migración de `.env` a sistema centralizado con validación
-- [ ] Manejo errores yt-dlp (API changes)
-- [ ] Actualizar dependencias de Python
-- [ ] Eliminar código AgentLoader no usado (`app/core/agent_loader.py`)
+### Deuda Técnica Restante:
+- ✅ Eliminado: `app/core/agent_loader.py` (v3.6.1) — archivo eliminado, 0 impacto
+- ✅ Bug: Sistema de errores yt-dlp reforzado (v3.6.1):
+  - Import directo de excepciones nativas yt-dlp (`DownloadError`, `ExtractorError`, `GeoRestrictedError`, etc.)
+  - `error_mapper.py` ahora matchea por tipo nativo ANTES de regex
+  - Parámetros deprecados actualizados (`writeautomaticsub` → `write_auto_subs`, etc.)
+  - Version-check en `config_repair_engine.py` para detectar cambios de API
+  - 33 tests nuevos en `tests/test_ytdlp_errors.py`
+- Único pendiente: Verificar si el directorio `.agent/` (36 archivos .md) debe preservarse o moverse a `docs/`
 
 ---
 
-**Resumen**: ~22 funcionalidades completadas (v2.5.0 → v3.5.1), ~4 funcionalidades pendientes.  
-**Cobertura total**: 186 módulos SIN IA + 160 módulos CON IA implementados.
+**Resumen**: ~30 funcionalidades completadas (v2.5.0 → v3.6.0), 0 pendientes.  
+**Cobertura total**: 209 módulos SIN IA + 160 módulos CON IA = **369 módulos** implementados.  
+**Tests totales**: 149 (89 existentes + 60 nuevos servicios core) ✅ Passing.

@@ -141,6 +141,73 @@ class SettingsTab(ctk.CTkFrame):
         self.window_label = ctk.CTkLabel(section, text=f"{self.threshold_window_var.get()} minutos")
         self.window_label.pack(anchor="w", padx=20)
         
+    def _create_channels_section(self, parent):
+        section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
+        section.pack(fill=ctk.X, pady=(0, 15))
+        
+        ctk.CTkLabel(
+            section, 
+            text="📺 Configuración de Canales", 
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).pack(anchor="w", pady=(0, 10))
+        
+        # Habilitar filtros por canal
+        self.channel_filter_enabled_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            section,
+            text="Habilitar filtros por canal",
+            variable=self.channel_filter_enabled_var,
+            command=self._on_channel_filter_toggle_changed
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+        
+        # Modo de filtro (whitelist/blacklist)
+        ctk.CTkLabel(section, text="Modo de filtro:").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        self.filter_mode_var = ctk.StringVar(value="whitelist")
+        filter_mode_frame = ctk.CTkFrame(section, fg_color="transparent")
+        filter_mode_frame.pack(fill=ctk.X, padx=20, pady=5)
+        
+        ctk.CTkRadioButton(
+            filter_mode_frame,
+            text="Lista Blanca (Solo notificar estos canales)",
+            variable=self.filter_mode_var,
+            value="whitelist",
+            command=self._on_filter_mode_changed
+        ).pack(side="left", padx=(0, 15))
+        
+        ctk.CTkRadioButton(
+            filter_mode_frame,
+            text="Lista Negra (No notificar estos canales)",
+            variable=self.filter_mode_var,
+            value="blacklist",
+            command=self._on_filter_mode_changed
+        ).pack(side="left")
+        
+        # Lista de canales
+        ctk.CTkLabel(section, text="Canales (uno por línea o separados por coma):").pack(anchor="w", padx=20, pady=(10, 0))
+        
+        self.channels_textbox = ctk.CTkTextbox(section, width=400, height=100)
+        self.channels_textbox.pack(fill=ctk.X, padx=20, pady=5)
+        self.channels_textbox.bind("<KeyRelease>", lambda e: self._on_channels_changed())
+        
+        # Botones de gestión
+        channels_btn_frame = ctk.CTkFrame(section, fg_color="transparent")
+        channels_btn_frame.pack(fill=ctk.X, padx=20, pady=5)
+        
+        ctk.CTkButton(
+            channels_btn_frame,
+            text="Agregar Canal",
+            command=self._add_channel_dialog,
+            width=100
+        ).pack(side="left", padx=(0, 5))
+        
+        ctk.CTkButton(
+            channels_btn_frame,
+            text="Limpiar Lista",
+            command=self._clear_channels,
+            width=100
+        ).pack(side="left", padx=5)
+        
     def _create_download_section(self, parent):
         section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
         section.pack(fill=ctk.X, pady=(0, 15))
@@ -271,6 +338,44 @@ class SettingsTab(ctk.CTkFrame):
 
     def _on_ia_analysis_toggle_changed(self):
         self._save_settings()
+
+    def _on_channel_filter_toggle_changed(self):
+        self._save_settings()
+
+    def _on_filter_mode_changed(self):
+        self._save_settings()
+
+    def _on_channels_changed(self):
+        # Guardar con retraso para evitar guardados excesivos mientras se escribe
+        if hasattr(self, '_channels_save_timer'):
+            self.after_cancel(self._channels_save_timer)
+        self._channels_save_timer = self.after(1000, self._save_settings)
+
+    def _add_channel_dialog(self):
+        from tkinter import simpledialog
+        channel = simpledialog.askstring(
+            "Agregar Canal",
+            "Ingresa la URL o ID del canal de YouTube:",
+            parent=self
+        )
+        if channel:
+            channel = channel.strip()
+            if channel:
+                current_text = self.channels_textbox.get("1.0", "end-1c")
+                if current_text:
+                    # Añadir coma si no termina en coma o salto de línea
+                    if not current_text.endswith((',', '\n')):
+                        current_text += ", "
+                    new_text = current_text + channel
+                else:
+                    new_text = channel
+                self.channels_textbox.delete("1.0", "end")
+                self.channels_textbox.insert("1.0", new_text)
+                self._on_channels_changed()
+
+    def _clear_channels(self):
+        self.channels_textbox.delete("1.0", "end")
+        self._on_channels_changed()
     
     def _create_elite_filter_section(self, parent):
         section = ctk.CTkFrame(parent, fg_color="#2B2B2B")
@@ -477,6 +582,73 @@ class SettingsTab(ctk.CTkFrame):
         # Crear sección de opciones de descarga
         self._create_download_section(scroll)
         
+        # ==================== CONFIGURACIÓN DE CANALES ====================
+        self._create_channels_section(scroll)
+        
+        # ==================== SONIDO PERSONALIZADO ====================
+        ctk.CTkLabel(
+            section,
+            text="🔊 Sonido Personalizado:",
+            font=ctk.CTkFont(size=14, weight="bold")
+        ).pack(anchor="w", pady=(15, 5))
+        
+        self.custom_sound_enabled_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(
+            section,
+            text="Habilitar sonido personalizado para notificaciones",
+            variable=self.custom_sound_enabled_var,
+            command=self._on_custom_sound_toggle_changed
+        ).pack(anchor="w", padx=20, pady=(5, 0))
+        
+        sound_frame = ctk.CTkFrame(section, fg_color="transparent")
+        sound_frame.pack(fill=ctk.X, padx=20, pady=5)
+        
+        self.custom_sound_path_var = ctk.StringVar(value="")
+        self.custom_sound_entry = ctk.CTkEntry(
+            sound_frame,
+            textvariable=self.custom_sound_path_var,
+            width=250
+        )
+        self.custom_sound_entry.pack(side="left", padx=(0, 10))
+        
+        ctk.CTkButton(
+            sound_frame,
+            text="Examinar...",
+            command=self._browse_custom_sound,
+            width=80
+        ).pack(side="left")
+        
+        ctk.CTkButton(
+            sound_frame,
+            text="Probar",
+            command=self._test_custom_sound,
+            width=80
+        ).pack(side="left", padx=(5, 0))
+        
+        # ==================== BACKUP/RESTORE MANUAL ====================
+        ctk.CTkLabel(
+            section,
+            text="💾 Backup/Restore Manual:",
+            font=ctk.CTkFont(size=14, weight="bold")
+        ).pack(anchor="w", pady=(15, 5))
+        
+        backup_frame = ctk.CTkFrame(section, fg_color="transparent")
+        backup_frame.pack(fill=ctk.X, padx=20, pady=5)
+        
+        ctk.CTkButton(
+            backup_frame,
+            text="📥 Exportar Configuración",
+            command=self._export_settings,
+            width=120
+        ).pack(side="left", padx=(0, 10))
+        
+        ctk.CTkButton(
+            backup_frame,
+            text="📤 Importar Configuración",
+            command=self._import_settings,
+            width=120
+        ).pack(side="left")
+        
         ctk.CTkButton(
             section,
             text="💾 Guardar configuración",
@@ -535,6 +707,18 @@ class SettingsTab(ctk.CTkFrame):
             self.scoring_enabled_var.set(download_opts.get("scoring_enabled", False))
             self.ia_analysis_enabled_var.set(download_opts.get("ia_analysis_enabled", False))
             
+            # CARGAR CONFIGURACIÓN DE CANALES
+            self.channel_filter_enabled_var.set(notif.get("channel_filter_enabled", False))
+            self.filter_mode_var.set(notif.get("filter_mode", "whitelist"))
+            
+            # Cargar lista de canales
+            filtered_channels = notif.get("filtered_channels", [])
+            if filtered_channels:
+                # Formatear para mostrar (uno por línea o separados por coma)
+                channels_text = ", ".join(filtered_channels)
+                self.channels_textbox.delete("1.0", "end")
+                self.channels_textbox.insert("1.0", channels_text)
+            
             self.input_entry.delete(0, ctk.END)
             self.input_entry.insert(0, config.get("input_dir", ""))
             
@@ -584,6 +768,21 @@ class SettingsTab(ctk.CTkFrame):
                 "ia_analysis_enabled": self.ia_analysis_enabled_var.get(),
             }
             
+            # GUARDAR CONFIGURACIÓN DE CANALES
+            # Obtener texto del textbox y procesarlo
+            channels_text = self.channels_textbox.get("1.0", "end-1c")
+            # Procesar el texto para extraer canales (separados por coma o newline)
+            channels_list = []
+            if channels_text.strip():
+                # Dividir por coma y/o newline, limpiar espacios y filtrar vacíos
+                import re
+                raw_channels = re.split(r'[,\n]+', channels_text)
+                channels_list = [ch.strip() for ch in raw_channels if ch.strip()]
+            
+            existing["notifications"]["channel_filter_enabled"] = self.channel_filter_enabled_var.get()
+            existing["notifications"]["filter_mode"] = self.filter_mode_var.get()
+            existing["notifications"]["filtered_channels"] = channels_list
+            
             existing["input_dir"] = self.input_entry.get()
             existing["output_dir"] = self.output_entry.get()
             
@@ -604,6 +803,24 @@ class SettingsTab(ctk.CTkFrame):
                     self.app.download_service.enable_ia_analysis()
                 else:
                     self.app.download_service.disable_ia_analysis()
+            
+            # ACTUALIZAR CONFIGURACIÓN DE NOTIFICACIONES EN TIEMPO REAL
+            if hasattr(self.app, 'notifier') and self.app.notifier:
+                # Actualizar configuración de resumen
+                self.app.notifier.update_summary_settings(
+                    enabled=self.summary_mode_var.get(),
+                    interval_minutes=self.summary_interval_var.get(),
+                    threshold=self.summary_threshold_var.get()
+                )
+                # Actualizar configuración de sonido personalizado
+                self.app.notifier.update_custom_sound_settings(
+                    enabled=self.custom_sound_enabled_var.get(),
+                    sound_path=self.custom_sound_path_var.get()
+                )
+                # Actualizar configuración de filtros por canal
+                self.app.notifier.notif_settings["channel_filter_enabled"] = self.channel_filter_enabled_var.get()
+                self.app.notifier.notif_settings["filter_mode"] = self.filter_mode_var.get()
+                self.app.notifier.notif_settings["filtered_channels"] = channels_list
             
         except Exception as e:
             messagebox.showerror("Error", f"No se pudo guardar la configuración:\n{e}")

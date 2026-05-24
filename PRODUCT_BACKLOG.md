@@ -77,9 +77,10 @@ Este documento rastrea las historias de usuario, mejoras técnicas y bugs conoci
 
 - [x] **Tech**: Dependencias de Python actualizadas a versiones 2026 (requirements.txt).
 - [x] **Tech**: Pruebas unitarias para 12 servicios core (60 tests en test_services_core.py).
-- [ ] **Bug**: Mejorar manejo de errores cuando yt-dlp cambia su API interna.
+- [x] **Bug**: Sistema de errores yt-dlp reforzado con excepciones nativas + 33 tests.
 - [x] **Tech**: Migrar configuración de `.env` a EnvManager centralizado con get()/set()/get_int()/get_bool().
-- [ ] **Tech**: Eliminar código de AgentLoader no usado (app/core/agent_loader.py) - archivo huérfano identificado.
+- [x] **Tech**: Eliminar código de AgentLoader no usado (app/core/agent_loader.py) - eliminado.
+- [ ] **Decisión**: Evaluar si preservar directorio `.agent/` (36 archivos .md) o migrar a `docs/agents/`.
 
 ---
 

@@ -149,12 +149,12 @@ class DownloadService:
             ydl_opts = {
                 'skip_download': self.optimize,
                 'postprocessors': [{'key': 'FFmpegSubtitlesConvertor', 'format': 'srt'}] if 'force_translation' in locals() else [],
-                'writeautomaticsub': True, # Módulo 59: Descargar subtítulos automáticos si no hay manuales
+                'write_auto_subs': True,
                 # Módulo 60: Pre-Procesamiento de Título para nombre de archivo
                 # yt-dlp's outtmpl already handles some sanitization, but we can add more specific cleaning
                 # The title cleaning will be applied to the %(title)s variable by yt-dlp itself.
                 # We'll ensure the title stored in DB is clean.
-                'writesub': True,
+                'write_subs': True,
                 'writeinfojson': True,
                 'subtitleslangs': ['es', 'en', 'auto'], # Aseguramos capturar la traducción
                 'outtmpl': f'{self.input_dir}/%(title)s [%(id)s].%(ext)s',
