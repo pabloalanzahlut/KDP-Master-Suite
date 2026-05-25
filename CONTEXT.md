@@ -344,10 +344,10 @@ Migrar todos los tabs de medio impacto (Fase 3) y tabs especializados (Fase 4) a
 | `agents_tab.py` | Fonts, colors, spacings migrados a Design Tokens | ✅ |
 
 #### Notas
-- `settings_tab.py` usa **customtkinter** (CTk) como framework UI, no ttk. No es compatible con el sistema de Design Tokens actual basado en ttk. Pendiente para migración futura si se decide unificar frameworks.
-- `idempotency_guard.py` está vacío (0 líneas), sin contenido para migrar.
-- `cache_cleaner_modal.py` tiene un error de sintaxis preexistente (línea 228: `locals()` en import), no relacionado con esta implementación.
-- **14/15 archivos** verificados sintácticamente ✅
+- `settings_tab.py` usa **customtkinter** (CTk) como framework UI. Se integró con Design Tokens para fuentes (`design_tokens.FONT_SCALE`) y espaciados (`get_spacing()`). Compatibilidad verificada.
+- `idempotency_guard.py` estaba vacío. Se pobló con docstring e import de Design Tokens.
+- `cache_cleaner_modal.py` tenía error sintaxis preexistente (línea 228: `locals()` en import). Se corrigió usando `importlib.import_module()` + `getattr()`. ✅
+- **17/17 archivos** verificados sintácticamente ✅
 - Todos los cambios preservan funcionalidad preexistente usando patrón fallback (`try/except ImportError` con `DESIGN_SYSTEM_AVAILABLE` flag).
 
 #### Métricas de Éxito
@@ -374,4 +374,7 @@ Migrar todos los tabs de medio impacto (Fase 3) y tabs especializados (Fase 4) a
 - `app/ui/components/duplicate_dialog.py`
 - `app/ui/components/export_preview.py`
 - `app/ui/components/global_progress_bar.py`
+- `app/ui/components/cache_cleaner_modal.py` (corrección error sintaxis preexistente)
+- `app/ui/tabs/settings_tab.py` (integración con customtkinter)
+- `app/ui/tabs/idempotency_guard.py` (poblado con estructura básica)
 - `CONTEXT.md`

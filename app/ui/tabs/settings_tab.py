@@ -10,6 +10,12 @@ import customtkinter as ctk
 from tkinter import messagebox
 from pathlib import Path
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class SettingsTab(ctk.CTkFrame):
     def __init__(self, parent, app_instance):
@@ -43,7 +49,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section, 
             text="🔔 Notificaciones", 
-            font=ctk.CTkFont(size=16, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["xl"], weight="bold")
         ).pack(anchor="w", pady=(0, 10))
         
         self.notify_enabled_var = ctk.BooleanVar(value=True)
@@ -106,7 +112,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section,
             text="📊 Umbrales de Alerta:",
-            font=ctk.CTkFont(size=14, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["l"], weight="bold")
         ).pack(anchor="w", pady=(15, 5))
         
         ctk.CTkLabel(section, text="Videos nuevos para notificación:").pack(anchor="w", padx=20)
@@ -148,7 +154,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section, 
             text="📺 Configuración de Canales", 
-            font=ctk.CTkFont(size=16, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["xl"], weight="bold")
         ).pack(anchor="w", pady=(0, 10))
         
         # Habilitar filtros por canal
@@ -215,7 +221,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section, 
             text="📥 Opciones de Descarga", 
-            font=ctk.CTkFont(size=16, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["xl"], weight="bold")
         ).pack(anchor="w", pady=(0, 10))
         
         # Formato de subtítulos
@@ -384,7 +390,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section,
             text="🏢 Filtros Elite Corporate",
-            font=ctk.CTkFont(size=16, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["xl"], weight="bold")
         ).pack(anchor="w", pady=(0, 10))
 
         self.elite_hybrid_enabled_var = ctk.BooleanVar(value=True)
@@ -547,7 +553,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section, 
             text="📁 Rutas", 
-            font=ctk.CTkFont(size=16, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["xl"], weight="bold")
         ).pack(anchor="w", pady=(0, 10))
         
         ctk.CTkLabel(section, text="Directorio de entrada:").pack(anchor="w", padx=20)
@@ -589,7 +595,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section,
             text="🔊 Sonido Personalizado:",
-            font=ctk.CTkFont(size=14, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["l"], weight="bold")
         ).pack(anchor="w", pady=(15, 5))
         
         self.custom_sound_enabled_var = ctk.BooleanVar(value=False)
@@ -629,7 +635,7 @@ class SettingsTab(ctk.CTkFrame):
         ctk.CTkLabel(
             section,
             text="💾 Backup/Restore Manual:",
-            font=ctk.CTkFont(size=14, weight="bold")
+            font=        ctk.CTkFont(size=design_tokens.FONT_SCALE["l"], weight="bold")
         ).pack(anchor="w", pady=(15, 5))
         
         backup_frame = ctk.CTkFrame(section, fg_color="transparent")

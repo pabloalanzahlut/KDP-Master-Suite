@@ -223,15 +223,18 @@ class CacheCleanerModal:
 
             for module_name in selected:
                 try:
-                    # Try deterministic first
+                    import importlib
                     try:
-                        from app.modules.cache_cleaner.deterministic import locals()[module_name]
-                        cleaner = locals()[module_name]()
+                        # Try deterministic first
+                        det_module = importlib.import_module("app.modules.cache_cleaner.deterministic")
+                        cleaner_class = getattr(det_module, module_name)
+                        cleaner = cleaner_class()
                         result = cleaner.clean()
-                    except:
+                    except Exception:
                         # Try cognitive
-                        from app.modules.cache_cleaner.cognitive import locals()[module_name]
-                        cleaner = locals()[module_name]()
+                        cog_module = importlib.import_module("app.modules.cache_cleaner.cognitive")
+                        cleaner_class = getattr(cog_module, module_name)
+                        cleaner = cleaner_class()
                         result = cleaner.clean()
                     results.append(result)
                     total_freed += result.bytes_freed
