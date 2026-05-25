@@ -249,6 +249,77 @@ try:
     from app.services.export_audit import ExportAuditLogger
 except ImportError:
     ExportAuditLogger = None
+
+# ==================== FASE 8: MICRO-INTERACCIONES & FEEDBACK UX ELITE CORPORATE ====================
+try:
+    from app.services.ui_deferred_manager import UIDeferredManager
+    _UI_DEFERRED_AVAILABLE = True
+except ImportError:
+    UIDeferredManager = None
+    _UI_DEFERRED_AVAILABLE = False
+
+try:
+    from app.services.toast_queue_manager import ToastQueueManager
+    _TOAST_QUEUE_AVAILABLE = True
+except ImportError:
+    ToastQueueManager = None
+    _TOAST_QUEUE_AVAILABLE = False
+
+try:
+    from app.services.skeleton_loader import SkeletonLoaderFactory
+    _SKELETON_LOADER_AVAILABLE = True
+except ImportError:
+    SkeletonLoaderFactory = None
+    _SKELETON_LOADER_AVAILABLE = False
+
+try:
+    from app.services.focus_ring import FocusRingManager
+    _FOCUS_RING_AVAILABLE = True
+except ImportError:
+    FocusRingManager = None
+    _FOCUS_RING_AVAILABLE = False
+
+try:
+    from app.services.ui_effects import UIEffectsManager, ui_effects
+    _UI_EFFECTS_AVAILABLE = True
+except ImportError:
+    UIEffectsManager = None
+    ui_effects = None
+    _UI_EFFECTS_AVAILABLE = False
+
+try:
+    from app.services.animation_frame import AnimationFrame, fade_in_widget, pulse_effect
+    _ANIM_FRAME_AVAILABLE = True
+except ImportError:
+    AnimationFrame = None
+    fade_in_widget = None
+    pulse_effect = None
+    _ANIM_FRAME_AVAILABLE = False
+
+try:
+    from app.ui.components.empty_state import EmptyStateView
+    _EMPTY_STATE_AVAILABLE = True
+except ImportError:
+    EmptyStateView = None
+    _EMPTY_STATE_AVAILABLE = False
+
+try:
+    from app.services.ui_batch_updater import UIBatchUpdater
+    _BATCH_UPDATER_AVAILABLE = True
+except ImportError:
+    UIBatchUpdater = None
+    _BATCH_UPDATER_AVAILABLE = False
+
+try:
+    from app.services.fps_monitor import FPSMonitor, UIRenderTimer
+    _FPS_MONITOR_AVAILABLE = True
+except ImportError:
+    FPSMonitor = None
+    UIRenderTimer = None
+    _FPS_MONITOR_AVAILABLE = False
+# ==================== FIN FASE 8 ====================
+except ImportError:
+    ExportAuditLogger = None
 try:
     from app.services.kb_exporter import KBExporter, export_kb
 except ImportError:
@@ -827,6 +898,59 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         # Inicia el calentamiento del índice FTS5 para búsqueda instantánea (< 1s)
         self.root.after(2000, self._prefetch_search_metadata)
         # ===================================================================================
+
+        # ==================== FASE 8: INICIALIZACIÓN DE SERVICIOS UX ====================
+        # [FASE 8.2] UIDeferredManager - Gestor de arranque diferido
+        if _UI_DEFERRED_AVAILABLE and UIDeferredManager:
+            self.ui_deferred = UIDeferredManager(self.root)
+        else:
+            self.ui_deferred = None
+
+        # [FASE 8.2] ToastQueueManager - Cola de notificaciones no bloqueantes
+        if _TOAST_QUEUE_AVAILABLE and ToastQueueManager:
+            self.toast_queue = ToastQueueManager(self.root)
+        else:
+            self.toast_queue = None
+
+        # [FASE 8.2] SkeletonLoaderFactory - Skeleton loaders para carga de datos
+        if _SKELETON_LOADER_AVAILABLE and SkeletonLoaderFactory:
+            self.skeleton_loader = SkeletonLoaderFactory()
+        else:
+            self.skeleton_loader = None
+
+        # [FASE 8.2/8.5] FocusRingManager - Anillos de foco y navegación por teclado
+        if _FOCUS_RING_AVAILABLE and FocusRingManager:
+            self.focus_ring = FocusRingManager(self.root)
+        else:
+            self.focus_ring = None
+
+        # [FASE 8.3/8.6] AnimationFrame - Loop de animación 60fps
+        if _ANIM_FRAME_AVAILABLE and AnimationFrame:
+            self.anim_frame = AnimationFrame(self.root)
+        else:
+            self.anim_frame = None
+
+        # [FASE 8.3] ui_effects - Efectos hover, press y transiciones (global)
+        self.ui_effects = ui_effects if _UI_EFFECTS_AVAILABLE else None
+
+        # [FASE 8.6] UIBatchUpdater - Actualizaciones batch UI
+        if _BATCH_UPDATER_AVAILABLE and UIBatchUpdater:
+            self.batch_updater = UIBatchUpdater(self.root)
+        else:
+            self.batch_updater = None
+
+        # [FASE 8.6] FPSMonitor - Monitor de FPS en tiempo real
+        if _FPS_MONITOR_AVAILABLE and FPSMonitor:
+            self.fps_monitor = FPSMonitor(self.root)
+        else:
+            self.fps_monitor = None
+
+        # [FASE 8.6] UIRenderTimer - Timer de renderizado para debugging
+        if _FPS_MONITOR_AVAILABLE and UIRenderTimer:
+            self.render_timer = UIRenderTimer()
+        else:
+            self.render_timer = None
+        # ==================== FIN FASE 8 ====================
 
         self._finish_init()
         
@@ -4065,6 +4189,43 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         # [UIUX-3] Centro de Actividad Unificado Ctrl+L
         self.root.bind('<Control-L>', lambda e: self._toggle_activity_center())
 
+        # ==================== FASE 8.5: NAVEGACIÓN POR TECLADO MEJORADA ====================
+        # Registrar widgets clave en FocusRingManager para navegación por teclado
+        if self.focus_ring:
+            # Registrar el notebook para navegación con tabs
+            try:
+                self.focus_ring.register(self.notebook, group=0, label="Navegación de pestañas")
+                # Configurar navegación entre pestañas con Ctrl+Tab
+                self.focus_ring.setup_keyboard_navigation({
+                    "Control-Tab": lambda: self._cycle_tab(1),
+                    "Control-Shift-Tab": lambda: self._cycle_tab(-1),
+                    "Control-n": lambda: self._cycle_tab(1),
+                    "Control-p": lambda: self._cycle_tab(-1),
+                    "Control-d": lambda: self._focus_search_bar(),
+                    "Escape": lambda: self._close_current_panel(),
+                })
+                # Atajos adicionales de productividad
+                self.focus_ring.setup_keyboard_navigation({
+                    "Control-b": lambda: self._toggle_sidebar(),
+                    "Control-r": lambda: self.refresh_file_list(),
+                    "Control-o": lambda: self.open_folder(self.input_dir.get() if hasattr(self, 'input_dir') else "."),
+                    "Control-s": lambda: self._quick_save(),
+                    "Control-f": lambda: self._focus_search_bar(),
+                })
+            except Exception as e:
+                self.log(f"[FASE8] Error configurando FocusRingManager: {e}")
+        # ==================== FIN FASE 8.5 ====================
+
+        # ==================== FASE 8.6: INICIAR MONITOREO DE FPS ====================
+        if self.fps_monitor:
+            try:
+                self.fps_monitor.set_on_fps_update(lambda fps, fmin, fmax, favg, drop: None)
+                self.fps_monitor.start(interval_ms=500)  # 2 mediciones/segundo
+                self.log("[FASE8] Monitor de FPS iniciado")
+            except Exception as e:
+                self.log(f"[FASE8] Error iniciando FPS Monitor: {e}")
+        # ==================== FIN FASE 8.6 ====================
+
         # [FIX-UI-FREEZE] UI completamente construida - forzar render final
         self.root.update_idletasks()
 
@@ -4075,6 +4236,62 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         # con theme_manager.apply_alpha_to_widget que no existe
         pass
     # --- FIN FUNCIONALIDAD UI-001 ---
+
+    # ==================== FASE 8.5: MÉTODOS DE NAVEGACIÓN POR TECLADO ====================
+    def _cycle_tab(self, direction: int = 1) -> None:
+        """Navega entre pestañas del notebook (Ctrl+Tab / Ctrl+Shift+Tab)."""
+        try:
+            current = self.notebook.index(self.notebook.select())
+            total = self.notebook.index("end")
+            next_idx = (current + direction) % total
+            self.notebook.select(next_idx)
+        except Exception as e:
+            self.log(f"[FASE8] Error en navegación de tabs: {e}")
+
+    def _focus_search_bar(self) -> None:
+        """Enfoca la barra de búsqueda principal (Ctrl+F o Ctrl+D)."""
+        try:
+            if hasattr(self, 'search_var') and hasattr(self, 'search_entry'):
+                self.search_entry.focus_set()
+                self.search_entry.selection_range(0, tk.END)
+        except Exception:
+            pass
+
+    def _close_current_panel(self) -> None:
+        """Cierra el panel o diálogo actual (Escape)."""
+        try:
+            focus_widget = self.root.focus_get()
+            if focus_widget:
+                if isinstance(focus_widget, tk.Toplevel):
+                    focus_widget.destroy()
+        except Exception:
+            pass
+
+    def _toggle_sidebar(self) -> None:
+        """Activa/desactiva la barra lateral (Ctrl+B)."""
+        try:
+            if hasattr(self, 'sidebar_visible'):
+                self.sidebar_visible = not self.sidebar_visible
+                if hasattr(self, 'sidebar_frame'):
+                    if self.sidebar_visible:
+                        self.sidebar_frame.pack(side=tk.LEFT, fill=tk.Y, before=self.main_frame)
+                    else:
+                        self.sidebar_frame.pack_forget()
+            else:
+                self.sidebar_visible = False
+        except Exception as e:
+            self.log(f"[FASE8] Error en toggle sidebar: {e}")
+
+    def _quick_save(self) -> None:
+        """Guarda rápidamente la configuración actual (Ctrl+S)."""
+        try:
+            if hasattr(self, 'save_config'):
+                self.save_config()
+                if self.toast_queue:
+                    self.toast_queue.show("Guardado", "Configuración guardada", "success", 2000)
+        except Exception as e:
+            self.log(f"[FASE8] Error en quick save: {e}")
+    # ==================== FIN FASE 8.5 ====================
 
     def setup_download_tab(self):
         download_tab.setup_download_tab(self)
