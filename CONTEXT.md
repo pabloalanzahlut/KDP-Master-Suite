@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-24 (v3.6.1 - FIX-UI-FREEZE)
+## Last Updated: 2026-05-25 (v3.6.4 - UI-PHASE-5-REDESIGN)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos) COMPLETADO.
 
-**ESTADO: ✅ 120/120 MÓDULOS ORIGINALES + ✅ 33/33 FASE 7 (F1-F4 COMPLETO) + ✅ 8 SERVICIOS CORE + ✅ 10 FEATURES ELITE CORPORATE + ✅ FASE P0 Tcl/Tk (3/3) + ✅ FASE P1 Tcl/Tk (4/4) + ✅ FASE P2 Tcl/Tk (2/2) + ✅ FASE SYNC F1 (30/30 Sync & Error) + ✅ FASE SYNC F2 (30/30 Audit & Metrics) + ✅ FASE SYNC F3 (30/30 CON IA Prediction) + ✅ FASE V3.6.0 (Ollama F2-F4, FileIndexWalker DB, Tests Core, EnvManager centralizado)**
+**ESTADO: ✅ UI/UX PHASE 5 COMPLETADO + ✅ 149 tests core + ✅ 4 system tests passing**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -82,6 +82,35 @@ Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MA
 | 6 | `enterprise_governance.py` | 81-100 SIN IA (Zero-trust, compliance, auditoría) | ✅ NUEVO |
 | 7 | `ai_governance.py` | 101-120 CON IA (Auto-corrección, blindaje, fine-tuning) | ✅ NUEVO |
 | 8 | `business_logic.py` | Orquestador transversal entre servicios | ✅ NUEVO |
+
+### ✅ UI/UX-PHASE 5 — REDISEÑO PESTAÑAS CRÍTICAS (v3.6.4)
+
+#### Objetivo
+Rediseñar las 3 pestañas críticas con estándares UI/UX modernos: Command Palette, Google/SaaS, Admin Panel.
+
+#### Fase 2: Pending Videos Tab (Completado ✅)
+- **Header tipo Command Palette**: Barra de búsqueda prominente con entrada `ipady=4`, botones compactos (Validar, CSV, Sinc.)
+- **Filtros compactos como pills**: 6 grupos reubicables (Fecha, Validación, KDP, Selección, Throttle) con `LabelFrame` compacto
+- **Treeview con zebra striping**: Helper `_apply_zebra_striping()` para filas pares/impares, columnas optimizadas, binding único
+- **Preview pane**: Metadatos + stats de selección + IA (Ollama) en layout vertical
+- **Footer minimalista**: Paginación compacta, progress bar, stat label
+
+#### Fase 3: Search Tab (Completado ✅)
+- **Barra de búsqueda estilo Google**: Input grande (`font=13, ipady=5`), logo + título header
+- **Acciones rápidas**: Export CSV/TXT/MD/PDF en fila compacta con separadores
+- **Sidebar de filtros**: LabelFrame compacto con Tipo, Categoría, Fechas, Orden — traces lazy
+- **Treeview mejorado**: Columnas optimizadas, zebra striping aplicado post-carga
+- **Paginación numérica**: Con selector de resultados/página
+
+#### Fase 4: Dashboard Tab (Completado ✅)
+- **Tarjetas de métricas**: 4 cards inline (CPU, RAM, DB, Cola) con acentos de color
+- **Panel de servidor**: URL + status + botón toggle en layout de dos filas
+- **Helper `_make_metric_card()`**: Factory inline para tarjetas consistentes
+- **Verificación de puerto**: Check automático de estado activo al cargar
+
+#### Archivos Modificados
+- `gui_app.py`: 3 métodos rediseñados (`setup_pending_videos_tab`, `setup_search_tab`, `setup_dashboard_tab`) + 2 helpers nuevos (`_get_bg_color`, `_apply_zebra_striping`) + corrección de 3 errores sintaxis pre-existentes
+- `CONTEXT.md`: Documentación actualizada
 
 ### Resumen Tests
 | Suite | Tests | Estado |

@@ -3483,26 +3483,20 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                                 ('!selected', fg_secondary)],
                       expand=[('selected', [1, 1, 1, 0])])
         
-        # [UIUX-MODERN] Treeview profesional con espaciado y estados claros
-        self.style.configure("Modern.Treeview", 
         # Treeview moderno con mejor diseño
         self.style.configure("Treeview", 
                            background=bg_secondary,
                            foreground=fg_color,
                            fieldbackground=bg_secondary,
-                           rowheight=34,
-                           rowheight=32,
+                            rowheight=32,
                            font=(tokens["font_family"], tokens["font_scale"]["sm"]),
                            borderwidth=0)
-        self.style.configure("Modern.Treeview.Heading", 
         self.style.configure("Treeview.Heading", 
                            font=(tokens["font_family"], tokens["font_scale"]["sm"], 'bold'), 
                            background=bg_tertiary,
                            foreground=fg_color,
                            relief="flat")
-        self.style.map("Modern.Treeview", 
-                      background=[('selected', accent_color if is_dark else "#E6F1FB")], 
-                      foreground=[('selected', 'white' if is_dark else "#0C447C")])
+        self.style.configure("Treeview", 
                            relief="flat",
                            borderwidth=1)
         self.style.map("Treeview", 
@@ -4358,27 +4352,8 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
 
     def setup_search_tab(self):
         """
-        ================================================================
-        MODULO: BÚSQUEDA AVANZADA KB - DISEÑO MODERNO
-        ================================================================
-        Reemplaza la búsqueda simple con un Treeview paginado.
-        
-        Características:
-        - Barra de búsqueda sticky en header
-        - Filtros activos como pills (removibles)
-        - Sidebar con filtros organizados por categoría
-        - Treeview con resultados y tags de color por tipo documental
-        - Paginación numérica con navegación
-        - Exportación CSV
-        - Empty state cuando no hay resultados
-        
-        Tipos documentales: Tutorial, Artículo, Investigación, Lista, Legal, Fórmulas
-        Categorías KDP: 18 categorías del sistema
-        
-        Autor: KDP Master Suite
-        Versión: 3.2.4+
+        Búsqueda en Base de Conocimiento — Estilo Google/SaaS v3.6.4.
         """
-        # Verificar que el tab está cargado (lazy loading)
         self.log("[SEARCH DEBUG] setup_search_tab llamado, search_tab_loaded=" + str(getattr(self, 'search_tab_loaded', False)))
         
         if not hasattr(self, 'search_tab_loaded') or not self.search_tab_loaded:
@@ -4389,20 +4364,15 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             self.root.after(500, self.setup_search_tab)
             return
         
-        # Verificar si ya está construido (evitar reconstrucciones innecesarias)
         if hasattr(self, 'search_tree') and self.search_tree.winfo_exists():
             self.log("[SEARCH DEBUG] search_tree ya existe, omitiendo reconstrucción")
             return
         
-        # Limpiar TODOS los widgets existentes para recarga limpia
         for widget in self.tab_search.winfo_children():
             widget.destroy()
         self.log("[SEARCH DEBUG] Widgets limpiados, reconstruyendo...")
         
-        # =================================================================
-        # PASO 1: INICIALIZAR VARIABLES DE ESTADO
-        # =================================================================
-        # Variables de filtros (inicializadas si no existen)
+        # Variables de estado
         if not hasattr(self, 'search_filter_var'):
             self.search_filter_var = tk.StringVar(value="")
         if not hasattr(self, 'search_type_var'):
@@ -4422,341 +4392,182 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         if not hasattr(self, 'search_fts_time_var'):
             self.search_fts_time_var = tk.StringVar(value="0ms")
         
-        # Resetear paginación para nueva búsqueda
         self.search_current_page = 1
         self.search_total_results = 0
         self.search_results_cache = []
         
-        # =================================================================
-        # PASO 2: CONTENEDOR PRINCIPAL
-        # =================================================================
+        # ---- CONTENEDOR PRINCIPAL ----
         search_main = ttk.Frame(self.tab_search)
-        search_main.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
-        self.log("[SEARCH DEBUG] PASO 2: search_main creado")
+        search_main.pack(fill=tk.BOTH, expand=True, padx=16, pady=12)
         
-        # =================================================================
-        # PASO 3: HEADER STICKY - BARRA DE BÚSQUEDA
-        # =================================================================
+        # ---- HEADER: BARRA DE BÚSQUEDA ESTILO GOOGLE ----
         header_frame = ttk.Frame(search_main)
-        header_frame.pack(fill=tk.X, pady=(0, 10))
+        header_frame.pack(fill=tk.X, pady=(0, 8))
         
-        # Título de sección
-        ttk.Label(header_frame, text="🔍 Búsqueda en Base de Conocimiento KDP", 
-                 font=("Inter", 12, "bold")).pack(side=tk.LEFT, padx=(0, 15))
+        # Logo/título
+        title_frame = ttk.Frame(header_frame)
+        title_frame.pack(fill=tk.X, pady=(0, 10))
+        ttk.Label(title_frame, text="🔍", font=("Segoe UI", 20)).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Label(title_frame, text="Base de Conocimiento KDP", font=("Segoe UI", 16, "bold")).pack(side=tk.LEFT)
+        ttk.Label(title_frame, textvariable=self.search_stats_var, font=("Segoe UI", 9), foreground="#64748b").pack(side=tk.RIGHT, padx=5)
         
-        # Entrada de búsqueda con ancho expandible
-        entry = ttk.Entry(header_frame, textvariable=self.search_filter_var, width=50, font=("Inter", 11))
-        entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+        # Barra de búsqueda prominente
+        search_bar_frame = ttk.Frame(header_frame)
+        search_bar_frame.pack(fill=tk.X)
+        
+        entry = ttk.Entry(search_bar_frame, textvariable=self.search_filter_var, font=("Segoe UI", 13))
+        entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5, padx=(0, 6))
         entry.bind('<Return>', lambda e: self._execute_kb_search())
         entry.focus_set()
         
-        # Botón BUSCAR
-        search_btn = ttk.Button(header_frame, text="BUSCAR", command=self._execute_kb_search, bootstyle="primary")
-        search_btn.pack(side=tk.LEFT, padx=5)
-        ToolTip(search_btn, "Ejecutar búsqueda (Enter)")
+        ttk.Button(search_bar_frame, text="Buscar", command=self._execute_kb_search, bootstyle="primary", width=12).pack(side=tk.LEFT, padx=2)
+        ttk.Button(search_bar_frame, text="Limpiar", command=self._clear_search_filters, bootstyle="secondary-outline", width=8).pack(side=tk.LEFT, padx=2)
         
-        # Botón LIMPIAR
-        clear_btn = ttk.Button(header_frame, text="LIMPIAR", command=self._clear_search_filters, bootstyle="secondary-outline")
-        clear_btn.pack(side=tk.LEFT, padx=5)
-        ToolTip(clear_btn, "Limpiar todos los filtros")
+        # ---- BARRA DE ACCIONES RÁPIDAS ----
+        actions_frame = ttk.Frame(search_main)
+        actions_frame.pack(fill=tk.X, pady=(8, 10))
         
-        # Botón EXPORTAR
-        export_btn = ttk.Button(header_frame, text="EXPORTAR CSV", command=self._export_kb_search, bootstyle="success-outline")
-        export_btn.pack(side=tk.LEFT, padx=5)
-        ToolTip(export_btn, "Exportar resultados a CSV")
+        ttk.Label(actions_frame, text="Exportar:").pack(side=tk.LEFT, padx=(0, 4))
+        for fmt, label in [("csv", "CSV"), ("txt", "TXT"), ("md", "MD"), ("pdf", "PDF")]:
+            ttk.Button(actions_frame, text=label, command=lambda f=fmt: self._export_search_results(f), 
+                      bootstyle="secondary-outline", width=5).pack(side=tk.LEFT, padx=1)
         
-        # Menú de exportación avanzada
-        export_menu_btn = ttk.Menubutton(header_frame, text="📤", bootstyle="secondary-outline")
-        export_menu_btn.pack(side=tk.LEFT, padx=2)
-        export_menu = tk.Menu(export_menu_btn, tearoff=0)
-        export_menu.add_command(label="Exportar CSV", command=lambda: self._export_search_results("csv"))
-        export_menu.add_command(label="Exportar TXT", command=lambda: self._export_search_results("txt"))
-        export_menu.add_command(label="Exportar MD", command=lambda: self._export_search_results("md"))
-        export_menu.add_command(label="Exportar PDF", command=lambda: self._export_search_results("pdf"))
-        export_menu_btn["menu"] = export_menu
+        ttk.Separator(actions_frame, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         
-        # Botón FACETAS
-        facets_btn = ttk.Button(header_frame, text="📊", command=self._show_search_facets_dialog, bootstyle="secondary-outline")
-        facets_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(facets_btn, "Facetas dinámicas")
+        ttk.Button(actions_frame, text="📊 Facetas", command=self._show_search_facets_dialog, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
+        ttk.Button(actions_frame, text="📜 Historial", command=self._show_search_history, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
+        ttk.Button(actions_frame, text="📈 Stats", command=self._show_search_stats, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
+        ttk.Button(actions_frame, text="🔍 Salud", command=self._show_search_health_check, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
         
-        # Botón HISTORIAL
-        history_btn = ttk.Button(header_frame, text="📜", command=self._show_search_history, bootstyle="secondary-outline")
-        history_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(history_btn, "Historial de búsquedas")
+        ttk.Separator(actions_frame, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=8)
         
-        # Botón ESTADÍSTICAS
-        stats_btn = ttk.Button(header_frame, text="📈", command=self._show_search_stats, bootstyle="secondary-outline")
-        stats_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(stats_btn, "Estadísticas de búsqueda")
+        ttk.Label(actions_frame, text="Ver:").pack(side=tk.LEFT, padx=(0, 2))
+        ttk.Combobox(actions_frame, textvariable=tk.StringVar(value="Lista"), 
+                    values=["Lista", "Tarjetas", "Árbol"], state="readonly", width=9).pack(side=tk.LEFT, padx=2)
+        ttk.Label(actions_frame, text="Algoritmo:").pack(side=tk.LEFT, padx=(6, 2))
+        ttk.Combobox(actions_frame, textvariable=tk.StringVar(value="FTS5"), 
+                    values=["FTS5", "BM25", "Sinónimos", "Proximidad", "N-gramas"], state="readonly", width=10).pack(side=tk.LEFT, padx=2)
+        ttk.Button(actions_frame, text="⭐ Guardar", command=self._save_search_preference, bootstyle="secondary-outline", width=6).pack(side=tk.LEFT, padx=2)
         
-        # Botón SALUD
-        health_btn = ttk.Button(header_frame, text="🔍", command=self._show_search_health_check, bootstyle="secondary-outline")
-        health_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(health_btn, "Diagnóstico del sistema")
-        
-        # Menú de algoritmos
-        algo_menu_btn = ttk.Menubutton(header_frame, text="⚡", bootstyle="secondary-outline")
-        algo_menu_btn.pack(side=tk.LEFT, padx=2)
-        algo_menu = tk.Menu(algo_menu_btn, tearoff=0)
-        algo_menu.add_command(label="FTS5 (Estándar)", command=lambda: self._execute_advanced_search("fts5"))
-        algo_menu.add_command(label="BM25 (Relevancia)", command=lambda: self._execute_advanced_search("bm25"))
-        algo_menu.add_command(label="Sinónimos", command=lambda: self._execute_advanced_search("synonyms"))
-        algo_menu.add_command(label="Proximidad", command=lambda: self._execute_advanced_search("proximity"))
-        algo_menu.add_command(label="N-gramas", command=lambda: self._execute_advanced_search("ngram"))
-        algo_menu_btn["menu"] = algo_menu
-        
-        # Menú de vistas
-        view_menu_btn = ttk.Menubutton(header_frame, text="👁️", bootstyle="secondary-outline")
-        view_menu_btn.pack(side=tk.LEFT, padx=2)
-        view_menu = tk.Menu(view_menu_btn, tearoff=0)
-        view_menu.add_command(label="Vista de Lista", command=lambda: self._change_search_view("list"))
-        view_menu.add_command(label="Vista de Tarjetas", command=lambda: self._change_search_view("cards"))
-        view_menu.add_command(label="Vista de Árbol", command=lambda: self._change_search_view("tree"))
-        view_menu_btn["menu"] = view_menu
-        
-        # Botón FAVORITOS
-        fav_btn = ttk.Button(header_frame, text="⭐", command=self._save_search_preference, bootstyle="secondary-outline")
-        fav_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(fav_btn, "Guardar filtros como favorito")
-        
-        # Botón CARGAR FAVORITO
-        load_fav_btn = ttk.Button(header_frame, text="📂", command=self._load_search_preference, bootstyle="secondary-outline")
-        load_fav_btn.pack(side=tk.LEFT, padx=2)
-        ToolTip(load_fav_btn, "Cargar filtro guardado")
-        
-        # Label de estadísticas
-        stats_lbl = ttk.Label(header_frame, textvariable=self.search_stats_var, font=("Inter", 9), foreground="#64748b")
-        stats_lbl.pack(side=tk.RIGHT, padx=10)
-        self.log("[SEARCH DEBUG] PASO 3: Header completado")
-        
-        # =================================================================
-        # PASO 4: PANEL DE PILLS (FILTROS ACTIVOS)
-        # =================================================================
+        # ---- PANEL DE PILLS (FILTROS ACTIVOS) ----
         pills_frame = ttk.Frame(search_main)
         pills_frame.pack(fill=tk.X, pady=(0, 10))
-        
         self.search_pills_label = ttk.Label(pills_frame, text="Filtros activos: Ninguno", 
-                                          font=("Inter", 9), foreground="#94a3b8")
+                                          font=("Segoe UI", 9), foreground="#94a3b8")
         self.search_pills_label.pack(side=tk.LEFT)
-        self.log("[SEARCH DEBUG] PASO 4: Pills completado")
         
-        # =================================================================
-        # PASOS 5-7: CONTENEDORES PRINCIPALES
-        # =================================================================
+        # ---- CONTENEDOR PRINCIPAL: SIDEBAR + RESULTADOS ----
         main_container = ttk.Frame(search_main)
-        main_container.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
-        self.log("[SEARCH DEBUG] PASO 5: main_container creado")
-
-        # =================================================================
-        # PASO 6: SIDEBAR IZQUIERDO (FILTROS - 30%)
-        # =================================================================
-        sidebar_frame = ttk.Frame(main_container, width=320)
-        sidebar_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 15))
+        main_container.pack(fill=tk.BOTH, expand=True)
+        
+        # ---- SIDEBAR IZQUIERDO (FILTROS) ----
+        sidebar_frame = ttk.LabelFrame(main_container, text=" Filtros ", padding=8, width=260)
+        sidebar_frame.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 12))
         sidebar_frame.pack_propagate(False)
-        self.log("[SEARCH DEBUG] PASO 6: sidebar_frame creado")
-
-        # --- Filtro: Tipo Documental ---
-        type_frame = ttk.LabelFrame(sidebar_frame, text=" 📋 TIPO DOCUMENTAL ")
-        type_frame.pack(fill=tk.X, pady=(0, 10), padx=5)
-
-        type_combo = ttk.Combobox(type_frame, textvariable=self.search_type_var,
-                                  values=self.DOC_TYPES_WITH_ALL, state="readonly", width=28)
-        type_combo.pack(fill=tk.X)
-        type_combo.bind('<<ComboboxSelected>>', lambda e: self._execute_kb_search())
-        ToolTip(type_combo, "Filtrar por tipo de documento")
-        self.log("[SEARCH DEBUG] PASO 6a: type_frame completado")
-
-        # --- Filtro: Categoría KDP ---
-        category_frame = ttk.LabelFrame(sidebar_frame, text=" 📁 CATEGORÍA KDP ")
-        category_frame.pack(fill=tk.X, pady=(0, 10), padx=5)
-
-        # Verificar que kdp_categories existe y tiene valores
-        kdp_cats = getattr(self, 'kdp_categories', [])
-        if not kdp_cats:
-            self.log("[SEARCH WARNING] kdp_categories vacío, usando valores por defecto", "warning")
-            kdp_cats = ["Negocios", "Escritura", "Marketing", "Finanzas", "Productividad"]
-        category_values = ["Todos"] + kdp_cats
-        category_combo = ttk.Combobox(category_frame, textvariable=self.search_category_var,
-                                      values=category_values, state="readonly", width=28)
-        category_combo.pack(fill=tk.X)
-        category_combo.bind('<<ComboboxSelected>>', lambda e: self._execute_kb_search())
-        ToolTip(category_combo, "Filtrar por categoría KDP")
-        self.log("[SEARCH DEBUG] PASO 6b: category_frame completado")
-
-        # --- Filtro: Rango de Fechas ---
-        date_frame = ttk.LabelFrame(sidebar_frame, text=" 📅 RANGO DE FECHAS ")
-        date_frame.pack(fill=tk.X, pady=(0, 10), padx=5)
-
-        ttk.Label(date_frame, text="Desde (YYYY-MM)", font=("Inter", 8), foreground="#64748b").pack(anchor=tk.W)
-        date_from_entry = ttk.Entry(date_frame, textvariable=self.search_date_from_var, width=15)
-        date_from_entry.pack(fill=tk.X, pady=(2, 5))
-        date_from_entry.bind('<Return>', lambda e: self._execute_kb_search())
-
-        ttk.Label(date_frame, text="Hasta (YYYY-MM)", font=("Inter", 8), foreground="#64748b").pack(anchor=tk.W)
-        date_to_entry = ttk.Entry(date_frame, textvariable=self.search_date_to_var, width=15)
-        date_to_entry.pack(fill=tk.X, pady=(2, 5))
-        date_to_entry.bind('<Return>', lambda e: self._execute_kb_search())
-        self.log("[SEARCH DEBUG] PASO 6c: date_frame completado")
-
-        # --- Filtro: Orden ---
-        order_frame = ttk.LabelFrame(sidebar_frame, text=" ↕ ORDENAR POR ")
-        order_frame.pack(fill=tk.X, pady=(0, 10), padx=5)
-
-        order_combo = ttk.Combobox(order_frame, textvariable=self.search_order_var,
-                                 values=["Nuevos primero", "Antiguos primero", "Por categoría"], 
-                                 state="readonly", width=28)
-        order_combo.pack(fill=tk.X)
-        order_combo.bind('<<ComboboxSelected>>', lambda e: self._execute_kb_search())
-        ToolTip(order_combo, "Orden de resultados")
-        self.log("[SEARCH DEBUG] PASO 6d: order_frame completado")
-
-        # --- Botones de Acción ---
-        action_frame = ttk.Frame(sidebar_frame)
-        action_frame.pack(fill=tk.X, pady=(10, 0))
-
-        ttk.Button(action_frame, text="✅ APLICAR FILTROS", command=self._execute_kb_search,
-                  bootstyle="success", width=25).pack(pady=3)
-        ttk.Button(action_frame, text="🔄 LIMPIAR TODO", command=self._clear_search_filters,
-                  bootstyle="warning-outline", width=25).pack(pady=3)
-        self.log("[SEARCH DEBUG] PASO 6e: action_frame completado")
-
-        # =================================================================
-        # PASO 7: PANEL DE RESULTADOS (70%)
-        # =================================================================
-        results_panel = ttk.Frame(main_container)
-        results_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.log("[SEARCH DEBUG] PASO 7: results_panel creado")
-            
-            # Header de resultados
-        results_header = ttk.Frame(results_panel)
-        results_header.pack(fill=tk.X, pady=(0, 5))
-            
-        ttk.Label(results_header, text="📄 Resultados:", font=("Inter", 10, "bold")).pack(side=tk.LEFT)
-        ttk.Label(results_header, textvariable=self.search_results_label_var, font=("Inter", 10, "bold"), 
-                     foreground="#3b82f6").pack(side=tk.LEFT, padx=(5, 0))
-            
-        ttk.Label(results_header, textvariable=self.search_fts_time_var, font=("Consolas", 8), 
-                     foreground="#64748b").pack(side=tk.LEFT, padx=(20, 0))
-        self.log("[SEARCH DEBUG] PASO 7a: results_header completado")
-            
-            # =================================================================
-            # PASO 8: TREEVIEW DE RESULTADOS
-            # =================================================================
-        tree_frame = ttk.Frame(results_panel)
-        tree_frame.pack(fill=tk.BOTH, expand=True)
-        self.log("[SEARCH DEBUG] PASO 8: tree_frame creado")
-            
-         # Definir columnas del Treeview
-        columns = ("img", "title", "category", "type", "date", "words", "id")
-        self.search_tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=12, style="Modern.Treeview")
-        self.search_tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=12)
-            
-            # Configurar columnas
-        self.search_tree.heading("img", text="📋")
-        self.search_tree.column("img", width=50, anchor=tk.CENTER)
-            
-        self.search_tree.heading("title", text="TÍTULO")
-        self.search_tree.column("title", width=350)
-            
-        self.search_tree.heading("category", text="CATEGORÍA")
-        self.search_tree.column("category", width=150)
-            
-        self.search_tree.heading("type", text="TIPO")
-        self.search_tree.column("type", width=100, anchor=tk.CENTER)
-            
-        self.search_tree.heading("date", text="FECHA")
-        self.search_tree.column("date", width=100, anchor=tk.CENTER)
-            
-        self.search_tree.heading("words", text="PALABRAS")
-        self.search_tree.column("words", width=80, anchor=tk.CENTER)
-            
-        self.search_tree.column("id", width=0, stretch=False)  # Columna oculta para ID
-            
+        
+        # Tipo Documental
+        ttk.Label(sidebar_frame, text="Tipo Documental", font=("Segoe UI", 9, "bold")).pack(anchor=tk.W, pady=(0, 2))
+        ttk.Combobox(sidebar_frame, textvariable=self.search_type_var,
+                    values=self.DOC_TYPES_WITH_ALL, state="readonly").pack(fill=tk.X, pady=(0, 8))
+        self.search_type_var.trace("w", lambda *a: self._execute_kb_search())
+        
+        # Categoría KDP
+        ttk.Label(sidebar_frame, text="Categoría KDP", font=("Segoe UI", 9, "bold")).pack(anchor=tk.W, pady=(0, 2))
+        kdp_cats = getattr(self, 'kdp_categories', []) or ["Negocios", "Escritura", "Marketing", "Finanzas", "Productividad"]
+        ttk.Combobox(sidebar_frame, textvariable=self.search_category_var,
+                    values=["Todos"] + kdp_cats, state="readonly").pack(fill=tk.X, pady=(0, 8))
+        self.search_category_var.trace("w", lambda *a: self._execute_kb_search())
+        
+        # Rango de Fechas
+        ttk.Label(sidebar_frame, text="Rango de Fechas", font=("Segoe UI", 9, "bold")).pack(anchor=tk.W, pady=(0, 2))
+        ttk.Label(sidebar_frame, text="Desde (YYYY-MM)", font=("Segoe UI", 8), foreground="#64748b").pack(anchor=tk.W)
+        ttk.Entry(sidebar_frame, textvariable=self.search_date_from_var).pack(fill=tk.X, pady=(0, 4))
+        ttk.Label(sidebar_frame, text="Hasta (YYYY-MM)", font=("Segoe UI", 8), foreground="#64748b").pack(anchor=tk.W)
+        ttk.Entry(sidebar_frame, textvariable=self.search_date_to_var).pack(fill=tk.X, pady=(0, 8))
+        self.search_date_from_var.trace("w", lambda *a: self._execute_kb_search())
+        self.search_date_to_var.trace("w", lambda *a: self._execute_kb_search())
+        
+        # Orden
+        ttk.Label(sidebar_frame, text="Ordenar por", font=("Segoe UI", 9, "bold")).pack(anchor=tk.W, pady=(0, 2))
+        ttk.Combobox(sidebar_frame, textvariable=self.search_order_var,
+                    values=["Nuevos primero", "Antiguos primero", "Por categoría"], state="readonly").pack(fill=tk.X, pady=(0, 8))
+        self.search_order_var.trace("w", lambda *a: self._execute_kb_search())
+        
+        # Botones
+        ttk.Button(sidebar_frame, text="Aplicar Filtros", command=self._execute_kb_search, bootstyle="primary").pack(fill=tk.X, pady=2)
+        ttk.Button(sidebar_frame, text="Limpiar Filtros", command=self._clear_search_filters, bootstyle="secondary-outline").pack(fill=tk.X, pady=2)
+        
+        # ---- PANEL DE RESULTADOS ----
+        result_panel = ttk.Frame(main_container)
+        result_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        # Treeview con estilo mejorado
+        tree_container = ttk.Frame(result_panel)
+        tree_container.pack(fill=tk.BOTH, expand=True)
+        
+        self.search_tree = ttk.Treeview(tree_container, 
+                                       columns=("título", "tipo", "categoría", "fecha", "score"),
+                                       show="headings", height=22)
+        self.search_tree.heading("título", text="Título del Documento")
+        self.search_tree.heading("tipo", text="Tipo")
+        self.search_tree.heading("categoría", text="Categoría")
+        self.search_tree.heading("fecha", text="Fecha")
+        self.search_tree.heading("score", text="Score")
+        
+        self.search_tree.column("título", width=350, minwidth=200, stretch=True)
+        self.search_tree.column("tipo", width=100, anchor="center")
+        self.search_tree.column("categoría", width=130)
+        self.search_tree.column("fecha", width=90, anchor="center")
+        self.search_tree.column("score", width=70, anchor="center")
+        
         self.search_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-            
-        # Scrollbar vertical
-        scrollbar = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.search_tree.yview)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self.search_tree.configure(yscrollcommand=scrollbar.set)
-        self.log("[SEARCH DEBUG] PASO 8: Treeview creado y configurado")
-        try:    
-            # =================================================================
-            # PASO 9: CONFIGURAR TAGS DE COLOR (POR TIPO DOCUMENTAL)
-            # =================================================================
-            # Tags con background para legibilidad en tema oscuro
-            self.search_tree.tag_configure("tutorial", background="#1e3a5f", foreground="#60a5fa")
-            self.search_tree.tag_configure("articulo", background="#1a3a2f", foreground="#34d399")
-            self.search_tree.tag_configure("investigacion", background="#2d1f4a", foreground="#a78bfa")
-            self.search_tree.tag_configure("lista", background="#3d3020", foreground="#fbbf24")
-            self.search_tree.tag_configure("legal", background="#3d1a1a", foreground="#f87171")
-            self.search_tree.tag_configure("formulas", background="#1a3d3d", foreground="#22d3ee")
-            
-            # Tags para filas alternadas (zebra striping)
-            self.search_tree.tag_configure("oddrow", background="#1e293b")
-            self.search_tree.tag_configure("evenrow", background="#0f172a")
-            
-            # Binding: doble click para ver detalles
-            self.search_tree.bind('<Double-1>', lambda e: self._on_search_result_double_click(e))
-            self.log("[SEARCH DEBUG] PASO 9: Tags configurados")
-            
-        except Exception as e:
-            self.log(f"[SEARCH ERROR CRÍTICO] Falló al crear layout: {e}", "error")
-            import traceback
-            self.log(traceback.format_exc(), "error")
-            messagebox.showerror("Error UI", f"No se pudo cargar el panel de búsqueda:\n{e}")
-            return
         
-        # =================================================================
-        # PASO 10: PANEL DE PAGINACIÓN
-        # =================================================================
-        pagination_frame = ttk.Frame(results_panel)
-        pagination_frame.pack(fill=tk.X, pady=(10, 5))
+        v_scroll = ttk.Scrollbar(tree_container, orient=tk.VERTICAL, command=self.search_tree.yview)
+        self.search_tree.configure(yscrollcommand=v_scroll.set)
+        v_scroll.pack(side=tk.RIGHT, fill=tk.Y)
         
-        # Label de información de página
-        self.search_page_info = ttk.Label(pagination_frame, text="Página 1 de 1", 
-                                         font=("Inter", 9), foreground="#64748b")
-        self.search_page_info.pack(side=tk.LEFT, padx=5)
+        h_scroll = ttk.Scrollbar(result_panel, orient=tk.HORIZONTAL, command=self.search_tree.xview)
+        self.search_tree.configure(xscrollcommand=h_scroll.set)
+        h_scroll.pack(side=tk.BOTTOM, fill=tk.X)
         
-        # Contenedor de botones de paginación
-        self.search_page_buttons = ttk.Frame(pagination_frame)
-        self.search_page_buttons.pack(side=tk.LEFT, padx=10)
+        self.search_tree.bind("<Double-1>", lambda e: self._open_search_result())
+        self.root.after(150, lambda: self._apply_zebra_striping(self.search_tree) if self.search_tree.get_children() else None)
         
-        # Inicializar botones de paginación
-        self._update_search_pagination_buttons()
-        self.log("[SEARCH DEBUG] PASO 10: Paginación creada")
+        # ---- PAGINACIÓN ----
+        pag_frame = ttk.Frame(result_panel)
+        pag_frame.pack(fill=tk.X, pady=(8, 0))
         
-        # =================================================================
-        # PASO 11: FOOTER CON ESTADÍSTICAS
-        # =================================================================
-        footer_frame = ttk.Frame(results_panel)
-        footer_frame.pack(fill=tk.X, pady=(5, 0))
+        ttk.Button(pag_frame, text="◀ Anterior", command=self._search_prev_page, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
+        self.search_page_label = ttk.Label(pag_frame, text="Página 1", font=("Segoe UI", 9, "bold"))
+        self.search_page_label.pack(side=tk.LEFT, padx=15)
+        ttk.Button(pag_frame, text="Siguiente ▶", command=self._search_next_page, bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
         
-        ttk.Label(footer_frame, text="💡 Tip: Presiona Enter para buscar. Doble clic en resultado para ver detalles.", 
-                 font=("Inter", 8), foreground="#64748b").pack(side=tk.LEFT)
-        self.log("[SEARCH DEBUG] PASO 11: Footer creado")
+        ttk.Label(pag_frame, text="Resultados/pág:", font=("Segoe UI", 8)).pack(side=tk.RIGHT, padx=5)
+        self.search_page_size_var = tk.StringVar(value="25")
+        ttk.Combobox(pag_frame, textvariable=self.search_page_size_var, 
+                    values=["10", "25", "50", "100"], state="readonly", width=5).pack(side=tk.RIGHT, padx=2)
+        self.search_page_size_var.trace("w", lambda *a: self._execute_kb_search())
         
-        # =================================================================
-        # PASO 12: EMPTY STATE (MENSAJE CUANDO NO HAY RESULTADOS)
-        # =================================================================
-        # Este Label se muestra/oculta según necesidad
-        self.search_empty_label = ttk.Label(results_panel, text="",
-                                           font=("Inter", 11), foreground="#64748b")
-        self.search_empty_label.pack(pady=20)
-        self.log("[SEARCH DEBUG] PASO 12: Empty state creado")
+        # ---- BARRA DE ESTADO ----
+        status_frame = ttk.Frame(result_panel)
+        status_frame.pack(fill=tk.X, pady=(5, 0))
         
-        # =================================================================
-        # PASO 13: BINDINGS GLOBALES
-        # =================================================================
-        # Escape para limpiar búsqueda
-        self.tab_search.bind('<Escape>', lambda e: self._clear_search_filters())
-        self.log("[SEARCH DEBUG] PASO 13: Bindings creados")
+        self.search_results_count = ttk.Label(status_frame, textvariable=self.search_results_label_var, 
+                                            font=("Segoe UI", 9), foreground="#64748b")
+        self.search_results_count.pack(side=tk.LEFT, padx=5)
+        self.search_time_label = ttk.Label(status_frame, textvariable=self.search_fts_time_var, 
+                                         font=("Segoe UI", 9), foreground="#94a3b8")
+        self.search_time_label.pack(side=tk.RIGHT, padx=5)
         
-        # =================================================================
-        # PASO 14: MOSTRAR MENSAJE INICIAL
-        # =================================================================
-        self._show_search_empty_state("Ingresa un término de búsqueda y presiona Enter o haz clic en BUSCAR")
+        # ---- PANEL DE DETALLE ----
+        self.search_detail_frame = ttk.LabelFrame(result_panel, text=" Detalle del Documento ")
+        self.search_detail_frame.pack(fill=tk.X, pady=(8, 0))
+        self.search_detail_text = tk.Text(self.search_detail_frame, height=5, wrap=tk.WORD, 
+                                        font=("Segoe UI", 9), bg="#f8fafc", borderwidth=0, state=tk.DISABLED)
+        self.search_detail_text.pack(fill=tk.X, padx=5, pady=5)
         
+        # Mensaje inicial
+        self._show_search_empty_state("Ingresa un término de búsqueda y presiona Enter o haz clic en Buscar")
         self.log("[SEARCH] Módulo de búsqueda avanzada KB cargado")
     
     # ========================================================================
@@ -5797,7 +5608,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             self.log(f"[SEARCH ERROR] Export fallido: {e}", "error")
 
     def setup_pending_videos_tab(self):
-        """Centro de Curación Masiva de Conocimiento."""
+        """Centro de Curación Masiva de Conocimiento — Rediseño v3.6.4."""
         if not hasattr(self, 'pending_tab_loaded') or not self.pending_tab_loaded:
             for widget in self.tab_pending_mass.winfo_children():
                 widget.destroy()
@@ -5812,210 +5623,160 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         main = ttk.Frame(self.tab_pending_mass)
         main.pack(fill=tk.BOTH, expand=True)
 
-        # --- PANEL SUPERIOR: FILTROS Y BUSQUEDA (Módulos 7, 9) ---
+        # --- HEADER: COMMAND PALETTE STYLE ---
         header = ttk.Frame(main)
-        header.pack(fill=tk.X, pady=(0, 15))
+        header.pack(fill=tk.X, pady=(0, 10))
 
-        # Búsqueda Instantánea (Módulo 9)
-        search_grp = ttk.LabelFrame(header, text=" 🔍 Búsqueda en Lista Local ", )
-        search_grp.pack(side=tk.LEFT, padx=(0, 15))
-        ttk.Entry(search_grp, textvariable=self.pending_search_var, width=35).pack()
-        self.pending_search_var.trace("w", lambda *a: self.filter_pending_videos())
+        # Fila 1: Búsqueda tipo Command Palette
+        search_row = ttk.Frame(header)
+        search_row.pack(fill=tk.X, pady=(0, 8))
+        ttk.Label(search_row, text="🔍", font=("Segoe UI", 14)).pack(side=tk.LEFT, padx=(0, 8))
+        search_entry = ttk.Entry(search_row, textvariable=self.pending_search_var, width=60, font=("Segoe UI", 12))
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4)
+        search_entry.bind("<KeyRelease>", lambda e: self.filter_pending_videos())
+        ttk.Button(search_row, text="🌐 Validar", command=self.validate_online_selected, bootstyle="info-outline", width=12).pack(side=tk.RIGHT, padx=4)
+        ttk.Button(search_row, text="📤 CSV", command=self.export_pending_to_csv, bootstyle="success-outline", width=8).pack(side=tk.RIGHT, padx=4)
+        ttk.Button(search_row, text="🔄 Sinc.", command=self.load_pending_videos, bootstyle="warning-outline", width=8).pack(side=tk.RIGHT, padx=4)
 
-        # Filtro de Fecha (Módulo 7)
-        date_grp = ttk.LabelFrame(header, text=" 📅 Filtro Temporal ", )
-        date_grp.pack(side=tk.LEFT, padx=(0, 15))
-        self.pending_year_var = tk.StringVar(value="Todos")
-        years = ["Todos", "2024", "2025", "2026"]
-        ttk.Combobox(date_grp, textvariable=self.pending_year_var, values=years, state="readonly", width=10).pack()
+        # Fila 2: Filtros compactos como pills
+        filters_row = ttk.Frame(header)
+        filters_row.pack(fill=tk.X)
+
+        # Grupo Fecha
+        date_lf = ttk.LabelFrame(filters_row, text="📅 Fecha", padding=(6, 2))
+        date_lf.pack(side=tk.LEFT, padx=3)
+        ttk.Combobox(date_lf, textvariable=self.pending_year_var, values=["Todos", "2024", "2025", "2026"], state="readonly", width=8).pack(side=tk.LEFT, padx=1)
+        ttk.Combobox(date_lf, textvariable=self.pending_month_var, values=["Todos", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], state="readonly", width=9).pack(side=tk.LEFT, padx=1)
         self.pending_year_var.trace("w", lambda *a: self.filter_pending_videos())
-        
-        # Módulo 32: Filtro de Mes
-        months = ["Todos", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-        ttk.Combobox(date_grp, textvariable=self.pending_month_var, values=months, state="readonly", width=10).pack()
         self.pending_month_var.trace("w", lambda *a: self.filter_pending_videos())
 
-        # Pilar 6: Filtros de Integración KDP (Módulos 51, 53, 54, 59)
-        kdp_filters_grp = ttk.LabelFrame(header, text=" 🚀 Filtros KDP ", )
-        kdp_filters_grp.pack(side=tk.LEFT, padx=(0, 15))
+        # Grupo Validación
+        val_lf = ttk.LabelFrame(filters_row, text="🛡️ Validación", padding=(6, 2))
+        val_lf.pack(side=tk.LEFT, padx=3)
+        ttk.Checkbutton(val_lf, text="No Proc.", variable=self.pending_select_non_processed_var, command=self.filter_pending_videos).pack(side=tk.LEFT)
+        ttk.Checkbutton(val_lf, text="Oc.Proc.", variable=self.pending_hide_processed_var, command=self.filter_pending_videos).pack(side=tk.LEFT, padx=2)
+        ttk.Checkbutton(val_lf, text="Oc.Cola", variable=self.pending_hide_queued_var, command=self.filter_pending_videos).pack(side=tk.LEFT)
+        ttk.Checkbutton(val_lf, text="Oc.KB", variable=self.pending_hide_kb_var, command=self.filter_pending_videos).pack(side=tk.LEFT, padx=2)
+        ttk.Checkbutton(val_lf, text="Oc.Visto", variable=self.pending_hide_viewed_var, command=self.filter_pending_videos).pack(side=tk.LEFT)
 
-        # Módulo 51: Asignación Automática de Categoría
-        ttk.Label(kdp_filters_grp, text="Categoría KDP:").pack(side=tk.LEFT, padx=5)
-        ttk.Combobox(kdp_filters_grp, textvariable=self.pending_kdp_category_filter_var,
-                     values=["Todos"] + self.kdp_categories, state="readonly", width=25).pack(side=tk.LEFT)
+        # Grupo KDP
+        kdp_lf = ttk.LabelFrame(filters_row, text="🚀 KDP", padding=(6, 2))
+        kdp_lf.pack(side=tk.LEFT, padx=3)
+        ttk.Combobox(kdp_lf, textvariable=self.pending_kdp_category_filter_var, values=["Todos"] + self.kdp_categories, state="readonly", width=18).pack(side=tk.LEFT, padx=1)
+        ttk.Combobox(kdp_lf, textvariable=self.pending_soe_role_filter_var, values=["Todos"] + self.soe_roles, state="readonly", width=12).pack(side=tk.LEFT, padx=1)
+        ttk.Combobox(kdp_lf, textvariable=self.pending_strict_language_filter_var, values=["Todos", "es", "en", "fr", "de"], state="readonly", width=6).pack(side=tk.LEFT, padx=1)
+        ttk.Checkbutton(kdp_lf, text="Excl.Comp.", variable=self.pending_exclude_competitors_var, command=self.filter_pending_videos).pack(side=tk.LEFT, padx=2)
         self.pending_kdp_category_filter_var.trace("w", lambda *a: self.filter_pending_videos())
-
-        # Módulo 53: Priorización por Rol SOE
-        ttk.Label(kdp_filters_grp, text="Rol SOE:").pack(side=tk.LEFT, padx=10)
-        ttk.Combobox(kdp_filters_grp, textvariable=self.pending_soe_role_filter_var,
-                     values=["Todos"] + self.soe_roles, state="readonly", width=15).pack(side=tk.LEFT)
         self.pending_soe_role_filter_var.trace("w", lambda *a: self.filter_pending_videos())
-
-        # Módulo 54: Exclusión de Competencia Directa
-        ttk.Checkbutton(kdp_filters_grp, text="Excluir Competencia",
-                       variable=self.pending_exclude_competitors_var, command=self.filter_pending_videos).pack(side=tk.LEFT, padx=10)
-
-        # Módulo 59: Filtro de Idioma Estricto
-        ttk.Label(kdp_filters_grp, text="Idioma:").pack(side=tk.LEFT, padx=10)
-        ttk.Combobox(kdp_filters_grp, textvariable=self.pending_strict_language_filter_var,
-                     values=["Todos", "es", "en", "fr", "de"], state="readonly", width=10).pack(side=tk.LEFT)
         self.pending_strict_language_filter_var.trace("w", lambda *a: self.filter_pending_videos())
 
-        # Pilar 2: Filtros de Validación (Módulos 11-14)
-        validation_grp = ttk.LabelFrame(header, text=" 🛡️ Filtros de Validación ", )
-        validation_grp.pack(side=tk.LEFT, padx=(0, 15))
-        
-        # Módulo 31: Seleccionar Solo "No Procesados"
-        ttk.Checkbutton(validation_grp, text="Solo No Procesados", variable=self.pending_select_non_processed_var,
-                       command=self.filter_pending_videos).pack(side=tk.TOP, anchor=tk.W, pady=2)
-
-        self.pending_hide_processed_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(validation_grp, text="Ocultar Procesados", variable=self.pending_hide_processed_var, 
-                       command=self.filter_pending_videos).pack(side=tk.TOP, anchor=tk.W, pady=2)
-        
-        self.pending_hide_queued_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(validation_grp, text="Ocultar en Cola", variable=self.pending_hide_queued_var, 
-                       command=self.filter_pending_videos).pack(side=tk.TOP, anchor=tk.W, pady=2)
-
-        self.pending_hide_kb_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(validation_grp, text="Ocultar en KB", variable=self.pending_hide_kb_var, 
-                       command=self.filter_pending_videos).pack(side=tk.TOP, anchor=tk.W, pady=2)
-        
-        # Módulo 14: Filtro de "Vistos/Leídos"
-        ttk.Checkbutton(validation_grp, text="Ocultar Vistos/Leídos", variable=self.pending_hide_viewed_var, 
-                       command=self.filter_pending_videos).pack(side=tk.TOP, anchor=tk.W, pady=2)
-        
-        # Pilar 4: Selección Masiva Inteligente (Módulos 33-35)
-        selection_grp = ttk.LabelFrame(header, text=" 🧠 Selección Inteligente ", )
-        selection_grp.pack(side=tk.LEFT, padx=(0, 15))
-
-        # Módulo 33: Duración Mínima
-        ttk.Label(selection_grp, text="Duración Mín. (min):").pack(side=tk.LEFT, padx=5)
-        ttk.Spinbox(selection_grp, from_=0, to=300, textvariable=self.pending_min_duration_var, width=5,
-                   command=self.filter_pending_videos).pack(side=tk.LEFT)
-
-        # Módulo 34: Excluir Palabras Clave Globales
-        ttk.Label(selection_grp, text="Excluir Títulos (coma):").pack(side=tk.LEFT, padx=10)
-        ttk.Entry(selection_grp, textvariable=self.pending_exclude_keywords_var, width=20).pack(side=tk.LEFT)
+        # Grupo Selección Inteligente
+        sel_lf = ttk.LabelFrame(filters_row, text="🧠 Selección", padding=(6, 2))
+        sel_lf.pack(side=tk.LEFT, padx=3)
+        ttk.Label(sel_lf, text="Min:").pack(side=tk.LEFT)
+        ttk.Spinbox(sel_lf, from_=0, to=300, textvariable=self.pending_min_duration_var, width=4, command=self.filter_pending_videos).pack(side=tk.LEFT, padx=2)
+        ttk.Label(sel_lf, text="Excluir:").pack(side=tk.LEFT, padx=(6, 0))
+        ttk.Entry(sel_lf, textvariable=self.pending_exclude_keywords_var, width=12).pack(side=tk.LEFT, padx=2)
+        ttk.Label(sel_lf, text="Incluir:").pack(side=tk.LEFT, padx=(4, 0))
+        ttk.Entry(sel_lf, textvariable=self.pending_include_keywords_var, width=12).pack(side=tk.LEFT, padx=2)
         self.pending_exclude_keywords_var.trace("w", lambda *a: self.filter_pending_videos())
-
-        # Módulo 35: Incluir Solo Títulos con Keywords KDP
-        ttk.Label(selection_grp, text="Incluir Títulos (coma):").pack(side=tk.LEFT, padx=10)
-        ttk.Entry(selection_grp, textvariable=self.pending_include_keywords_var, width=20).pack(side=tk.LEFT)
         self.pending_include_keywords_var.trace("w", lambda *a: self.filter_pending_videos())
 
-        # Pilar 3: Throttling & Red (Módulo 26)
-        throttle_grp = ttk.LabelFrame(header, text=" 🛡️ Throttling (Pilar 3) ", )
-        throttle_grp.pack(side=tk.LEFT, padx=(0, 15))
-        
-        self.massive_low_priority_var = tk.BooleanVar(value=True)
-        ttk.Checkbutton(throttle_grp, text="Prioridad Background", 
-                       variable=self.massive_low_priority_var).pack(side=tk.LEFT, padx=5)
+        # Grupo Throttling
+        thr_lf = ttk.LabelFrame(filters_row, text="⚡ Throttle", padding=(6, 2))
+        thr_lf.pack(side=tk.LEFT, padx=3)
+        ttk.Checkbutton(thr_lf, text="Background", variable=self.massive_low_priority_var).pack(side=tk.LEFT)
 
-        # Contenedor superior para botones (derecha)
-        header_btn_container = ttk.Frame(header)
-        header_btn_container.pack(side=tk.RIGHT, padx=5)
-
-        # Agrupar botones con pady para evitar superposición vertical
-        ttk.Button(header_btn_container, text="🌐 Validar Disponibilidad", command=self.validate_online_selected, bootstyle="info").pack(pady=2)
-        ttk.Button(header_btn_container, text="📤 Exportar Metadata (CSV)", command=self.export_pending_to_csv, bootstyle="success").pack(pady=2)
-        ttk.Button(header_btn_container, text="🔄 Sincronizar DB", command=self.load_pending_videos, bootstyle="warning").pack(pady=2)
-
-        # --- CUERPO: TREEVIEW VIRTUALIZADO + PREVIEW (Módulos 1, 3, 4, 8) ---
+        # --- CUERPO: TREEVIEW CON ZEBRA STRIPING + PREVIEW ---
         body_paned = tk.PanedWindow(main, orient=tk.HORIZONTAL)
         body_paned.pack(fill=tk.BOTH, expand=True)
 
         # Panel Izquierdo: Lista de Videos
         list_container = ttk.Frame(body_paned)
-        body_paned.add(list_container)
+        body_paned.add(list_container, stretch="always", width=600)
 
         cols = ("id", "title", "channel", "duration", "date", "status")
-        self.pending_tree = ttk.Treeview(list_container, columns=cols, show="headings", height=18, style="Modern.Treeview")
-        self.pending_tree = ttk.Treeview(list_container, columns=cols, show="headings", height=18)
+        self.pending_tree = ttk.Treeview(list_container, columns=cols, show="headings", height=20)
         
-        # Ordenamiento por Duración y Fecha (Módulo 8)
         self.pending_tree.heading("id", text="ID")
         self.pending_tree.heading("title", text="Título del Contenido")
         self.pending_tree.heading("channel", text="Canal Origen")
-        self.pending_tree.heading("duration", text="Duración ⏱️", command=lambda: self.sort_pending_by("duration"))
-        self.pending_tree.heading("date", text="Publicación 📅", command=lambda: self.sort_pending_by("date"))
-        self.pending_tree.heading("status", text="Estado Validación 🛡️")
+        self.pending_tree.heading("duration", text="Duración", command=lambda: self.sort_pending_by("duration"))
+        self.pending_tree.heading("date", text="Publicación", command=lambda: self.sort_pending_by("date"))
+        self.pending_tree.heading("status", text="Estado")
 
-        self.pending_tree.column("id", width=110, stretch=False)
-        self.pending_tree.column("duration", width=100, anchor="center")
-        self.pending_tree.column("date", width=120, anchor="center")
-        self.pending_tree.column("status", width=180)
+        self.pending_tree.column("id", width=100, stretch=False)
+        self.pending_tree.column("title", width=250, stretch=True)
+        self.pending_tree.column("channel", width=150, stretch=False)
+        self.pending_tree.column("duration", width=80, anchor="center", stretch=False)
+        self.pending_tree.column("date", width=100, anchor="center", stretch=False)
+        self.pending_tree.column("status", width=140, stretch=False)
         self.pending_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        # Scroll Infinito (Módulo 3)
         sb = ttk.Scrollbar(list_container, orient=tk.VERTICAL, command=self.pending_tree.yview)
         self.pending_tree.configure(yscrollcommand=sb.set)
         sb.pack(side=tk.RIGHT, fill=tk.Y)
         self.pending_tree.bind("<MouseWheel>", self.check_pending_scroll)
-        self.pending_tree.bind("<<TreeviewSelect>>", self.on_pending_video_select) # Módulo 4
-        self.pending_tree.bind("<<TreeviewSelect>>", self.on_pending_selection_change) # Módulo 39, 40
+        self.pending_tree.bind("<<TreeviewSelect>>", lambda e: [self.on_pending_video_select(e), self.on_pending_selection_change(e)])
 
-        # Módulo 36: Selección Inversa
-        ttk.Button(list_container, text="🔄 Selección Inversa", command=self.invert_pending_selection, bootstyle="info").pack(side=tk.BOTTOM, pady=5)
-        
-        ttk.Button(list_container, text="💾 Guardar Selección (Grupo)", command=self.save_pending_selection_group, bootstyle="success").pack(side=tk.BOTTOM, pady=5)
+        # Botones bajo el treeview
+        btn_row = ttk.Frame(list_container)
+        btn_row.pack(fill=tk.X, pady=4)
+        ttk.Button(btn_row, text="🔄 Invertir Selección", command=self.invert_pending_selection, bootstyle="info-outline").pack(side=tk.LEFT, padx=2)
+        ttk.Button(btn_row, text="💾 Guardar Grupo", command=self.save_pending_selection_group, bootstyle="success-outline").pack(side=tk.LEFT, padx=2)
+        ttk.Button(btn_row, text="➕ Buffer +", command=self.load_more_pending_size, bootstyle="secondary-outline").pack(side=tk.RIGHT, padx=2)
 
+        # Aplicar zebra striping después de poblar datos
+        self.pending_tree.bind("<<TreeviewOpen>>", lambda e: self._apply_zebra_striping(self.pending_tree), add="+")
+        self.root.after(100, lambda: self._apply_zebra_striping(self.pending_tree) if self.pending_tree.get_children() else None)
 
-        self.pending_tree.bind("<<TreeviewSelect>>", self.on_pending_video_select)
-
-        # Panel Derecho: Vista Previa (Módulo 4: Cache de Miniaturas)
-        self.pending_preview_frame = ttk.LabelFrame(body_paned, text=" 👁️ Vista Previa (Módulo 4) ", )
-        body_paned.add(self.pending_preview_frame)
+        # Panel Derecho: Vista Previa
+        self.pending_preview_frame = ttk.LabelFrame(body_paned, text=" 👁️ Vista Previa ", padding=8)
+        body_paned.add(self.pending_preview_frame, stretch="always", width=350)
 
         self.pending_thumb_lbl = ttk.Label(self.pending_preview_frame, text="Selecciona un video\npara ver miniatura", 
-                                         anchor="center", justify=tk.CENTER)
-        self.pending_thumb_lbl.pack(pady=20, fill=tk.X, expand=False)
+                                         anchor="center", justify=tk.CENTER, font=("Segoe UI", 10))
+        self.pending_thumb_lbl.pack(pady=10, fill=tk.X)
 
-        self.pending_info_txt = tk.Text(self.pending_preview_frame, height=12, wrap=tk.WORD, 
-                                      font=("Segoe UI", 9), bg=main.winfo_toplevel().cget("bg"), 
-                                      borderwidth=0, state=tk.DISABLED)
+        self.pending_info_txt = tk.Text(self.pending_preview_frame, height=10, wrap=tk.WORD, 
+                                      font=("Segoe UI", 9), borderwidth=1, relief=tk.FLAT, state=tk.DISABLED)
+        self.pending_info_txt.pack(fill=tk.BOTH, expand=True, pady=(5, 0))
 
-        # Módulo 39 & 40: Confirmación de Volumen y Estimación de Espacio
-        selection_stats_frame = ttk.Frame(self.pending_preview_frame)
-        selection_stats_frame.pack(fill=tk.X, pady=(10, 0))
-        ttk.Label(selection_stats_frame, textvariable=self.pending_selected_count_var, font=("Segoe UI", 9, "bold")).pack(anchor=tk.W)
-        ttk.Label(selection_stats_frame, textvariable=self.pending_estimated_size_var, font=("Segoe UI", 9)).pack(anchor=tk.W)
-        ttk.Button(selection_stats_frame, text="📥 Añadir Seleccionados a Cola", command=self.add_selected_pending_to_queue,
-                   style="Success.TButton").pack(fill=tk.X, pady=5)
+        # Stats de selección
+        sel_stats = ttk.Frame(self.pending_preview_frame)
+        sel_stats.pack(fill=tk.X, pady=(8, 0))
+        ttk.Label(sel_stats, textvariable=self.pending_selected_count_var, font=("Segoe UI", 9, "bold")).pack(anchor=tk.W)
+        ttk.Label(sel_stats, textvariable=self.pending_estimated_size_var, font=("Segoe UI", 9)).pack(anchor=tk.W)
+        ttk.Button(sel_stats, text="📥 Añadir a Cola", command=self.add_selected_pending_to_queue,
+                   bootstyle="success", width=25).pack(fill=tk.X, pady=4)
 
-        # --- Pilar 1 IA: Análisis Semántico (Módulos 1-10) ---
-        ai_frame = ttk.LabelFrame(self.pending_preview_frame, text=" 🤖 Inteligencia Artificial (Ollama) ", )
-        ai_frame.pack(fill=tk.X, pady=(10, 0))
-        self.btn_ai_analyze_video = ttk.Button(ai_frame, text="🧪 EJECUTAR COGNICIÓN SEMÁNTICA", 
-                                             command=self.run_ia_video_analysis, style="Primary.TButton")
-        self.btn_ai_analyze_video.pack(fill=tk.X, pady=(0, 5))
-        self.ai_results_txt = scrolledtext.ScrolledText(ai_frame, height=10, font=("Segoe UI", 9), 
-                                                       wrap=tk.WORD, state=tk.DISABLED, bg="#f8fafc", borderwidth=0)
+        # IA Section
+        ai_frame = ttk.LabelFrame(self.pending_preview_frame, text=" 🤖 IA (Ollama) ", padding=4)
+        ai_frame.pack(fill=tk.X, pady=(8, 0))
+        self.btn_ai_analyze_video = ttk.Button(ai_frame, text="🧪 Cognición Semántica", 
+                                             command=self.run_ia_video_analysis, bootstyle="primary")
+        self.btn_ai_analyze_video.pack(fill=tk.X, pady=(0, 4))
+        self.ai_results_txt = tk.Text(ai_frame, height=6, font=("Segoe UI", 9), wrap=tk.WORD, state=tk.DISABLED, 
+                                    bg="#f8fafc", borderwidth=1, relief=tk.FLAT)
         self.ai_results_txt.pack(fill=tk.X)
 
-        self.pending_info_txt.pack(fill=tk.BOTH, expand=True)
+        # --- FOOTER: PAGINACIÓN Y PROGRESO ---
+        footer = ttk.Frame(main)
+        footer.pack(fill=tk.X, pady=(8, 0))
 
-        # --- FOOTER: PAGINACIÓN Y CONTROL (Módulos 2, 5, 6) ---
-        footer = ttk.Frame(main, padding=(0, 10))
-        footer.pack(fill=tk.X)
-
-        # Paginación (Módulo 2)
         pag_frame = ttk.Frame(footer)
         pag_frame.pack(side=tk.LEFT)
-        ttk.Button(pag_frame, text="◀", width=4, command=lambda: self.change_pending_page(-1), bootstyle="secondary").pack(side=tk.LEFT)
-        self.pending_page_lbl = ttk.Label(pag_frame, text="Pág. 1", font=("Segoe UI", 9, "bold"), padding=(10, 0))
+        ttk.Button(pag_frame, text="◀", width=3, command=lambda: self.change_pending_page(-1), bootstyle="secondary").pack(side=tk.LEFT)
+        self.pending_page_lbl = ttk.Label(pag_frame, text="Pág. 1", font=("Segoe UI", 9, "bold"), padding=(8, 0))
         self.pending_page_lbl.pack(side=tk.LEFT)
-        ttk.Button(pag_frame, text="▶", width=4, command=lambda: self.change_pending_page(1), bootstyle="secondary").pack(side=tk.LEFT)
-        
-        ttk.Button(footer, text="➕ Aumentar Buffer de Carga", command=self.load_more_pending_size, bootstyle="info").pack(side=tk.LEFT, padx=30)
+        ttk.Button(pag_frame, text="▶", width=3, command=lambda: self.change_pending_page(1), bootstyle="secondary").pack(side=tk.LEFT)
 
-        # Estado y Progreso (Módulo 5)
-        self.pending_progress = ttk.Progressbar(footer, mode='determinate', length=200)
-        self.pending_progress.pack(side=tk.RIGHT, padx=5)
-        self.pending_stat_lbl = ttk.Label(footer, text="Consultando base de datos...", foreground="#94a3b8")
-        self.pending_stat_lbl.pack(side=tk.RIGHT, padx=15)
+        self.pending_progress = ttk.Progressbar(footer, mode='determinate', length=180)
+        self.pending_progress.pack(side=tk.RIGHT, padx=6)
+        self.pending_stat_lbl = ttk.Label(footer, text="Consultando base de datos...", foreground="#94a3b8", font=("Segoe UI", 9))
+        self.pending_stat_lbl.pack(side=tk.RIGHT, padx=10)
 
-        # Inicializar Cache de Miniaturas (Módulo 4)
+        # Inicializar Cache de Miniaturas
         self.thumb_cache_dir = Path(self.base_dir) / "data" / "thumbnails"
         self.thumb_cache_dir.mkdir(parents=True, exist_ok=True)
 
@@ -6658,14 +6419,31 @@ Descripción: {video.get('description', '')[:800]}
         self.status_var.set(stat_text)
         self.root.after(2000, self._update_system_stats)
 
+    def _get_bg_color(self, widget):
+        """Detecta el color de fondo del tema actual (claro/oscuro)."""
+        try:
+            return widget.winfo_toplevel().cget("bg")
+        except Exception:
+            return "#f8fafc"
+
+    def _apply_zebra_striping(self, tree, even_color="#f1f5f9", odd_color="#ffffff"):
+        """Aplica zebra striping a un Treeview existente."""
+        style = ttk.Style()
+        style.configure("Zebra.Treeview", rowheight=30)
+        style.map("Zebra.Treeview",
+                  background=[("selected", style.lookup("Treeview", "background", ["selected"]) or "#3b82f6")])
+        tree.configure(style="Zebra.Treeview")
+        for i, item in enumerate(tree.get_children()):
+            tag = "even" if i % 2 == 0 else "odd"
+            tree.item(item, tags=(tag,))
+        tree.tag_configure("even", background=even_color)
+        tree.tag_configure("odd", background=odd_color)
+        tree.tag_configure("selected", background="#3b82f6", foreground="white")
+
     def start_observability(self):
         """Inicia el ciclo de monitoreo en tiempo real."""
         self._update_system_stats()
         self.log("🚀 Monitoreo de Fase 3 iniciado.")
-        footer_search = ttk.Frame(search_main)
-        footer_search.pack(fill=tk.X, pady=(10, 0))
-        ttk.Label(footer_search, text="Tip: Usa palabras clave como 'seguridad', 'procedimiento' o 'error' para filtrar el conocimiento.", 
-                  font=("Inter", 8, "italic"), foreground="#94a3b8").pack(side=tk.LEFT)
 
     # --- Funcionalidades ---
 
@@ -10861,7 +10639,6 @@ Descripción: {video.get('description', '')[:800]}
                 btn = ttk.Button(
                     self.nav_scroll_frame,
                     text=f"  {label}",
-                    style="link", # Se usará highlight en _switch_tab
                     style="link",
                     command=lambda i=idx: self._switch_tab(i)
                 )
@@ -11318,7 +11095,7 @@ Descripción: {video.get('description', '')[:800]}
     # ==================== DAHSBOARD EXTENSION (v2.4) ====================
     
     def setup_dashboard_tab(self):
-        """Configura la pestaña de Dashboard Web."""
+        """Dashboard Web — Panel de control tipo admin v3.6.4."""
         if not hasattr(self, 'dashboard_tab_loaded') or not self.dashboard_tab_loaded:
             for widget in self.tab_dashboard.winfo_children():
                 widget.destroy()
@@ -11332,82 +11109,99 @@ Descripción: {video.get('description', '')[:800]}
         
         frame = ttk.Frame(self.tab_dashboard)
         frame.pack(fill=tk.BOTH, expand=True)
-        
-        # Header
-        ttk.Label(frame, text="📊 Dashboard Web Remoto v2.5.3", font=("Segoe UI", 18, "bold")).pack(pady=(0, 10))
-        ttk.Label(frame, text="Monitorea el estado de tu sistema Enterprise Platinum desde cualquier dispositivo.", 
-                 font=("Segoe UI", 11), foreground="gray").pack(pady=(0, 30))
-        
-        # Info Server
-        info_frame = ttk.LabelFrame(frame, text=" Estado del Servidor ", )
-        info_frame.pack(fill=tk.X, pady=(0, 20))
-        
-        url_label = ttk.Label(info_frame, text="http://localhost:7000", 
-                               font=("Consolas", 14, "bold"), foreground="#3b82f6", cursor="hand2")
-        url_label.pack(pady=10)
-        
-        def get_dashboard_url():
-            dashboard_config = self.settings.get("dashboard", {})
-            port = dashboard_config.get("port", 7000)
-            return f"http://127.0.0.1:{port}"
-        
-        url_label.bind("<Button-1>", lambda e: self.open_url(get_dashboard_url()))
-        
-        # Control Server
-        btn_frame = ttk.Frame(frame)
-        btn_frame.pack(pady=20)
-        
-        # ==================== INICIO MÓDULO: DASHBOARD TAB CENTRALIZADO ====================
-        # DEFINIR WIDGETS PRIMERO (antes de funciones que los usan)
-        status_lbl = ttk.Label(btn_frame, text="⚫ Servidor Detenido", font=("Segoe UI", 10))
-        status_lbl.pack(pady=5)
-        
-        btn_server = ttk.Button(btn_frame, text="▶️ Iniciar Servidor Web", style="Success.TButton", width=25)
-        btn_server.pack(pady=5)
-        
-        # ==================== [INI] FUNCIONALIDAD: TOGGLE SERVER LOGIC (FIX-005) ====================
-        def toggle_server():
-            # Verificación de estado basada en la bandera de actividad real del servicio
-            is_running = getattr(self, 'dashboard_active', False)
 
+        # --- HEADER ---
+        header = ttk.Frame(frame)
+        header.pack(fill=tk.X, pady=(0, 16))
+        ttk.Label(header, text="📊 Dashboard Web", font=("Segoe UI", 18, "bold")).pack(side=tk.LEFT)
+        ttk.Label(header, text="Monitoreo Enterprise — Estado del Sistema", 
+                 font=("Segoe UI", 10), foreground="#94a3b8").pack(side=tk.LEFT, padx=(12, 0))
+
+        # --- TARJETAS DE MÉTRICAS (fila superior) ---
+        metrics_frame = ttk.Frame(frame)
+        metrics_frame.pack(fill=tk.X, pady=(0, 16))
+
+        def _make_metric_card(parent, title, value, accent):
+            card = ttk.LabelFrame(parent, text=f" {title} ", padding=(12, 8), width=200)
+            card.pack(side=tk.LEFT, padx=6, fill=tk.X, expand=True)
+            card.pack_propagate(False)
+            lbl = ttk.Label(card, text=value, font=("Segoe UI", 16, "bold"), foreground=accent)
+            lbl.pack(anchor=tk.W)
+            return card, lbl
+
+        # Recopilar métricas
+        cpu = getattr(psutil, 'cpu_percent', lambda: 0)() if psutil else 0
+        ram = getattr(psutil, 'virtual_memory', lambda: type('obj', (object,), {'percent': 0}))().percent if psutil else 0
+        db_size = 0
+        if self.db_manager and hasattr(self.db_manager, 'db_path') and os.path.exists(self.db_manager.db_path):
+            db_size = os.path.getsize(self.db_manager.db_path) / (1024 * 1024)
+
+        _make_metric_card(metrics_frame, "CPU", f"{cpu:.0f}%", "#3b82f6")
+        _make_metric_card(metrics_frame, "RAM", f"{ram:.0f}%", "#10b981")
+        _make_metric_card(metrics_frame, "DB", f"{db_size:.1f} MB", "#8b5cf6")
+        queue_count = len(getattr(self, 'download_queue', []))
+        _make_metric_card(metrics_frame, "Cola", str(queue_count), "#f59e0b")
+
+        # --- SERVER STATUS + CONTROL ---
+        server_frame = ttk.LabelFrame(frame, text=" 🌐 Servidor Web Remoto ", padding=12)
+        server_frame.pack(fill=tk.X, pady=(0, 16))
+
+        # Fila: URL + Status
+        row1 = ttk.Frame(server_frame)
+        row1.pack(fill=tk.X, pady=(0, 8))
+        ttk.Label(row1, text="URL:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(0, 8))
+        url_label = ttk.Label(row1, text="http://localhost:7000", font=("Consolas", 13, "bold"), 
+                             foreground="#3b82f6", cursor="hand2")
+        url_label.pack(side=tk.LEFT)
+        url_label.bind("<Button-1>", lambda e: self.open_url(
+            f"http://127.0.0.1:{self.settings.get('dashboard', {}).get('port', 7000)}"))
+
+        status_lbl = ttk.Label(row1, text="⚫ Detenido", font=("Segoe UI", 10), foreground="#94a3b8")
+        status_lbl.pack(side=tk.RIGHT, padx=5)
+
+        # Fila: Botón de control
+        row2 = ttk.Frame(server_frame)
+        row2.pack(fill=tk.X)
+        btn_server = ttk.Button(row2, text="▶️ Iniciar Servidor Web", bootstyle="success", width=28)
+        btn_server.pack(side=tk.LEFT, padx=(0, 8))
+
+        ttk.Button(row2, text="🌐 Abrir en Navegador", 
+                  command=lambda: self.open_url(f"http://127.0.0.1:{self.settings.get('dashboard', {}).get('port', 7000)}"),
+                  bootstyle="secondary-outline").pack(side=tk.LEFT)
+
+        # Lógica toggle
+        def toggle_server():
+            is_running = getattr(self, 'dashboard_active', False)
             if not is_running:
-                # --- Inicio de Servidor ---
                 success, msg = self.start_dashboard_server()
                 if success:
-                    btn_server.config(text="⏹️ Detener Servidor Web", style="Danger.TButton")
-                    status_lbl.config(text=f"🟢 Servidor en {msg}", foreground="#10b981")
+                    btn_server.config(text="⏹️ Detener Servidor Web", bootstyle="danger")
+                    status_lbl.config(text=f"🟢 {msg}", foreground="#10b981")
                     url_label.config(text=msg)
-                    # Auto-abrir navegador
                     import threading
                     threading.Timer(1.5, lambda: self.open_url(msg)).start()
-                    ToastNotification.show(self.root, f"Dashboard iniciado en {msg}", "success")
                 else:
                     messagebox.showerror("Error de Dashboard", msg)
             else:
-                # --- Parada de Servidor ---
-                success, msg = self.stop_dashboard_server()
-                btn_server.config(text="▶️ Iniciar Servidor Web", style="Success.TButton")
-                status_lbl.config(text="⚫ Servidor Detenido", foreground="gray")
+                self.stop_dashboard_server()
+                btn_server.config(text="▶️ Iniciar Servidor Web", bootstyle="success")
+                status_lbl.config(text="⚫ Detenido", foreground="#94a3b8")
                 url_label.config(text="http://localhost:7000")
-                ToastNotification.show(self.root, "Dashboard Web Detenido", "info")
-        # ==================== [END] FUNCIONALIDAD: TOGGLE SERVER LOGIC (FIX-005) ====================
-        
-        # Asignar comando DESPUÉS de definir toggle_server
+
         btn_server.config(command=toggle_server)
-        
-        # Verificar si ya hay un servidor corriendo en el puerto
+
+        # Verificar puerto
         def is_port_in_use(port):
             import socket
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 return s.connect_ex(('localhost', port)) == 0
-        
-        dashboard_config = self.settings.get("dashboard", {})
-        default_port = dashboard_config.get("port", 7000)
+
+        default_port = self.settings.get("dashboard", {}).get("port", 7000)
         if is_port_in_use(default_port):
-            btn_server.config(text="⏹️ Detener Servidor Web", style="Danger.TButton")
-            status_lbl.config(text="🟢 Puerto en uso (ya activo)", foreground="#10b981")
+            btn_server.config(text="⏹️ Detener Servidor Web", bootstyle="danger")
+            status_lbl.config(text="🟢 Activo", foreground="#10b981")
+            url_label.config(text=f"http://127.0.0.1:{default_port}")
             self.dashboard_active = True
-        # ==================== FIN MÓDULO: DASHBOARD TAB ====================
 
     # ==================== INICIO MÓDULO: DASHBOARD SERVER CENTRALIZADO ====================
     def get_extended_dashboard_stats(self):
