@@ -1,5 +1,12 @@
 import tkinter as tk
 
+# Importar sistema de diseño UI/UX Phase 4
+try:
+    from app.core.design_system import design_tokens
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 class ToastNotification:
     """Sistema de notificaciones toast modernas"""
     
@@ -19,13 +26,22 @@ class ToastNotification:
         toast.wm_overrideredirect(True)
         toast.attributes('-topmost', True)
         
-        # Colores según tipo
-        colors = {
-            'success': {'bg': '#10b981', 'fg': 'white', 'icon': '✓'},
-            'error': {'bg': '#ef4444', 'fg': 'white', 'icon': '✕'},
-            'warning': {'bg': '#f59e0b', 'fg': 'white', 'icon': '⚠'},
-            'info': {'bg': '#3b82f6', 'fg': 'white', 'icon': 'ℹ'}
-        }
+        # Colores según tipo - UI/UX Phase 4 Design Tokens
+        if DESIGN_SYSTEM_AVAILABLE:
+            colors = {
+                'success': {'bg': design_tokens.get_color('success'), 'fg': 'white', 'icon': '✓'},
+                'error': {'bg': design_tokens.get_color('error'), 'fg': 'white', 'icon': '✕'},
+                'warning': {'bg': design_tokens.get_color('warning'), 'fg': 'white', 'icon': '⚠'},
+                'info': {'bg': design_tokens.get_color('primary'), 'fg': 'white', 'icon': 'ℹ'}
+            }
+        else:
+            # Fallback to original colors
+            colors = {
+                'success': {'bg': '#10b981', 'fg': 'white', 'icon': '✓'},
+                'error': {'bg': '#ef4444', 'fg': 'white', 'icon': '✕'},
+                'warning': {'bg': '#f59e0b', 'fg': 'white', 'icon': '⚠'},
+                'info': {'bg': '#3b82f6', 'fg': 'white', 'icon': 'ℹ'}
+            }
         
         color_scheme = colors.get(type, colors['info'])
         
@@ -36,13 +52,14 @@ class ToastNotification:
         # Icono
         icon_label = tk.Label(frame, text=color_scheme['icon'], 
                              bg=color_scheme['bg'], fg=color_scheme['fg'],
-                             font=("Segoe UI", 14, "bold"))
+                             font=design_tokens.get_font("xl", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 14, "bold"))
         icon_label.pack(side=tk.LEFT, padx=(0, 10))
         
         # Mensaje
         msg_label = tk.Label(frame, text=message, 
                             bg=color_scheme['bg'], fg=color_scheme['fg'],
-                            font=("Segoe UI", 10), wraplength=300)
+                            font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10), 
+                            wraplength=300)
         msg_label.pack(side=tk.LEFT)
         
         # Posicionar en esquina superior derecha

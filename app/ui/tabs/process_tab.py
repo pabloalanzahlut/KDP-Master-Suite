@@ -17,6 +17,14 @@ from app.ui.components.tooltips import ToolTip
 from app.ui.components.progress_panel import ProgressPanel, BatchProgressManager
 from app.services.processing_service import ProcessingService
 
+# Importar sistema de diseño UI/UX Phase 4
+try:
+    from app.core.design_system import design_tokens
+    from app.core.stat_card import create_stat_card
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_process_tab(self):
     """Configura la pestaña de procesamiento."""

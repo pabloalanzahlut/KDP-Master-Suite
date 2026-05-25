@@ -16,6 +16,14 @@ from app.core.keyword_filter import KeywordFilter
 from app.ui.components.notifications import ToastNotification
 from app.ui.components.tooltips import ToolTip
 
+# Importar sistema de diseño UI/UX Phase 4
+try:
+    from app.core.design_system import design_tokens
+    from app.core.stat_card import create_stat_card
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_monitor_tab(self):
     """Configura la pestaña de Monitor de Canales."""
@@ -43,8 +51,15 @@ def setup_monitor_tab(self):
     main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
     
     # ========== COLUMNA IZQUIERDA: Gestión de Canales ==========
-    left_frame = ttk.LabelFrame(main_container, text=" 📺 Canales Monitoreados ", padding=10)
-    left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 5))
+    left_frame = ttk.LabelFrame(
+        main_container, 
+        text=" 📺 Canales Monitoreados ",
+        bootstyle="light",
+        padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (10, 10)
+    )
+    left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, 
+                    padx=(design_tokens.get_spacing("m"), 0) if DESIGN_SYSTEM_AVAILABLE else (0, 5),
+                    pady=design_tokens.get_spacing("m") if DESIGN_SYSTEM_AVAILABLE else 0)
     
     # Botones de acción
     btn_frame = ttk.Frame(left_frame)

@@ -21,137 +21,263 @@ from app.ui.components.tooltips import ToolTip
 from app.services.download_service import DownloadService
 from app.services.queue_intelligence import QueueIntelligence, QueueItem, ClearStrategy, QueueItemStatus
 
+# Importar sistema de diseño UI/UX Phase 4
+try:
+    from app.core.design_system import design_tokens
+    from app.core.stat_card import create_stat_card
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_download_tab(self):
     """Configura la pestaña de descargas."""
     main_container = ttk.Frame(self.tab_download)
     main_container.pack(fill=tk.BOTH, expand=True, padx=15, pady=15)
     
-    # ===== ZONA DE DRAG & DROP =====
-    drop_zone_frame = ttk.LabelFrame(main_container, text=" 📥 Zona de Descarga Rápida ", padding=20)
-    drop_zone_frame.pack(fill=tk.X, pady=(0, 15))
+    # ===== ZONA DE DRAG & DROP - UI/UX Phase 4 =====
+    drop_zone_frame = ttk.LabelFrame(
+        main_container, 
+        text=" 📥 Zona de Descarga Rápida ",
+        bootstyle="light",
+        padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (20, 20)
+    )
+    drop_zone_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (0, 15))
     
-    # Usar Frame en lugar de Canvas para evitar error de DND
+    # Frame para drag & drop usando Design Tokens
     self.drop_frame = tk.Frame(
         drop_zone_frame,
-        bg="#1e293b" if self.current_theme == "dark" else "#f8fafc",
+        bg=design_tokens.get_color("light") if DESIGN_SYSTEM_AVAILABLE else ("#1e293b" if self.current_theme == "dark" else "#f8fafc"),
         relief="solid",
-        bd=2,
-        highlightthickness=2,
-        highlightbackground="#3b82f6",
-        highlightcolor="#60a5fa",
+        bd=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 2,
+        highlightthickness=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 2,
+        highlightbackground=design_tokens.get_color("primary") if DESIGN_SYSTEM_AVAILABLE else "#3b82f6",
+        highlightcolor=design_tokens.get_color("info") if DESIGN_SYSTEM_AVAILABLE else "#60a5fa",
         cursor="hand2"
     )
-    self.drop_frame.pack(fill=tk.X, pady=(0, 15), ipady=40)
+    self.drop_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (0, 15), 
+                         ipady=design_tokens.get_spacing("xl") if DESIGN_SYSTEM_AVAILABLE else 40)
     
-    # Texto dentro del frame
-    label_container = tk.Frame(self.drop_frame, bg="#1e293b" if self.current_theme == "dark" else "#f8fafc")
+    # Texto central dentro del frame usando Design Tokens
+    label_container = tk.Frame(self.drop_frame, 
+                               bg=design_tokens.get_color("light") if DESIGN_SYSTEM_AVAILABLE else ("#1e293b" if self.current_theme == "dark" else "#f8fafc"))
     label_container.pack(expand=True)
     
     tk.Label(
         label_container,
-        text="☁️ ARRASTRA URLs AQUÍ",
-        font=("Segoe UI", 14, "bold"),
-        bg="#1e293b" if self.current_theme == "dark" else "#f8fafc",
-        fg="#60a5fa" if self.current_theme == "dark" else "#3b82f6"
-    ).pack()
+        text="📁 ARRASTRA CANALES AQUÍ\no ingresa manualmente abajo",
+        font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 12, "bold"),
+        bg=design_tokens.get_color("light") if DESIGN_SYSTEM_AVAILABLE else ("#1e293b" if self.current_theme == "dark" else "#f8fafc"),
+        fg=design_tokens.get_color("primary") if DESIGN_SYSTEM_AVAILABLE else ("#60a5fa" if self.current_theme == "dark" else "#3b82f6"),
+        justify="center"
+    ).pack(expand=True, pady=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (8, 0))
     
-    tk.Label(
-        label_container,
-        text="o pega/escribe abajo",
-        font=("Segoe UI", 10),
-        bg="#1e293b" if self.current_theme == "dark" else "#f8fafc",
-        fg="#94a3b8"
-    ).pack()
+    # Efectos visuales al pasar el mouse usando Design Tokens
+    def on_drop_enter(event):
+        if DESIGN_SYSTEM_AVAILABLE:
+            self.drop_frame.config(
+                bg=design_tokens.get_color("light"),
+                highlightbackground=design_tokens.get_color("info"),
+                highlightcolor=design_tokens.get_color("success")
+            )
+        else:
+            # Fallback
+            self.drop_frame.config(bg="#334155" if self.current_theme == "dark" else "#e0f2fe")
     
-    # Efectos visuales al pasar el mouse
-    self.drop_frame.bind("<Enter>", lambda e: self.drop_frame.config(bg="#334155" if self.current_theme == "dark" else "#e0f2fe"))
-    self.drop_frame.bind("<Leave>", lambda e: self.drop_frame.config(bg="#1e293b" if self.current_theme == "dark" else "#f8fafc"))
+    def on_drop_leave(event):
+        if DESIGN_SYSTEM_AVAILABLE:
+            self.drop_frame.config(
+                bg=design_tokens.get_color("light"),
+                highlightbackground=design_tokens.get_color("primary"),
+                highlightcolor=design_tokens.get_color("info")
+            )
+        else:
+            # Fallback
+            self.drop_frame.config(bg="#1e293b" if self.current_theme == "dark" else "#f8fafc")
+    
+    self.drop_frame.bind("<Enter>", on_drop_enter)
+    self.drop_frame.bind("<Leave>", on_drop_leave)
+    # Make frame clickable to open file browser
+    self.drop_frame.bind("<Button-1>", lambda e: self.browse_files())
+    label_container.bind("<Button-1>", lambda e: self.browse_files())
     
     # DND no disponible (tkinterdnd2 no está en requirements)
     # El drop funciona solo pegando en el campo de texto
     pass
     
+    # URL input section - UI/UX Phase 4
     url_input_frame = ttk.Frame(drop_zone_frame)
-    url_input_frame.pack(fill=tk.X)
+    url_input_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
     
-    ttk.Label(url_input_frame, text="🔗 URL:", font=("Segoe UI", 11, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Label(
+        url_input_frame, 
+        text="🔗 URL:",
+        font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 11, "bold")
+    ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
     
-    self.url_combo = ttk.Combobox(url_input_frame, textvariable=self.url_var, 
-                                  width=55, font=("Segoe UI", 11))
-    self.url_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5, ipady=6)
+    self.url_combo = ttk.Combobox(
+        url_input_frame, 
+        textvariable=self.url_var,
+        font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 11),
+        width=55
+    )
+    self.url_combo.pack(side=tk.LEFT, fill=tk.X, expand=True, 
+                       padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5, 
+                       ipady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 6)
     self.update_channel_combo()
     ToolTip(self.url_combo, "Escribe una URL de Video, @Canal o selecciona uno de tus favoritos")
     
     btn_container = ttk.Frame(url_input_frame)
-    btn_container.pack(side=tk.LEFT, padx=(10, 0))
+    btn_container.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("m"), 0) if DESIGN_SYSTEM_AVAILABLE else (10, 0))
     
-    ttk.Button(btn_container, text="📋", command=self.paste_from_clipboard, width=4).pack(side=tk.LEFT, padx=2)
+    ttk.Button(
+        btn_container, 
+        text="📋", 
+        command=self.paste_from_clipboard, 
+        width=4,
+        bootstyle="outline" if DESIGN_SYSTEM_AVAILABLE else "secondary",
+        ipadx=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2,
+        ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2
+    ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("xs")) if DESIGN_SYSTEM_AVAILABLE else (0, 2))
     ToolTip(btn_container.winfo_children()[-1], "Pegar desde portapapeles")
     
-    ttk.Button(btn_container, text="⭐", command=self.manage_channels, width=4).pack(side=tk.LEFT, padx=2)
+    ttk.Button(
+        btn_container, 
+        text="⭐", 
+        command=self.manage_channels, 
+        width=4,
+        bootstyle="outline" if DESIGN_SYSTEM_AVAILABLE else "secondary",
+        ipadx=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2,
+        ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2
+    ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("xs")) if DESIGN_SYSTEM_AVAILABLE else (0, 2))
     ToolTip(btn_container.winfo_children()[-1], "Gestionar canales favoritos")
     
-    ttk.Button(btn_container, text="🔍", command=lambda: verify_url_quick(self), width=4).pack(side=tk.LEFT, padx=2)
+    ttk.Button(
+        btn_container, 
+        text="🔍", 
+        command=lambda: verify_url_quick(self), 
+        width=4,
+        bootstyle="outline" if DESIGN_SYSTEM_AVAILABLE else "secondary",
+        ipadx=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2,
+        ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 2
+    ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("xs")) if DESIGN_SYSTEM_AVAILABLE else (0, 2))
     ToolTip(btn_container.winfo_children()[-1], "Verificar disponibilidad y CC del video")
     
     self.cc_indicator_var = tk.StringVar(value="")
-    self.cc_indicator_label = ttk.Label(btn_container, textvariable=self.cc_indicator_var, 
-                                         font=("Segoe UI", 10), foreground="#94a3b8")
-    self.cc_indicator_label.pack(side=tk.LEFT, padx=(5, 0))
+    self.cc_indicator_label = ttk.Label(
+        btn_container, 
+        textvariable=self.cc_indicator_var,
+        font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10),
+        foreground=design_tokens.get_color("muted") if DESIGN_SYSTEM_AVAILABLE else "#94a3b8"
+    )
+    self.cc_indicator_label.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (5, 0))
     
+    # Action buttons section - UI/UX Phase 4
     action_frame = ttk.Frame(drop_zone_frame)
-    action_frame.pack(fill=tk.X, pady=(15, 0))
+    action_frame.pack(fill=tk.X, pady=(design_tokens.get_spacing("l"), 0) if DESIGN_SYSTEM_AVAILABLE else (15, 0))
     
-    self.btn_direct_download = ttk.Button(action_frame, text="⚡ DESCARGA INMEDIATA", 
-                                         command=self.start_download, style="Success.TButton")
-    self.btn_direct_download.pack(side=tk.LEFT, padx=(0, 10), ipadx=10)
+    self.btn_direct_download = ttk.Button(
+        action_frame, 
+        text="⚡ DESCARGA INMEDIATA", 
+        command=self.start_download,
+        bootstyle="success-outline" if DESIGN_SYSTEM_AVAILABLE else "success",
+        ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 10,
+        ipady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 10
+    )
+    self.btn_direct_download.pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("m")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
     ToolTip(self.btn_direct_download, "Descargar inmediatamente sin añadir a la cola")
     
-    ttk.Button(action_frame, text="➕ Añadir a Cola", command=self.add_to_queue, style="Primary.TButton").pack(side=tk.LEFT)
+    ttk.Button(
+        action_frame, 
+        text="➕ Añadir a Cola", 
+        command=self.add_to_queue,
+        bootstyle="primary-outline" if DESIGN_SYSTEM_AVAILABLE else "primary",
+        ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0,
+        ipady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+    ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (0, 0))
     
-    ttk.Label(action_frame, text="  Filtros:").pack(side=tk.LEFT, padx=(15, 5))
+    ttk.Label(
+        action_frame, 
+        text="  Filtros:",
+        font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9, "bold")
+    ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("m"), design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (15, 5))
     
     self.filter_lang_var = tk.StringVar(value="Todos")
-    lang_combo = ttk.Combobox(action_frame, textvariable=self.filter_lang_var, 
-                              values=["Todos", "es", "en", "pt", "fr", "de", "it", "ja", "ko", "zh"], 
-                              width=6, state="readonly")
-    lang_combo.pack(side=tk.LEFT, padx=2)
+    lang_combo = ttk.Combobox(
+        action_frame, 
+        textvariable=self.filter_lang_var,
+        values=["Todos", "es", "en", "pt", "fr", "de", "it", "ja", "ko", "zh"], 
+        width=6, 
+        state="readonly",
+        font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9)
+    )
+    lang_combo.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (2, 0))
     ToolTip(lang_combo, "Filtrar por idioma de subtítulos")
     
     self.filter_quality_var = tk.StringVar(value="Std")
-    quality_combo = ttk.Combobox(action_frame, textvariable=self.filter_quality_var,
-                                 values=["Std", "Alta", "Media", "Baja"], 
-                                 width=6, state="readonly")
-    quality_combo.pack(side=tk.LEFT, padx=2)
+    quality_combo = ttk.Combobox(
+        action_frame, 
+        textvariable=self.filter_quality_var,
+        values=["Std", "Alta", "Media", "Baja"], 
+        width=6, 
+        state="readonly",
+        font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9)
+    )
+    quality_combo.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (2, 0))
     ToolTip(quality_combo, "Filtrar por calidad de subtítulos")
     
     self.filter_duration_var = tk.StringVar(value="Any")
-    dur_combo = ttk.Combobox(action_frame, textvariable=self.filter_duration_var,
-                              values=["Any", "<5min", "5-20min", "20-60min", ">60min"], 
-                              width=7, state="readonly")
-    dur_combo.pack(side=tk.LEFT, padx=2)
+    dur_combo = ttk.Combobox(
+        action_frame, 
+        textvariable=self.filter_duration_var,
+        values=["Any", "<5min", "5-20min", "20-60min", ">60min"], 
+        width=7, 
+        state="readonly",
+        font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9)
+    )
+    dur_combo.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (2, 0))
     ToolTip(dur_combo, "Filtrar por duración del video")
     
+    # Scoring inline frame - UI/UX Phase 4
     scoring_inline_frame = ttk.Frame(drop_zone_frame)
-    scoring_inline_frame.pack(fill=tk.X, pady=(10, 0))
+    scoring_inline_frame.pack(fill=tk.X, pady=(design_tokens.get_spacing("m"), 0) if DESIGN_SYSTEM_AVAILABLE else (10, 0))
     
     self.quick_scoring_var = tk.BooleanVar(value=False)
-    ttk.Checkbutton(scoring_inline_frame, text="🎯 Scoring IA", 
-                   variable=self.quick_scoring_var).pack(side=tk.LEFT, padx=(0, 10))
+    ttk.Checkbutton(
+        scoring_inline_frame, 
+        text="🎯 Scoring IA",
+        variable=self.quick_scoring_var,
+        bootstyle="round-toggle"
+    ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("m")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
     ToolTip(scoring_inline_frame.winfo_children()[-1], "Activar filtrado por relevancia KDP")
     
-    ttk.Label(scoring_inline_frame, text="Min:").pack(side=tk.LEFT, padx=(5, 2))
+    ttk.Label(
+        scoring_inline_frame, 
+        text="Min:",
+        font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9)
+    ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 2) if DESIGN_SYSTEM_AVAILABLE else (5, 2))
     self.quick_min_score_var = tk.IntVar(value=50)
-    score_scale = ttk.Scale(scoring_inline_frame, from_=0, to=100, variable=self.quick_min_score_var,
-                            orient=tk.HORIZONTAL, length=100)
-    score_scale.pack(side=tk.LEFT, padx=2)
-    ttk.Label(scoring_inline_frame, textvariable=self.quick_min_score_var, width=3).pack(side=tk.LEFT)
+    score_scale = ttk.Scale(
+        scoring_inline_frame, 
+        from_=0, to=100, variable=self.quick_min_score_var,
+        orient=tk.HORIZONTAL, length=100
+    )
+    score_scale.pack(side=tk.LEFT, padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 2)
+    ttk.Label(
+        scoring_inline_frame, 
+        textvariable=self.quick_min_score_var, 
+        width=3,
+        font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 8)
+    ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 2) if DESIGN_SYSTEM_AVAILABLE else (5, 2))
     
     self.scoring_status_var = tk.StringVar(value="")
-    self.scoring_status_label = ttk.Label(scoring_inline_frame, textvariable=self.scoring_status_var,
-                                          font=("Segoe UI", 9), foreground="#94a3b8")
-    self.scoring_status_label.pack(side=tk.LEFT, padx=(15, 0))
+    self.scoring_status_label = ttk.Label(
+        scoring_inline_frame, 
+        textvariable=self.scoring_status_var,
+        font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 8),
+        foreground=design_tokens.get_color("muted") if DESIGN_SYSTEM_AVAILABLE else "#94a3b8"
+    )
+    self.scoring_status_label.pack(side=tk.LEFT, padx=(design_tokens.get_spacing("s"), 2) if DESIGN_SYSTEM_AVAILABLE else (5, 2))
     
     # ===== SECCIÓN DE COLA Y PARÁMETROS =====
     bottom_container = ttk.Frame(main_container)

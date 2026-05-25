@@ -6,6 +6,13 @@ Manejo de TextHandler con autolimpieza de memoria.
 import logging
 import tkinter as tk
 
+# Importar sistema de diseño UI/UX Phase 4
+try:
+    from app.core.design_system import design_tokens
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class TextHandler(logging.Handler):
     """Handler que redirige logs a un widget ScrolledText."""
@@ -14,6 +21,18 @@ class TextHandler(logging.Handler):
         logging.Handler.__init__(self)
         self.text_widget = text_widget
         self.max_lines = max_lines
+        # Configure font using Design Tokens if available
+        if DESIGN_SYSTEM_AVAILABLE:
+            self.default_font = (
+                design_tokens.FONT_FAMILY, 
+                design_tokens.get_font("s")[1],  # Get size from font tuple
+                "normal"
+            )
+            # Apply the font to the text widget
+            self.text_widget.configure(font=self.default_font)
+        else:
+            self.default_font = ("Consolas", 9)
+            self.text_widget.configure(font=self.default_font)
 
     def emit(self, record):
         """Emite el registro de log al widget."""
@@ -38,7 +57,21 @@ class LogViewer:
     
     def __init__(self, parent, max_lines=1000):
         self.max_lines = max_lines
-        self.text_widget = tk.Text(parent, wrap=tk.WORD, height=10, state='disabled')
+        # Configure LogViewer using Design Tokens if available
+        if DESIGN_SYSTEM_AVAILABLE:
+            self.text_widget = tk.Text(
+                parent, 
+                wrap=tk.WORD, 
+                height=10, 
+                state='disabled',
+                font=(
+                    design_tokens.FONT_FAMILY, 
+                    design_tokens.get_font("s")[1],  # Get size from font tuple
+                    "normal"
+                )
+            )
+        else:
+            self.text_widget = tk.Text(parent, wrap=tk.WORD, height=10, state='disabled')
         self.text_widget.pack(fill=tk.BOTH, expand=True)
         self.handler = TextHandler(self.text_widget, max_lines)
     

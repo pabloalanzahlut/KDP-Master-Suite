@@ -29,6 +29,17 @@ apply_encoding_fix()
 project_root = setup_project_root()
 # ==================== [FIX-ENCODING-APP] FIN ====================
 import threading
+
+# ==================== INICIO MÓDULO: DISEÑO UI/UX PHASE 4 ====================
+try:
+    from app.core.design_system import design_tokens
+    from app.core.stat_card import create_stat_card
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+    design_tokens = None
+    create_stat_card = None
+# ==================== FIN MÓDULO: DISEÑO UI/UX PHASE 4 ====================
 import re
 import urllib.request
 import urllib.error
@@ -3333,6 +3344,15 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
     # [FIN EXTRA] =========================================================================
 
     def configure_styles(self):
+        # [DESIGN-SYSTEM] Centralización de tokens visuales para escalabilidad Enterprise (v3.5.0)
+        self.DESIGN_TOKENS = {
+            "radius_sm": 4, "radius_md": 8, "radius_lg": 12,
+            "spacing_xs": 4, "spacing_sm": 8, "spacing_md": 16, "spacing_lg": 24,
+            "font_family": "Segoe UI, system-ui, sans-serif",
+            "font_scale": {"xs": 9, "sm": 10, "md": 12, "lg": 14, "xl": 18, "xxl": 24, "header": 22}
+        }
+        tokens = self.DESIGN_TOKENS
+
         # Paleta de colores Premium Enterprise Platinum - COMPATIBLE CON TTBootstrap
         # Themes claros: litera, cosmo, journal, flatly
         # Themes oscuros: darkly, cyborg
@@ -3377,19 +3397,19 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         # Fuentes con jerarquía profesional mejorada
         # Intentar usar fuentes del sistema modernas, fallback a defaults
         try:
-            self.header_font = tkfont.Font(family="Segoe UI", size=22, weight="bold")
-            self.subhead_font = tkfont.Font(family="Segoe UI", size=14, weight="bold")
-            self.normal_font = tkfont.Font(family="Segoe UI", size=10)
-            self.small_font = tkfont.Font(family="Segoe UI", size=9)
-            self.status_font = tkfont.Font(family="Segoe UI", size=9)
+            self.header_font = tkfont.Font(family=tokens["font_family"], size=tokens["font_scale"]["header"], weight="bold")
+            self.subhead_font = tkfont.Font(family=tokens["font_family"], size=tokens["font_scale"]["lg"], weight="bold")
+            self.normal_font = tkfont.Font(family=tokens["font_family"], size=tokens["font_scale"]["sm"])
+            self.small_font = tkfont.Font(family=tokens["font_family"], size=tokens["font_scale"]["xs"])
+            self.status_font = tkfont.Font(family=tokens["font_family"], size=tokens["font_scale"]["xs"])
             self.mono_font = tkfont.Font(family="Consolas", size=10)
         except:
             # Fallback si Segoe UI no está disponible
-            self.header_font = tkfont.Font(family="Arial", size=22, weight="bold")
-            self.subhead_font = tkfont.Font(family="Arial", size=14, weight="bold")
-            self.normal_font = tkfont.Font(family="Arial", size=10)
-            self.small_font = tkfont.Font(family="Arial", size=9)
-            self.status_font = tkfont.Font(family="Arial", size=9)
+            self.header_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["header"], weight="bold")
+            self.subhead_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["lg"], weight="bold")
+            self.normal_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["sm"])
+            self.small_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["xs"])
+            self.status_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["xs"])
             self.mono_font = tkfont.Font(family="Courier", size=10)
 
         # Estilos base
@@ -3463,18 +3483,26 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                                 ('!selected', fg_secondary)],
                       expand=[('selected', [1, 1, 1, 0])])
         
+        # [UIUX-MODERN] Treeview profesional con espaciado y estados claros
+        self.style.configure("Modern.Treeview", 
         # Treeview moderno con mejor diseño
         self.style.configure("Treeview", 
                            background=bg_secondary,
                            foreground=fg_color,
                            fieldbackground=bg_secondary,
-                           rowheight=35,
-                           font=('Segoe UI', 10),
+                           rowheight=34,
+                           rowheight=32,
+                           font=(tokens["font_family"], tokens["font_scale"]["sm"]),
                            borderwidth=0)
+        self.style.configure("Modern.Treeview.Heading", 
         self.style.configure("Treeview.Heading", 
-                           font=('Segoe UI', 10, 'bold'), 
+                           font=(tokens["font_family"], tokens["font_scale"]["sm"], 'bold'), 
                            background=bg_tertiary,
                            foreground=fg_color,
+                           relief="flat")
+        self.style.map("Modern.Treeview", 
+                      background=[('selected', accent_color if is_dark else "#E6F1FB")], 
+                      foreground=[('selected', 'white' if is_dark else "#0C447C")])
                            relief="flat",
                            borderwidth=1)
         self.style.map("Treeview", 
@@ -3593,9 +3621,12 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             tab_names = ['download', 'process', 'analyze', 'search', 'channel_monitor', 
                         'dashboard', 'pending_mass', 'review', 'schedule', 'settings']
             if 0 <= tab_id < len(tab_names):
+                self.log(f"[UI DEBUG] Tab changed to: {tab_names[tab_id]} (index {tab_id})")
                 self._load_tab_on_demand(tab_names[tab_id])
+            else:
+                self.log(f"[UI DEBUG] Tab changed to unknown index: {tab_id}")
         except Exception as e:
-            pass
+            self.log(f"[UI DEBUG] Error in _on_tab_changed: {e}", 'error')
     # === FIN LAZY LOADING ===
 
     # === FASE 3: LAZY SERVICES (BACKGROUND THREAD) ===
@@ -4618,6 +4649,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             
          # Definir columnas del Treeview
         columns = ("img", "title", "category", "type", "date", "words", "id")
+        self.search_tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=12, style="Modern.Treeview")
         self.search_tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=12)
             
             # Configurar columnas
@@ -5898,6 +5930,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         body_paned.add(list_container)
 
         cols = ("id", "title", "channel", "duration", "date", "status")
+        self.pending_tree = ttk.Treeview(list_container, columns=cols, show="headings", height=18, style="Modern.Treeview")
         self.pending_tree = ttk.Treeview(list_container, columns=cols, show="headings", height=18)
         
         # Ordenamiento por Duración y Fecha (Módulo 8)
@@ -7159,22 +7192,36 @@ Descripción: {video.get('description', '')[:800]}
         stats_frame = ttk.Frame(main_container)
         stats_frame.pack(fill=tk.X, pady=(0, 15))
         
-        # Cards de estadísticas
+        # Cards de estadísticas - UI/UX Phase 4 Standard Implementation
         def create_stat_card(parent, title, value_var, icon, color):
-            card = ttk.Frame(parent, relief="raised", borderwidth=1)
-            card.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
-            
-            # Icono y título
-            header = ttk.Frame(card)
-            header.pack(fill=tk.X, padx=10, pady=(10, 5))
-            ttk.Label(header, text=icon, font=("Segoe UI", 16)).pack(side=tk.LEFT)
-            ttk.Label(header, text=title, font=("Segoe UI", 9), foreground="#94a3b8").pack(side=tk.LEFT, padx=5)
-            
-            # Valor
-            ttk.Label(card, textvariable=value_var, font=("Segoe UI", 20, "bold"), 
-                     foreground=color).pack(padx=10, pady=(0, 10))
-            
-            return card
+            # Use standardized Phase 4 stat card if design system is available
+            if DESIGN_SYSTEM_AVAILABLE and create_stat_card is not None:
+                # Map color to design token key
+                color_map = {
+                    "#3b82f6": "primary",
+                    "#10b981": "success", 
+                    "#f59e0b": "warning",
+                    "#ef4444": "error",
+                    "#06b6d4": "info"
+                }
+                color_key = color_map.get(color, "muted")
+                return create_stat_card(parent, title, value_var, icon, color_key)
+            else:
+                # Fallback to original implementation if design system not available
+                card = ttk.Frame(parent, relief="raised", borderwidth=1)
+                card.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
+                
+                # Icono y título
+                header = ttk.Frame(card)
+                header.pack(fill=tk.X, padx=10, pady=(10, 5))
+                ttk.Label(header, text=icon, font=("Segoe UI", 16)).pack(side=tk.LEFT)
+                ttk.Label(header, text=title, font=("Segoe UI", 9), foreground="#94a3b8").pack(side=tk.LEFT, padx=5)
+                
+                # Valor
+                ttk.Label(card, textvariable=value_var, font=("Segoe UI", 20, "bold"), 
+                         foreground=color).pack(padx=10, pady=(0, 10))
+                
+                return card
         
         # Variables de estadísticas
         
@@ -7196,57 +7243,96 @@ Descripción: {video.get('description', '')[:800]}
         ttk.Label(errors_frame, text="❌ Errores Metadata", font=("Segoe UI", 9), foreground="#94a3b8").pack(padx=10, pady=(10, 5))
         ttk.Label(errors_frame, textvariable=self.stat_monitor_errors, font=("Segoe UI", 11, "bold"), foreground="#ef4444").pack(padx=10, pady=(0, 10))
         
-        # ===== ZONA DE DRAG & DROP PARA CANALES =====
-        drop_zone_frame = ttk.LabelFrame(main_container, text=" ☁️ Añadir Canal Rápido ", )
-        drop_zone_frame.pack(fill=tk.X, pady=(0, 15))
+        # ===== ZONA DE DRAG & DROP PARA CANALES - UI/UX Phase 4 =====
+        drop_zone_frame = ttk.LabelFrame(
+            main_container, 
+            text=" 📥 Zona de Descarga Rápida ",
+            bootstyle="light",
+            padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (16, 12)
+        )
+        drop_zone_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (0, 15))
         
-        # Canvas para drag & drop
-        self.channel_drop_canvas = tk.Canvas(drop_zone_frame, height=80,
-                                             bg="#1e293b" if self.current_theme == "dark" else "#f8fafc",
-                                             highlightthickness=2,
-                                             highlightbackground="#a855f7",
-                                             highlightcolor="#c084fc",
-                                             relief="flat")
-        self.channel_drop_canvas.pack(fill=tk.X, pady=(0, 10))
+        # Frame para drag & drop (usando tk.Frame para mejor control de apariencia)
+        self.channel_drop_frame = tk.Frame(
+            drop_zone_frame,
+            height=80,
+            bg=design_tokens.get_color("light") if DESIGN_SYSTEM_AVAILABLE else ("#1e293b" if self.current_theme == "dark" else "#f8fafc"),
+            relief="solid",
+            bd=1,
+            highlightthickness=1,
+            highlightbackground=design_tokens.get_color("primary") if DESIGN_SYSTEM_AVAILABLE else "#a855f7",
+            highlightcolor=design_tokens.get_color("info") if DESIGN_SYSTEM_AVAILABLE else "#c084fc",
+            cursor="hand2"
+        )
+        self.channel_drop_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("m")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
+        self.channel_drop_frame.pack_propagate(False)  # Mantener altura fija
         
-        # Dibujar borde punteado
-        self.draw_channel_dashed_border()
+        # Texto central dentro del frame
+        drop_label = tk.Label(
+            self.channel_drop_frame,
+            text="📁 ARRASTRA CANALES AQUÍ\no ingresa manualmente abajo",
+            font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 12, "bold"),
+            fg=design_tokens.get_color("muted") if DESIGN_SYSTEM_AVAILABLE else ("#a855f7" if self.current_theme == "dark" else "#9333ea"),
+            bg=design_tokens.get_color("light") if DESIGN_SYSTEM_AVAILABLE else ("#1e293b" if self.current_theme == "dark" else "#f8fafc"),
+            justify="center"
+        )
+        drop_label.pack(expand=True)
         
-        # Texto central
-        canvas_width = 800
-        self.channel_drop_canvas.create_text(canvas_width//2, 25,
-                                             text="🎯 ARRASTRA URL DE CANAL AQUÍ",
-                                             font=("Segoe UI", 14, "bold"),
-                                             fill="#a855f7" if self.current_theme == "dark" else "#9333ea",
-                                             tags="drop_text")
-        self.channel_drop_canvas.create_text(canvas_width//2, 50,
-                                             text="o ingresa manualmente abajo",
-                                             font=("Segoe UI", 9),
-                                             fill="#94a3b8",
-                                             tags="drop_subtext")
+        # Hacer el frame clickeable para abrir explorador de archivos
+        self.channel_drop_frame.bind("<Button-1>", lambda e: self.browse_channels())
+        drop_label.bind("<Button-1>", lambda e: self.browse_channels())
+        
+        # Eventos hover para feedback visual
+        self.channel_drop_frame.bind("<Enter>", self.on_channel_drop_enter)
+        self.channel_drop_frame.bind("<Leave>", self.on_channel_drop_leave)
         
         # Eventos hover
         self.channel_drop_canvas.bind("<Enter>", self.on_channel_drop_enter)
         self.channel_drop_canvas.bind("<Leave>", self.on_channel_drop_leave)
         
-        # Input manual
+        # Input manual - UI/UX Phase 4
         input_frame = ttk.Frame(drop_zone_frame)
-        input_frame.pack(fill=tk.X)
+        input_frame.pack(fill=tk.X, pady=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (5, 0))
         
-        ttk.Label(input_frame, text="🔗 URL del Canal:", font=("Segoe UI", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(
+            input_frame, 
+            text="🔗 URL del Canal:",
+            font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10, "bold")
+        ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
         
-        channel_entry = ttk.Entry(input_frame, textvariable=self.channel_url_var, 
-                                 font=("Segoe UI", 10), width=40)
-        channel_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5, ipady=4)
+        channel_entry = ttk.Entry(
+            input_frame, 
+            textvariable=self.channel_url_var,
+            font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10),
+            width=40
+        )
+        channel_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, 
+                          padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5, 
+                          ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4)
         
-        ttk.Label(input_frame, text="📝 Nombre:", font=("Segoe UI", 10, "bold")).pack(side=tk.LEFT, padx=(15, 10))
+        ttk.Label(
+            input_frame, 
+            text="📝 Nombre:",
+            font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10, "bold")
+        ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("m"), design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (15, 10))
         
-        name_entry = ttk.Entry(input_frame, textvariable=self.channel_name_var, 
-                              font=("Segoe UI", 10), width=25)
-        name_entry.pack(side=tk.LEFT, padx=5, ipady=4)
+        name_entry = ttk.Entry(
+            input_frame, 
+            textvariable=self.channel_name_var,
+            font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10),
+            width=25
+        )
+        name_entry.pack(side=tk.LEFT, padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5, 
+                       ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4)
         
-        ttk.Button(input_frame, text="➕ Añadir", command=self.add_channel_quick, 
-                  bootstyle="success").pack(side=tk.LEFT, padx=(10, 0))
+        ttk.Button(
+            input_frame, 
+            text="➕ Añadir", 
+            command=self.add_channel_quick,
+            bootstyle="success-outline" if DESIGN_SYSTEM_AVAILABLE else "success",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 8
+        ).pack(side=tk.LEFT, padx=(design_tokens.get_spacing("m"), 0) if DESIGN_SYSTEM_AVAILABLE else (10, 0))
         
         # ===== PANEL DIVIDIDO: LISTA + CONTROLES =====
         paned = tk.PanedWindow(main_container, orient=tk.HORIZONTAL)
@@ -7256,23 +7342,49 @@ Descripción: {video.get('description', '')[:800]}
         left_panel = ttk.Frame(paned)
         paned.add(left_panel)
         
-        list_frame = ttk.LabelFrame(left_panel, text=" 📋 Canales Monitoreados ", )
-        list_frame.pack(fill=tk.BOTH, expand=True)
+        list_frame = ttk.LabelFrame(
+            left_panel, 
+            text=" 📋 Canales Monitoreados ",
+            bootstyle="light",
+            padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (16, 12)
+        )
+        list_frame.pack(fill=tk.BOTH, expand=True, 
+                       padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5,
+                       pady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5)
         
-        # Toolbar de lista
+        # Toolbar de lista - UI/UX Phase 4
         toolbar = ttk.Frame(list_frame)
-        toolbar.pack(fill=tk.X, pady=(0, 10))
+        toolbar.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("m")) if DESIGN_SYSTEM_AVAILABLE else (0, 10))
         
-        ttk.Button(toolbar, text="🔄 Actualizar", command=self.refresh_channel_list,
-                  bootstyle="primary").pack(side=tk.LEFT, padx=(0, 5))
-        ttk.Button(toolbar, text="⚙️ Gestionar", command=self.manage_channels, bootstyle="secondary").pack(side=tk.LEFT, padx=5)
-        ttk.Button(toolbar, text="🗑️ Eliminar", command=self.delete_selected_channel, 
-                  bootstyle="danger").pack(side=tk.LEFT, padx=5)
+        ttk.Button(
+            toolbar, text="🔄 Actualizar", command=self.refresh_channel_list,
+            bootstyle="primary-outline" if DESIGN_SYSTEM_AVAILABLE else "primary",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 8
+        ).pack(side=tk.LEFT, padx=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (0, 5))
         
-        # Contador
-        self.channel_count_label = ttk.Label(toolbar, text="0 canales", 
-                                            font=("Segoe UI", 9), foreground="#94a3b8")
-        self.channel_count_label.pack(side=tk.RIGHT, padx=10)
+        ttk.Button(
+            toolbar, text="⚙️ Gestionar", command=self.manage_channels,
+            bootstyle="secondary-outline" if DESIGN_SYSTEM_AVAILABLE else "secondary",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 8
+        ).pack(side=tk.LEFT, padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5)
+        
+        ttk.Button(
+            toolbar, text="🗑️ Eliminar", command=self.delete_selected_channel,
+            bootstyle="danger-outline" if DESIGN_SYSTEM_AVAILABLE else "danger",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 8
+        ).pack(side=tk.LEFT, padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5)
+        
+        # Contador - UI/UX Phase 4
+        self.channel_count_label = ttk.Label(
+            toolbar, 
+            text="0 canales",
+            font=design_tokens.get_font("m") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9),
+            foreground=design_tokens.get_color("muted") if DESIGN_SYSTEM_AVAILABLE else "#94a3b8"
+        )
+        self.channel_count_label.pack(side=tk.RIGHT, padx=design_tokens.get_spacing("m")) 
         
         # TreeView de canales
         tree_container = ttk.Frame(list_frame)
@@ -7280,7 +7392,7 @@ Descripción: {video.get('description', '')[:800]}
         
         columns = ("name", "url", "status", "videos")
         self.channel_tree = ttk.Treeview(tree_container, columns=columns, show="headings", 
-                                         selectmode="extended", height=12)
+                                         selectmode="extended", height=12, style="Modern.Treeview")
         
         self.channel_tree.heading("name", text="📺 Nombre")
         self.channel_tree.heading("url", text="🔗 URL")
@@ -7302,49 +7414,111 @@ Descripción: {video.get('description', '')[:800]}
         right_panel = ttk.Frame(paned, padding=(10, 0, 0, 0))
         paned.add(right_panel)
         
-        # Controles de monitoreo
-        control_frame = ttk.LabelFrame(right_panel, text=" ⚙️ Control de Monitoreo ", )
-        control_frame.pack(fill=tk.X, pady=(0, 15))
+        # Controles de monitoreo - UI/UX Phase 4
+        control_frame = ttk.LabelFrame(
+            right_panel, 
+            text=" ⚙️ Control de Monitoreo ",
+            bootstyle="light",
+            padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (16, 12)
+        )
+        control_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (0, 15))
 
-        ttk.Button(control_frame, text="▶️ Verificar Ahora", command=self.check_channels_now,
-                  bootstyle="success").pack(fill=tk.X, pady=5, ipady=10)
-        ttk.Button(control_frame, text="⏸️ Pausar Monitor", command=self.toggle_monitor_service, bootstyle="warning-outline").pack(fill=tk.X, pady=5)
+        ttk.Button(
+            control_frame, text="▶️ Verificar Ahora", command=self.check_channels_now,
+            bootstyle="success-outline" if DESIGN_SYSTEM_AVAILABLE else "success",
+            ipady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 10,
+            ipadx=design_tokens.get_spacing("m") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (5, 0))
+        
+        ttk.Button(
+            control_frame, text="⏸️ Pausar Monitor", command=self.toggle_monitor_service,
+            bootstyle="warning-outline" if DESIGN_SYSTEM_AVAILABLE else "warning",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 5)
         
         # Módulo 43: Historial de Escaneos
-        ttk.Button(control_frame, text="📜 Historial de Escaneos", command=self.show_scan_history, bootstyle="info-outline").pack(fill=tk.X, pady=5)
+        ttk.Button(
+            control_frame, text="📜 Historial de Escaneos", command=self.show_scan_history,
+            bootstyle="info-outline" if DESIGN_SYSTEM_AVAILABLE else "info",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 5)
         
-        # Módulo 42: Reporte de Videos Omitidos
-        ttk.Button(control_frame, text="🚫 Reporte Videos Omitidos", command=self.show_skipped_videos_report, bootstyle="info-outline").pack(fill=tk.X, pady=5)
+        ttk.Button(
+            control_frame, text="🚫 Reporte Videos Omitidos", command=self.show_skipped_videos_report,
+            bootstyle="info-outline" if DESIGN_SYSTEM_AVAILABLE else "info",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 5)
         
         # Módulo 41: Log de Actividad por Canal
-        ttk.Button(control_frame, text="📝 Log de Actividad Canal", command=self.show_channel_activity_log, bootstyle="info-outline").pack(fill=tk.X, pady=5)
-        ttk.Button(control_frame, text="📊 Ver Estadísticas", command=self.show_monitor_stats, bootstyle="info-outline").pack(fill=tk.X, pady=5)
+        ttk.Button(
+            control_frame, text="📝 Log de Actividad Canal", command=self.show_channel_activity_log,
+            bootstyle="info-outline" if DESIGN_SYSTEM_AVAILABLE else "info",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 5)
+        
+        ttk.Button(
+            control_frame, text="📊 Ver Estadísticas", command=self.show_monitor_stats,
+            bootstyle="info-outline" if DESIGN_SYSTEM_AVAILABLE else "info",
+            ipady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 4,
+            ipadx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0
+        ).pack(fill=tk.X, pady=design_tokens.get_spacing("xs") if DESIGN_SYSTEM_AVAILABLE else 5)
         
         ttk.Separator(control_frame, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=10)
         
-        # Configuración de intervalo
-        ttk.Label(control_frame, text="Intervalo de verificación:", 
-                 font=("Segoe UI", 9, "bold")).pack(anchor=tk.W, pady=(0, 5))
+        # Configuración de intervalo - UI/UX Phase 4
+        ttk.Label(
+            control_frame, 
+            text="Intervalo de verificación:",
+            font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9, "bold")
+        ).pack(anchor=tk.W, pady=(0, design_tokens.get_spacing("xs")) if DESIGN_SYSTEM_AVAILABLE else (0, 5))
         
         interval_frame = ttk.Frame(control_frame)
-        interval_frame.pack(fill=tk.X, pady=5)
+        interval_frame.pack(fill=tk.X, pady=(0, design_tokens.get_spacing("s")) if DESIGN_SYSTEM_AVAILABLE else (0, 5))
         
-        ttk.Scale(interval_frame, from_=15, to=180, variable=self.monitor_interval_var, 
-                 orient=tk.HORIZONTAL).pack(side=tk.LEFT, fill=tk.X, expand=True)
-        ttk.Label(interval_frame, textvariable=self.monitor_interval_var, 
-                 font=("Segoe UI", 10, "bold")).pack(side=tk.LEFT, padx=5)
-        ttk.Label(interval_frame, text="min").pack(side=tk.LEFT)
+        ttk.Scale(
+            interval_frame, 
+            from_=15, to=180, variable=self.monitor_interval_var, 
+            orient=tk.HORIZONTAL
+        ).pack(side=tk.LEFT, fill=tk.X, expand=True)
         
-        # Log de actividad
-        log_frame = ttk.LabelFrame(right_panel, text=" 📜 Actividad del Monitor ", )
-        log_frame.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(
+            interval_frame, 
+            textvariable=self.monitor_interval_var,
+            font=design_tokens.get_font("m", "bold") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 10, "bold")
+        ).pack(side=tk.LEFT, padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 5)
         
-        self.monitor_log = scrolledtext.ScrolledText(log_frame, height=15, 
-                                                     font=("Consolas", 9),
-                                                     bg="#020617" if self.current_theme == "dark" else "#f8fafc",
-                                                     fg="#10b981" if self.current_theme == "dark" else "#1e293b",
-                                                     state='disabled')
-        self.monitor_log.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(
+            interval_frame, 
+            text="min",
+            font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Segoe UI", 9)
+        ).pack(side=tk.LEFT)
+        
+        # Log de actividad - UI/UX Phase 4
+        log_frame = ttk.LabelFrame(
+            right_panel, 
+            text=" 📜 Actividad del Monitor ",
+            bootstyle="light",
+            padding=(design_tokens.get_spacing("l"), design_tokens.get_spacing("l")) if DESIGN_SYSTEM_AVAILABLE else (16, 12)
+        )
+        log_frame.pack(fill=tk.BOTH, expand=True, 
+                       padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0,
+                       pady=(design_tokens.get_spacing("s"), 0) if DESIGN_SYSTEM_AVAILABLE else (0, 0))
+        
+        self.monitor_log = scrolledtext.ScrolledText(
+            log_frame, 
+            height=15, 
+            font=design_tokens.get_font("s") if DESIGN_SYSTEM_AVAILABLE else ("Consolas", 9),
+            bg=design_tokens.get_color("dark") if DESIGN_SYSTEM_AVAILABLE and self.current_theme == "dark" else ("#020617" if self.current_theme == "dark" else "#f8fafc"),
+            fg=design_tokens.get_color("success") if DESIGN_SYSTEM_AVAILABLE and self.current_theme == "dark" else ("#10b981" if self.current_theme == "dark" else "#1e293b"),
+            state='disabled'
+        )
+        self.monitor_log.pack(fill=tk.BOTH, expand=True, 
+                             padx=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0,
+                             pady=design_tokens.get_spacing("s") if DESIGN_SYSTEM_AVAILABLE else 0)
         
         # ===== PANEL DE FILTROS POR PALABRAS CLAVE =====
         filter_panel = ttk.LabelFrame(right_panel, text=" 🔍 Filtros por Palabras Clave ", )
@@ -7431,14 +7605,36 @@ Descripción: {video.get('description', '')[:800]}
         # ==================== [FIX-013] FIN ====================
 
     def on_channel_drop_enter(self, event):
-        """Efecto visual al pasar mouse sobre zona de drop de canales"""
-        self.channel_drop_canvas.config(bg="#4c1d95" if self.current_theme == "dark" else "#f3e8ff")
-        self.channel_drop_canvas.config(cursor="hand2")
+        """Efecto visual al pasar mouse sobre zona de drop de canales - UI/UX Phase 4"""
+        if DESIGN_SYSTEM_AVAILABLE:
+            # Usar colores del sistema de diseño con opacidad para hover effect
+            base_color = design_tokens.get_color("primary")
+            # Para efecto hover, usamos una variante más clara
+            self.channel_drop_frame.config(
+                bg=design_tokens.get_color("light"),
+                highlightbackground=design_tokens.get_color("info"),
+                highlightcolor=design_tokens.get_color("success")
+            )
+            self.channel_drop_frame.config(cursor="hand2")
+        else:
+            # Fallback to original implementation
+            self.channel_drop_canvas.config(bg="#4c1d95" if self.current_theme == "dark" else "#f3e8ff")
+            self.channel_drop_canvas.config(cursor="hand2")
 
     def on_channel_drop_leave(self, event):
-        """Restaurar apariencia normal"""
-        self.channel_drop_canvas.config(bg="#1e293b" if self.current_theme == "dark" else "#f8fafc")
-        self.channel_drop_canvas.config(cursor="")
+        """Restaurar apariencia normal - UI/UX Phase 4"""
+        if DESIGN_SYSTEM_AVAILABLE:
+            # Restaurar apariencia estándar
+            self.channel_drop_frame.config(
+                bg=design_tokens.get_color("light"),
+                highlightbackground=design_tokens.get_color("primary"),
+                highlightcolor=design_tokens.get_color("info")
+            )
+            self.channel_drop_frame.config(cursor="")
+        else:
+            # Fallback to original implementation
+            self.channel_drop_canvas.config(bg="#1e293b" if self.current_theme == "dark" else "#f8fafc")
+            self.channel_drop_canvas.config(cursor="")
 
     def add_channel_quick(self):
         # Módulo 46: Generar ID de sesión
@@ -8691,6 +8887,7 @@ Descripción: {video.get('description', '')[:800]}
         list_frame.pack(fill=tk.BOTH, expand=True)
         
         columns = ("name", "url", "category", "active", "last_checked")
+        tree = ttk.Treeview(list_frame, columns=columns, show="headings", selectmode="extended", style="Modern.Treeview")
         tree = ttk.Treeview(list_frame, columns=columns, show="headings", selectmode="extended")
         
         tree.heading("name", text="Nombre")
@@ -10620,30 +10817,70 @@ Descripción: {video.get('description', '')[:800]}
                 pass
 
     def _create_nav_buttons(self):
-        """Crea los botones de la barra lateral mapeados a las pestañas."""
-        tabs = [
-            ("Descargas", "📥"), ("Procesamiento", "⚙️"), ("Inteligencia", "🧠"),
-            ("Búsqueda", "🔍"), ("Monitor", "📺"), ("Dashboard", "📊"),
-            ("Metadatos", "✨"), ("Pendientes", "🎥"), ("Revisión", "👁️"),
-            ("Programación", "📅"), ("Configuración", "⚙️")
-        ]
+        """[UIUX-REFACTOR] Sidebar agrupada y scrolleable para escalabilidad v3.5.0."""
+        tokens = getattr(self, 'DESIGN_TOKENS', {"font_family": "Segoe UI", "font_scale": {"xs": 9}})
         
-        # Filter tabs conditionally - skip Metadatos if not available
-        filtered_tabs = tabs.copy()
-        if not MetadataDashboard:
-            filtered_tabs = [t for t in filtered_tabs if t[0] != "Metadatos"]
+        # Canvas para soportar scroll si hay muchas pestañas
+        # Canvas para soportar scroll vertical en navegación
+        self.nav_canvas = tk.Canvas(self.side_nav, bg=self.style.colors.bg, highlightthickness=0)
+        self.nav_scrollbar = ttk.Scrollbar(self.side_nav, orient="vertical", command=self.nav_canvas.yview, bootstyle="round")
+        self.nav_scroll_frame = ttk.Frame(self.nav_canvas)
         
-        for i, (name, icon) in enumerate(filtered_tabs):
-            btn = ttk.Button(
-                self.side_nav,
-                text=f"{icon}  {name}",
-                style="link",
-                command=lambda idx=i: self._switch_tab(idx)
-            )
-            btn.pack(fill=tk.X, padx=5, pady=1)
-            self.nav_btns.append(btn)
+        self.nav_scroll_frame.bind("<Configure>", lambda e: self.nav_canvas.configure(scrollregion=self.nav_canvas.bbox("all")))
+        self.nav_canvas.create_window((0, 0), window=self.nav_scroll_frame, anchor="nw", width=220)
+        self.nav_canvas.configure(yscrollcommand=self.nav_scrollbar.set)
         
-        self.root.after(100, lambda: self._switch_tab(0)) # Seleccionar inicio
+        self.nav_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.nav_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        # Definición de grupos y mapeo de índices (debe coincidir con el orden en create_ui)
+        # Indice real en el Notebook: 0:Desc, 1:Proc, 2:Intel, 3:Busq, 4:Mon, 5:Dash, 6:Meta, 7:Pend, 8:Rev, 9:Prog, 10:Conf
+        # Mapeo de grupos (Preservando los 11 módulos originales)
+        navigation_groups = {
+            "OPERACIONES PRINCIPALES": [
+                ("📥 Descargas", 0), ("⚙️ Procesamiento", 1), ("🎥 Pendientes", 7)
+            ],
+            "INTELIGENCIA Y DATOS": [
+                ("🧠 Inteligencia", 2), ("🔍 Búsqueda", 3), ("👁️ Revisión", 8), ("✨ Metadatos", 6)
+            ],
+            "MONITOREO Y SISTEMA": [
+                ("📺 Monitor", 4), ("📊 Dashboard", 5), ("📅 Programación", 9), ("⚙️ Configuración", 10)
+            ]
+        }
+
+        self.nav_btns = []
+        for group_name, items in navigation_groups.items():
+            # Etiqueta de grupo (Section Header)
+            ttk.Label(self.nav_scroll_frame, text=group_name, font=(tokens["font_family"], tokens["font_scale"]["xs"], "bold"),
+                      foreground=self.style.colors.muted, padding=(15, 10, 5, 5)).pack(fill=tk.X)
+            
+            for label, idx in items:
+                # Omitir metadatos si no está disponible el componente
+                if idx == 6 and not MetadataDashboard: continue
+                
+                btn = ttk.Button(
+                    self.nav_scroll_frame,
+                    text=f"  {label}",
+                    style="link", # Se usará highlight en _switch_tab
+                    style="link",
+                    command=lambda i=idx: self._switch_tab(i)
+                )
+                btn.pack(fill=tk.X, padx=10, pady=1)
+                self.nav_btns.append((btn, idx))
+        
+        self.root.after(100, lambda: self._switch_tab(0))
+
+    def _switch_tab(self, index):
+        """Cambia la pestaña y resalta el botón activo en la estructura agrupada."""
+        try:
+            self.notebook.select(index)
+            for btn, btn_idx in self.nav_btns:
+                if btn_idx == index:
+                    btn.configure(bootstyle="info-link")
+                else:
+                    btn.configure(bootstyle="link")
+        except Exception:
+            pass
 
     def _switch_tab(self, index):
         """Cambia la pestaña y resalta el botón activo."""
