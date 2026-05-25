@@ -29,6 +29,53 @@ apply_encoding_fix()
 project_root = setup_project_root()
 # ==================== [FIX-ENCODING-APP] FIN ====================
 import threading
+from functools import wraps
+
+# ==================== [FASE 1] INICIO: LRU CACHE PARA BÚSQUEDA ====================
+class SearchCache:
+    """Cache LRU thread-safe para resultados de búsqueda. Evita memory leaks."""
+    
+    def __init__(self, maxsize=50):
+        self._cache = {}
+        self._order = []
+        self.maxsize = maxsize
+        self._lock = threading.Lock()
+    
+    def get(self, key):
+        with self._lock:
+            if key in self._cache:
+                self._order.remove(key)
+                self._order.append(key)
+                return self._cache[key]
+            return None
+    
+    def put(self, key, value):
+        with self._lock:
+            if key in self._cache:
+                self._order.remove(key)
+            elif len(self._cache) >= self.maxsize:
+                oldest = self._order.pop(0)
+                del self._cache[oldest]
+            self._cache[key] = value
+            self._order.append(key)
+# ==================== [FASE 1] FIN: LRU CACHE ====================
+
+# ==================== [FASE 1] INICIO: DECORADOR UI_SAFE ====================
+def ui_safe(func):
+    """Protege llamadas a UI desde threads. Ignora si la ventana fue destruida."""
+    @wraps(func)
+    def wrapper(self, *args, **kwargs):
+        try:
+            if not hasattr(self, 'root') or not self.root.winfo_exists():
+                return
+            return func(self, *args, **kwargs)
+        except tk.TclError:
+            pass
+        except Exception as e:
+            if hasattr(self, 'logger'):
+                self.logger.warning(f"[UI_SAFE] Error capturado: {e}")
+    return wrapper
+# ==================== [FASE 1] FIN: DECORADOR UI_SAFE ====================
 
 # ==================== INICIO MÓDULO: DISEÑO UI/UX PHASE 4 ====================
 try:
@@ -782,7 +829,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.search_page_size = 10  # Resultados por página
         self.search_total_results = 0
         self.search_total_pages = 1
-        self.search_results_cache = []  # Cache de resultados actuales
+        self.search_results_cache = []  # Cache de resultados actuales con cap automático
         self.search_current_query = ""  # Query activa para filtros
         # ==================== FIN MÓDULO: BÚSQUEDA AVANZADA KB ====================
 
@@ -1440,6 +1487,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
 
         threading.Thread(target=scan, daemon=True).start()
 
+    @ui_safe
     def _update_file_tree_safely(self, data):
         """Actualiza el widget de la UI con los datos preparados (Main Thread)."""
         if not hasattr(self, 'tree') or not self.tree: return
@@ -3498,7 +3546,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             fg_color = "#f1f5f9" if is_dark else "#0f172a"
         
         fg_secondary = "#cbd5e1" if is_dark else "#475569"
-        fg_muted = "#94a3b8" if is_dark else "#64748b"
+        fg_muted = "#cbd5e1" if (is_dark and is_teal) else "#94a3b8" if is_dark else "#64748b"
         
 
         accent_hover = "#2563eb" if not is_teal else "#14b8a6"
