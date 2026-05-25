@@ -563,37 +563,46 @@ class SplashScreen:
 
 class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, SearchMixin, ConfigMixin, DashboardMixin):
     def __init__(self, root):
-        # ==================== INICIO MÓDULO: SINGLETON GLOBAL ====================
         set_current_app(self)
-        # ==================== FIN MÓDULO: SINGLETON GLOBAL ====================
-        
         self.root = root
-        # FIX: Si en tu línea 410 tenías self.monitor_service = None, cámbialo por self._monitor_service = None
         self._monitor_service = None
-        # ==================== INICIO MÓDULO: VERSION CORRECTA ====================
+        self._init_root_window()
+        self._init_styles_and_base_dir()
+        self._init_instance_lock()
+        self._init_orphan_check()
+        self._init_tab_registry()
+        self._init_config_system()
+        self._init_service_backend_proxies()
+        self._init_kdp_pillars()
+        self._init_search_config()
+        self._init_pending_filters_and_protection()
+        self._init_observability()
+        self._init_ui_variables()
+        self._init_ollama_config()
+        self._init_monitor_stats()
+        self._load_configs()
+        self._init_prefetch()
+        self._init_fase8_services()
+        self._finish_init()
+
+    # ==================== [FASE 2] SUB-INICIALIZADORES ====================
+    def _init_root_window(self):
         self.root.title("KDP Master Suite v3.4.7 Elite Enterprise Platinum")
-        self.scheduler_running = False  # Estado del scheduler
-        self.scheduler_thread = None  # Referencia al hilo del scheduler
-        
-        # Responsive window sizing basado en resolución de pantalla
+        self.scheduler_running = False
+        self.scheduler_thread = None
         screen_width = self.root.winfo_screenwidth()
         screen_height = self.root.winfo_screenheight()
-        
-        # Calcular tamaño óptimo (80% de la pantalla, pero no más de 1400x900)
         window_width = min(int(screen_width * 0.8), 1400)
         window_height = min(int(screen_height * 0.8), 900)
-        
-        # Centrar ventana
         x = (screen_width - window_width) // 2
         y = (screen_height - window_height) // 2
-        
         self.root.geometry(f"{window_width}x{window_height}+{x}+{y}")
-        self.root.minsize(900, 650)  # Tamaño mínimo aumentado para mejor UX
-        
-        # Permitir maximizar
+        self.root.minsize(900, 650)
         self.root.state('normal')
-        
-        self.current_theme = "cosmo" # Bootstrap theme por defecto
+        self.current_theme = "cosmo"
+        self._startup_checks_done = False
+
+    def _init_styles_and_base_dir(self):
         self.analyze_tab_loaded = False
         self.search_tab_loaded = False
         self.channel_monitor_tab_loaded = False
@@ -602,65 +611,31 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.review_tab_loaded = False
         self.settings_tab_loaded = False
         self.schedule_tab_loaded = False
-        self._startup_checks_done = False  # [FIX-UI-FREEZE] deferred startup completo
-
-        self.style = ttk.Style() 
+        self.style = ttk.Style()
         self.configure_styles()
-        
-        # Base dir fix for dist
-        # ==================== INICIO MÓDULO: DETECCIÓN MODO PORTABLE (v2.8.0) ====================
         try:
             from tools.packaging.portable_check import is_portable
             self.system_mode = "PORTABLE" if is_portable() else "INSTALLED"
-            logging.info(f"Sistema iniciado en modo: {self.system_mode}")
         except ImportError:
             self.system_mode = "STANDARD"
-        # ==================== FIN MÓDULO: DETECCIÓN MODO PORTABLE ====================
-
-        # ==================== [FIX-012] INICIO: BASE_DIR ROBUSTO ====================
-        # [PROBLEMA] En ejecutable, base_dir puede no existir o ser incorrecto
-        # [SOLUCIÓN] Detección robusta con múltiples fallbacks
         if getattr(sys, 'frozen', False):
             exe_dir = os.path.dirname(sys.executable)
-            # Verificar que el directorio existe y es escribible
-            if os.path.isdir(exe_dir) and os.access(exe_dir, os.W_OK):
-                self.base_dir = exe_dir
-            else:
-                # Fallback: usar directorio de datos del usuario
-                self.base_dir = os.path.join(os.path.expanduser('~'), 'KDP_Master_Suite')
+            self.base_dir = exe_dir if (os.path.isdir(exe_dir) and os.access(exe_dir, os.W_OK)) else os.path.join(os.path.expanduser('~'), 'KDP_Master_Suite')
         else:
             self.base_dir = os.path.dirname(os.path.abspath(__file__))
-        
-        # Crear directorio base si no existe (incluido en frozen mode)
         os.makedirs(self.base_dir, exist_ok=True)
-        logging.info(f"[BASE_DIR] Usando directorio: {self.base_dir}")
-        # ==================== [FIX-012] FIN: BASE_DIR ROBUSTO ====================
-
-        # ── START: BACKUP SERVICE INITIALIZATION (FIX-001) ──
-        # [FIX] Resolved NameError: BackupManager and ensured base_dir is ready
-        # MOVIDO A BACKGROUND THREAD (FASE 3)
-        self.backup_manager = None  # Se inicializará en background
-        # ── END: BACKUP SERVICE INITIALIZATION ──
-
-        # Limpieza automática de carpetas basura en dist
+        self.backup_manager = None
         self.cleanup_dist_garbage()
 
-        # ==================== INICIO MÓDULO: LOCK INSTANCE ROBUSTO (DEFERRED UI) ====================
-        # [FIX-UI-FREEZE] Sistema de prevención de instancias múltiples.
-        # La detección es inmediata pero LOS DIALOGOS se difieren a root.after()
-        # para evitar congelar la GUI antes de que mainloop() esté activo.
+    def _init_instance_lock(self):
         self._lock_needs_dialog = False
         self._lock_dialog_data = {}
         self._lock_acquired = False
-
         if ApplicationLock:
             self.app_lock = ApplicationLock(lock_name="app.lock", base_dir=self.base_dir)
             if os.path.exists(self.app_lock.lock_path):
                 self._lock_needs_dialog = True
-                self._lock_dialog_data = {
-                    'type': 'app_lock',
-                    'is_orphan': self.app_lock.is_orphaned_lock()
-                }
+                self._lock_dialog_data = {'type': 'app_lock', 'is_orphan': self.app_lock.is_orphaned_lock()}
             else:
                 self.app_lock.acquire()
                 self._lock_acquired = True
@@ -668,10 +643,7 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             self.lock_file = os.path.join(self.base_dir, "app.lock")
             if os.path.exists(self.lock_file):
                 self._lock_needs_dialog = True
-                self._lock_dialog_data = {
-                    'type': 'fallback_lock',
-                    'lock_file': self.lock_file
-                }
+                self._lock_dialog_data = {'type': 'fallback_lock', 'lock_file': self.lock_file}
             else:
                 try:
                     with open(self.lock_file, 'w') as f:
@@ -679,87 +651,51 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
                     self._lock_acquired = True
                 except Exception:
                     pass
-        # ==================== FIN MÓDULO: LOCK INSTANCE ROBUSTO (DEFERRED UI) ====================
-        
-        # ==================== INICIO MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS (DEFERRED) ====================
-        # [FIX-UI-FREEZE] La detección y diálogo se difieren a _run_deferred_startup()
-        # para no congelar la GUI. Solo se inicia el watchdog (no bloquea).
+
+    def _init_orphan_check(self):
         self._orphan_check_pending = True
         try:
             self.monitor_child_processes()
-        except Exception as e:
-            print(f"[STARTUP] Warning: Error iniciando watchdog: {e}")
-        # ==================== FIN MÓDULO: VERIFICACIÓN DE PROCESOS HUÉRFANOS (DEFERRED) ====================
-        
+        except Exception:
+            pass
         self.queue_running = False
         self.queue_paused = False
 
-        # === FASE 2: LAZY LOADING DE PESTAÑAS ===
+    def _init_tab_registry(self):
         self._tabs_initialized = {
-            'download': True,  # Esta se carga inmediatamente (más usada)
-            'process': True,
-            'analyze': False,
-            'search': False,
-            'channel_monitor': False,
-            'dashboard': False,
-            'pending_mass': False,
-            'schedule': False,
-            'review': False, # Added based on traceback
-            'settings': False
+            'download': True, 'process': True, 'analyze': False, 'search': False,
+            'channel_monitor': False, 'dashboard': False, 'pending_mass': False,
+            'schedule': False, 'review': False, 'settings': False
         }
         self._tabs_setup_methods = {
-            'download': self.setup_download_tab,
-            'process': self.setup_process_tab,
-            'analyze': self.setup_analyze_tab,
-            'search': self.setup_search_tab,
-            'channel_monitor': self.setup_channel_monitor_tab,
-            'dashboard': self.setup_dashboard_tab,
-            'pending_mass': self.setup_pending_videos_tab,
-            'schedule': self.setup_schedule_tab,
-            'review': self.setup_review_tab, # Added based on traceback
-            'settings': self.setup_settings_tab
+            'download': self.setup_download_tab, 'process': self.setup_process_tab,
+            'analyze': self.setup_analyze_tab, 'search': self.setup_search_tab,
+            'channel_monitor': self.setup_channel_monitor_tab, 'dashboard': self.setup_dashboard_tab,
+            'pending_mass': self.setup_pending_videos_tab, 'schedule': self.setup_schedule_tab,
+            'review': self.setup_review_tab, 'settings': self.setup_settings_tab
         }
-        # === FIN LAZY LOADING ===
 
-        # Variables de opciones
+    def _init_config_system(self):
         self.secure_mode_var = tk.BooleanVar(value=False)
         self._secure_mode_cache = False
         self.secure_mode_var.trace_add("write", lambda *a: setattr(self, '_secure_mode_cache', self.secure_mode_var.get()))
-
-        # Variables de estado
-        # Cargar configuración persistente o usar defaults
         self.config_file = os.path.join(self.base_dir, "settings.json")
-        
-        # Inicializar Administrador de Seguridad (Enterprise) - lazy
         self._security = None
-        
-        # ==================== INICIO MÓDULO: DOC_UPDATER ====================
         self.doc_updater = DocUpdater(self.base_dir) if DocUpdater else None
-        # ==================== FIN MÓDULO: DOC_UPDATER ====================
-        # --- Inicializar UI Framework Avanzado - lazy ---
         self._theme_manager = None
         self._anim_engine = None
         self._responsive_manager = None
         self._binding_manager = None
         self._plugin_manager = None
-        
-        # UI context placeholders
         ui_context["theme"] = None
-        
-        # ==================== INICIO MÓDULO: GESTOR DE CONFIGURACIÓN (v3.0.0) ====================
         from app.core.config_manager import ConfigManager
         self.config_manager = ConfigManager(os.path.join(self.base_dir, "settings.json"))
         self.settings = self.config_manager.settings.model_dump()
-        # ==================== FIN MÓDULO: GESTOR DE CONFIGURACIÓN ====================
-
-        # ==================== INICIO MÓDULO: INICIALIZACIÓN ENV_MANAGER (US-CONFIG) ====================
         self.env_manager = None
         if EnvManager:
             self.env_manager = EnvManager(self.base_dir)
-        # ==================== FIN MÓDULO: INICIALIZACIÓN ENV_MANAGER ====================
 
-        # ==================== INICIO MÓDULO: SERVICIOS LAZY LOADING ====================
-        # Propiedades para carga diferida de servicios (mejora rendimiento de arranque)
+    def _init_service_backend_proxies(self):
         self._security = None
         self._theme_manager = None
         self._anim_engine = None
@@ -774,7 +710,6 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self._metadata_enricher = None
         self._kb_exporter = None
         self._backup_service = None
-        self._monitor_service = None # Add monitor_service to lazy loading
         self._export_audit_logger = None
         self._manual_content_merger = None
         self._processed_videos_tracker = None
@@ -782,16 +717,16 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self._db_manager = None
         self._auto_decision_engine = None
         self._export_scheduler = None
-        self._db_manager_failed = False  # [FIX-A] Trackear si falló para reintentar
+        self._db_manager_failed = False
+        self._knowledge_db = None
+        self._monitor_service_failed = False
 
-        # --- PILLAR 1: INFRAESTRUCTURA DE DESCARGA MASIVA (Módulos 1-10) ---
+    def _init_kdp_pillars(self):
         self.all_pending_videos = []
         self.filtered_pending_videos = []
         self.current_pending_page = 0
         self.pending_page_size = 100
         self.pending_sort_reverse = False
-        
-        # --- PILLAR 6: INTEGRACIÓN CON PIPELINE KDP (Módulos 51-60) ---
         self.kdp_categories = [
             "Amazon Ads y Marketing", "Low Content Books", "High Content Books",
             "Legalidad y Compliance", "Investigación de Nichos", "Fórmulas y Métricas",
@@ -799,208 +734,126 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             "Internacionalización", "Diseño de Portadas", "Maquetación Interior",
             "SEO para KDP", "Creación de Contenido", "Automatización KDP",
             "Finanzas y Contabilidad KDP", "Atención al Cliente KDP", "Otros"
-        ] # Módulo 51
-        self.soe_roles = ["Analista", "Especialista SEO", "Diseñador", "Escritor", "Marketing", "Legal", "General"] # Módulo 53
+        ]
+        self.soe_roles = ["Analista", "Especialista SEO", "Diseñador", "Escritor", "Marketing", "Legal", "General"]
 
-        # ==================== INICIO MÓDULO: BÚSQUEDA AVANZADA KB ====================
-        # Tipos documentales para la base de conocimiento KDP (reemplazan Video/Audio/Transcripción)
-        # Usado en: Pestaña "🔍 Búsqueda" - Diseño moderno con Treeview y paginación
+    def _init_search_config(self):
         self.DOC_TYPE_ICONS = {
-            "Tutorial": "📘",
-            "Artículo": "📝",
-            "Investigación": "🔬",
-            "Lista": "📋",
-            "Legal": "⚖️",
-            "Fórmulas": "🔢"
+            "Tutorial": "\U0001f4d8", "Artículo": "\U0001f4dd",
+            "Investigación": "\U0001f52c", "Lista": "\U0001f4cb",
+            "Legal": "\u2696\ufe0f", "Fórmulas": "\U0001f522"
         }
         self.DOC_TYPE_COLORS = {
-            "Tutorial": "#3b82f6",      # Azul
-            "Artículo": "#10b981",       # Verde
-            "Investigación": "#8b5cf6", # Púrpura
-            "Lista": "#f59e0b",          # Ámbar
-            "Legal": "#ef4444",          # Rojo
-            "Fórmulas": "#06b6d4"       # Cian
+            "Tutorial": "#3b82f6", "Artículo": "#10b981", "Investigación": "#8b5cf6",
+            "Lista": "#f59e0b", "Legal": "#ef4444", "Fórmulas": "#06b6d4"
         }
-        self.DOC_TYPES = list(self.DOC_TYPE_ICONS.keys())  # ["Tutorial", "Artículo", ...]
+        self.DOC_TYPES = list(self.DOC_TYPE_ICONS.keys())
         self.DOC_TYPES_WITH_ALL = ["Todos"] + self.DOC_TYPES
-        
-        # Variables de paginación para búsqueda avanzada
         self.search_current_page = 1
-        self.search_page_size = 10  # Resultados por página
+        self.search_page_size = 10
         self.search_total_results = 0
         self.search_total_pages = 1
-        self.search_results_cache = []  # Cache de resultados actuales con cap automático
-        self.search_current_query = ""  # Query activa para filtros
-        # ==================== FIN MÓDULO: BÚSQUEDA AVANZADA KB ====================
+        self.search_results_cache = []
+        self.search_current_query = ""
 
-        self.pending_kdp_category_filter_var = tk.StringVar(value="Todos") # Módulo 51
-        self.pending_soe_role_filter_var = tk.StringVar(value="Todos") # Módulo 53
-        self.pending_exclude_competitors_var = tk.BooleanVar(value=False) # Módulo 54
-        self.pending_strict_language_filter_var = tk.StringVar(value="Todos") # Módulo 59
-        self.pending_hide_viewed_var = tk.BooleanVar(value=False) # Módulo 14: Filtro de "Vistos/Leídos"
-        # --- PILLAR 5: AUDITORÍA Y LOG DE CANAL (Módulos 41-50) ---
-        self.current_session_id = None # Módulo 46
-        self.pending_list_state_file = Path(self.base_dir) / "session_state_pending_list.json" # Módulo 47
+    def _init_pending_filters_and_protection(self):
+        self.pending_kdp_category_filter_var = tk.StringVar(value="Todos")
+        self.pending_soe_role_filter_var = tk.StringVar(value="Todos")
+        self.pending_exclude_competitors_var = tk.BooleanVar(value=False)
+        self.pending_strict_language_filter_var = tk.StringVar(value="Todos")
+        self.pending_hide_viewed_var = tk.BooleanVar(value=False)
+        self.current_session_id = None
+        self.pending_list_state_file = Path(self.base_dir) / "session_state_pending_list.json"
+        self.pending_select_non_processed_var = tk.BooleanVar(value=False)
+        self.pending_min_duration_var = tk.IntVar(value=0)
+        self.pending_exclude_keywords_var = tk.StringVar(value="")
+        self.pending_include_keywords_var = tk.StringVar(value="")
+        self.pending_selected_count_var = tk.StringVar(value="0 videos seleccionados")
+        self.pending_estimated_size_var = tk.StringVar(value="0 MB estimados")
+        self.pending_month_var = tk.StringVar(value="Todos")
+        self.pending_year_filter_var = tk.StringVar(value="Todos")
+        self.massive_low_priority = True
+        self.max_downloads_per_channel = 3
+        self.rotative_proxies = []
 
-        # --- PILLAR 4: SELECCIÓN MASIVA INTELIGENTE (Módulos 31-40) ---
-        self.pending_select_non_processed_var = tk.BooleanVar(value=False) # Módulo 31
-        self.pending_min_duration_var = tk.IntVar(value=0) # Módulo 33
-        self.pending_exclude_keywords_var = tk.StringVar(value="") # Módulo 34
-        self.pending_include_keywords_var = tk.StringVar(value="") # Módulo 35
-        self.pending_selected_count_var = tk.StringVar(value="0 videos seleccionados") # Módulo 39
-        self.pending_estimated_size_var = tk.StringVar(value="0 MB estimados") # Módulo 40
-        self.pending_month_var = tk.StringVar(value="Todos") # Módulo 32 (parte)
-        self.pending_year_filter_var = tk.StringVar(value="Todos") # Módulo 32 (parte)
-
-        # --- PILLAR 3: CONFIGURACIÓN DE PROTECCIÓN (Módulos 26, 28) ---
-        self.massive_low_priority = True # 26. Prioridad baja por defecto para masivos
-        self.max_downloads_per_channel = 3 # 28. Límite de descargas simultáneas
-        self.rotative_proxies = [] # 25. Placeholder para proxies (Opcional)
-        
-        # --- FASE 3: OBSERVABILIDAD ---
+    def _init_observability(self):
         self.metrics = {"processed": 0, "errors": 0, "cache_hits": 0, "start_time": time.time()}
         self.worker_pool = AsyncWorkerPool() if AsyncWorkerPool else None
-        # --- INICIO FUNCIONALIDAD US-036-ADV: BUFFER DE NOTIFICACIONES ---
         self._notification_buffer = []
-        # --- INICIO FUNCIONALIDAD US-B-PERSIST: PERSISTENCIA DE BATCH v3.4.5 ---
         self.batch_state_file = os.path.join(self.base_dir, "batch_state.json")
         self.collapse_completed_var = tk.BooleanVar(value=False)
-        # --- FIN FUNCIONALIDAD ---
-        # --- FIN FUNCIONALIDAD ---
-        self._knowledge_db = None
-        self._monitor_service_failed = False  # [FIX-A] Trackear si falló para reintentar
-        # ==================== FIN MÓDULO: SERVICIOS LAZY LOADING ====================
-        
-        self.validate_configuration()
-        self.load_config()
-        self._ensure_dashboard_config()
-        self.load_theme_preference()
-        
-        # ==================== INICIO MÓDULO: GETTERS DE SERVICIOS LAZY ====================
-        # Se han movido fuera de __init__ para mantener la estructura de la clase
-        # ==================== FIN MÓDULO: GETTERS DE SERVICIOS LAZY ====================
 
-        # ── StringVars / IntVars / BoolVars ──────────────────────────────────
-        # Declaradas aquí para que cualquier método pueda accederlas antes de create_ui()
-        self.url_var             = tk.StringVar()
-        # --- [US-055] User Profiles ---
+    def _init_ui_variables(self):
+        self.url_var = tk.StringVar()
         self.current_profile_var = tk.StringVar(value="Default")
-        # --- [US-036/040] Webhooks & Notifications ---
-        self.webhook_url_var     = tk.StringVar()
-        self.search_status_var   = tk.StringVar(value="Búsqueda: Lista")
-        self.status_var          = tk.StringVar(value="Listo")
-        self.progress_var        = tk.DoubleVar(value=0)
-        self.search_var          = tk.StringVar()
-        self.pending_search_var  = tk.StringVar()
-        self.disk_status_var     = tk.StringVar(value="💾 Disco: N/A")
-        self.new_videos_var      = tk.StringVar(value="")
-        self.new_videos_count_var= tk.StringVar(value="Sin videos nuevos")
-        self.active_channels_var = tk.StringVar(value="📺 0 canales activos")
-        self.total_fav_var       = tk.StringVar(value="Total: 0")
-        self.channel_url_var     = tk.StringVar()
-        self.channel_name_var    = tk.StringVar()
-        self.monitor_var         = tk.BooleanVar(value=False)
-        self.monitor_interval_var= tk.IntVar(value=60)
-        # --- Variables de Telemetría (Panel de Control Contextual) ---
-        self.telemetry_var       = tk.StringVar(value="📊 Telemetry: Initializing...")
-        self.cpu_var             = tk.StringVar(value="CPU: --")
-        self.ram_var             = tk.StringVar(value="RAM: --")
-        self.ollama_var          = tk.StringVar(value="🤖 Ollama: --")
-        self.kb_var              = tk.StringVar(value="🧠 KB: --")
-        self.queue_var           = tk.StringVar(value="📋 Cola: 0")
-        self.errors_var          = tk.StringVar(value="⚠️ Errores: 0")
-        self.telemetry_service  = None
+        self.webhook_url_var = tk.StringVar()
+        self.search_status_var = tk.StringVar(value="Búsqueda: Lista")
+        self.status_var = tk.StringVar(value="Listo")
+        self.progress_var = tk.DoubleVar(value=0)
+        self.search_var = tk.StringVar()
+        self.pending_search_var = tk.StringVar()
+        self.disk_status_var = tk.StringVar(value="\U0001f4be Disco: N/A")
+        self.new_videos_var = tk.StringVar(value="")
+        self.new_videos_count_var = tk.StringVar(value="Sin videos nuevos")
+        self.active_channels_var = tk.StringVar(value="\U0001f4fa 0 canales activos")
+        self.total_fav_var = tk.StringVar(value="Total: 0")
+        self.channel_url_var = tk.StringVar()
+        self.channel_name_var = tk.StringVar()
+        self.monitor_var = tk.BooleanVar(value=False)
+        self.monitor_interval_var = tk.IntVar(value=60)
+        self.telemetry_var = tk.StringVar(value="\U0001f4ca Telemetry: Initializing...")
+        self.cpu_var = tk.StringVar(value="CPU: --")
+        self.ram_var = tk.StringVar(value="RAM: --")
+        self.ollama_var = tk.StringVar(value="\U0001f916 Ollama: --")
+        self.kb_var = tk.StringVar(value="\U0001f9e0 KB: --")
+        self.queue_var = tk.StringVar(value="\U0001f4cb Cola: 0")
+        self.errors_var = tk.StringVar(value="\u26a0\ufe0f Errores: 0")
+        self.telemetry_service = None
         self.ai_predictor_service = None
         self._elite_hub = None
-        # --- INICIO FUNCIONALIDAD: OLLAMA AUTO-START ELITE ---
-        self.ollama_auto_start_var = tk.BooleanVar(value=True)
-        self.ollama_startup_engine = None
-        # --- FIN FUNCIONALIDAD: OLLAMA AUTO-START ELITE ---
-        # --- INICIO FUNCIONALIDAD US-010-UI: FILTROS DE BÚSQUEDA AVANZADA ---
         self.search_keywords_var = tk.StringVar()
         self.search_duration_min_var = tk.IntVar(value=0)
-        self.search_duration_max_var = tk.IntVar(value=0) # 0 significa sin límite
+        self.search_duration_max_var = tk.IntVar(value=0)
         self.filter_shorts_var = tk.BooleanVar(value=False)
-        # --- FIN FUNCIONALIDAD ---
-        # --- INICIO FUNCIONALIDAD US-038: CONFIGURACIÓN DE MONITOREO AVANZADO ---
-        self.exclude_shorts_var   = tk.BooleanVar(value=True)
+        self.exclude_shorts_var = tk.BooleanVar(value=True)
         self.adaptive_interval_var = tk.BooleanVar(value=False)
-        # --- FIN FUNCIONALIDAD ---
-        self.filter_enabled_var  = tk.BooleanVar(value=False)
-        self.filter_mode_var     = tk.StringVar(value="OR")
-        self.include_keywords_var= tk.StringVar()
-        self.exclude_keywords_var= tk.StringVar()
-        # ── fin de vars ──────────────────────────────────────────────────────
-        # Variables de estadísticas del Monitor
+        self.filter_enabled_var = tk.BooleanVar(value=False)
+        self.filter_mode_var = tk.StringVar(value="OR")
+        self.include_keywords_var = tk.StringVar()
+        self.exclude_keywords_var = tk.StringVar()
+
+    def _init_ollama_config(self):
+        self.ollama_auto_start_var = tk.BooleanVar(value=True)
+        self.ollama_startup_engine = None
+
+    def _init_monitor_stats(self):
         self.stat_total_channels = tk.StringVar(value="0")
         self.stat_active_channels = tk.StringVar(value="0")
         self.stat_pending_videos = tk.StringVar(value="0")
         self.stat_last_check = tk.StringVar(value="Nunca")
-        self.stat_monitor_errors = tk.StringVar(value="0") # Módulo 44
-        # ── fin de vars ──────────────────────────────────────────────────────
+        self.stat_monitor_errors = tk.StringVar(value="0")
 
-        # --- Continuación de la lógica de inicialización ---
-        
-         # ==================== [US-OPT-002] METADATA PRE-FETCHING SYSTEM ====================
-        # Inicia el calentamiento del índice FTS5 para búsqueda instantánea (< 1s)
+    def _load_configs(self):
+        self.validate_configuration()
+        self.load_config()
+        self._ensure_dashboard_config()
+        self.load_theme_preference()
+
+    def _init_prefetch(self):
         self.root.after(2000, self._prefetch_search_metadata)
-        # ===================================================================================
 
-        # ==================== FASE 8: INICIALIZACIÓN DE SERVICIOS UX ====================
-        # [FASE 8.2] UIDeferredManager - Gestor de arranque diferido
-        if _UI_DEFERRED_AVAILABLE and UIDeferredManager:
-            self.ui_deferred = UIDeferredManager(self.root)
-        else:
-            self.ui_deferred = None
-
-        # [FASE 8.2] ToastQueueManager - Cola de notificaciones no bloqueantes
-        if _TOAST_QUEUE_AVAILABLE and ToastQueueManager:
-            self.toast_queue = ToastQueueManager(self.root)
-        else:
-            self.toast_queue = None
-
-        # [FASE 8.2] SkeletonLoaderFactory - Skeleton loaders para carga de datos
-        if _SKELETON_LOADER_AVAILABLE and SkeletonLoaderFactory:
-            self.skeleton_loader = SkeletonLoaderFactory()
-        else:
-            self.skeleton_loader = None
-
-        # [FASE 8.2/8.5] FocusRingManager - Anillos de foco y navegación por teclado
-        if _FOCUS_RING_AVAILABLE and FocusRingManager:
-            self.focus_ring = FocusRingManager(self.root)
-        else:
-            self.focus_ring = None
-
-        # [FASE 8.3/8.6] AnimationFrame - Loop de animación 60fps
-        if _ANIM_FRAME_AVAILABLE and AnimationFrame:
-            self.anim_frame = AnimationFrame(self.root)
-        else:
-            self.anim_frame = None
-
-        # [FASE 8.3] ui_effects - Efectos hover, press y transiciones (global)
+    def _init_fase8_services(self):
+        self.ui_deferred = UIDeferredManager(self.root) if (_UI_DEFERRED_AVAILABLE and UIDeferredManager) else None
+        self.toast_queue = ToastQueueManager(self.root) if (_TOAST_QUEUE_AVAILABLE and ToastQueueManager) else None
+        self.skeleton_loader = SkeletonLoaderFactory() if (_SKELETON_LOADER_AVAILABLE and SkeletonLoaderFactory) else None
+        self.focus_ring = FocusRingManager(self.root) if (_FOCUS_RING_AVAILABLE and FocusRingManager) else None
+        self.anim_frame = AnimationFrame(self.root) if (_ANIM_FRAME_AVAILABLE and AnimationFrame) else None
         self.ui_effects = ui_effects if _UI_EFFECTS_AVAILABLE else None
+        self.batch_updater = UIBatchUpdater(self.root) if (_BATCH_UPDATER_AVAILABLE and UIBatchUpdater) else None
+        self.fps_monitor = FPSMonitor(self.root) if (_FPS_MONITOR_AVAILABLE and FPSMonitor) else None
+        self.render_timer = UIRenderTimer() if (_FPS_MONITOR_AVAILABLE and UIRenderTimer) else None
+    # ==================== FIN SUB-INICIALIZADORES ====================
 
-        # [FASE 8.6] UIBatchUpdater - Actualizaciones batch UI
-        if _BATCH_UPDATER_AVAILABLE and UIBatchUpdater:
-            self.batch_updater = UIBatchUpdater(self.root)
-        else:
-            self.batch_updater = None
-
-        # [FASE 8.6] FPSMonitor - Monitor de FPS en tiempo real
-        if _FPS_MONITOR_AVAILABLE and FPSMonitor:
-            self.fps_monitor = FPSMonitor(self.root)
-        else:
-            self.fps_monitor = None
-
-        # [FASE 8.6] UIRenderTimer - Timer de renderizado para debugging
-        if _FPS_MONITOR_AVAILABLE and UIRenderTimer:
-            self.render_timer = UIRenderTimer()
-        else:
-            self.render_timer = None
-        # ==================== FIN FASE 8 ====================
-
-        self._finish_init()
-        
     def _prefetch_search_metadata(self):
         """
         [RNF-003] Sistema de pre-carga de metadatos.
@@ -1019,16 +872,11 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         threading.Thread(target=run_prefetch, daemon=True).start()
 
     def run_indexed_search(self):
-        """
-        [RF-014] Implementación de búsqueda instantánea usando FTS5.
-        """
-        query = self.search_var.get().strip()
-        if not query: return
-        
-        start_time = time.time()
-        # Implementación de lógica de búsqueda FTS5...
-        elapsed = (time.time() - start_time) * 1000
-        self.log(f"[SEARCH] Resultados obtenidos en {elapsed:.2f}ms")
+        """[RF-014] Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        self.search_engine_service.run_indexed_search()
 
     @property
     def monitor_service(self):
@@ -4840,121 +4688,30 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
     # ========================================================================
     
     def _execute_kb_search(self):
-        """
-        ================================================================
-        MÉTODO: _execute_kb_search (ENHANCED v3.4.7)
-        ================================================================
-        Ejecuta búsqueda en la base de conocimiento con filtros avanzados.
-        """
-        import calendar
-        import time
-        
-        query = self.search_filter_var.get().strip()
-        self.search_current_query = query
-        
-        if not self.knowledge_db:
-            messagebox.showwarning("Base de Conocimiento", 
-                                  "La base de conocimiento no está disponible.")
-            return
-        
-        if not query and self.search_type_var.get() == "Todos" and self.search_category_var.get() == "Todos":
-            if not self.search_date_from_var.get().strip() and not self.search_date_to_var.get().strip():
-                self._show_search_empty_state("Ingresa un término de búsqueda o selecciona un filtro")
-                return
-        
-        start_time = time.time()
-        
-        try:
-            filters = {}
-            
-            tipo = self.search_type_var.get()
-            if tipo and tipo != "Todos":
-                filters['type'] = tipo
-            
-            category = self.search_category_var.get()
-            if category and category != "Todos":
-                filters['category'] = category
-            
-            date_from = self.search_date_from_var.get().strip()
-            date_to = self.search_date_to_var.get().strip()
-            
-            if date_from:
-                filters['date_from'] = f"{date_from}-01"
-            if date_to:
-                try:
-                    year, month = map(int, date_to.split('-'))
-                    last_day = calendar.monthrange(year, month)[1]
-                    filters['date_to'] = f"{date_to}-{last_day}"
-                except:
-                    filters['date_to'] = f"{date_to}-31"
-            
-            order_map = {
-                "Nuevos primero": "timestamp DESC",
-                "Antiguos primero": "timestamp ASC",
-                "Por categoría": "category ASC, timestamp DESC"
-            }
-            order_by = order_map.get(self.search_order_var.get(), "timestamp DESC")
-            
-            if query:
-                result = self.knowledge_db.search_entries(
-                    query=query,
-                    filters=filters,
-                    page=1,
-                    page_size=1000,
-                    order_by=order_by
-                )
-            else:
-                result = self.knowledge_db.get_entries_filtered(
-                    filters=filters,
-                    order_by=order_by,
-                    limit=1000
-                )
-                result['pages'] = 1
-                result['elapsed_ms'] = (time.time() - start_time) * 1000
-            
-            self.search_results_cache = []
-            entries = result.get('entries', result.get('results', []))
-            
-            for row in entries:
-                content = row.get('content', '') or row.get('content_preview', '') or ''
-                tipo_doc = row.get('type') or row.get('tipo') or self._detect_doc_type(content, row.get('category', ''))
-                icon = self.DOC_TYPE_ICONS.get(tipo_doc, "📄")
-                word_count = len(content.split()) if content else (row.get('palabras', 0) or 0)
-                
-                self.search_results_cache.append({
-                    'id': row.get('id'),
-                    'icon': icon,
-                    'title': row.get('source') or f"Entrada {row.get('id')}",
-                    'category': row.get('category', 'Sin categoría'),
-                    'type': tipo_doc,
-                    'status': row.get('status', 'Procesado'),
-                    'date': str(row.get('timestamp', ''))[:10] if row.get('timestamp') else 'N/A',
-                    'words': word_count,
-                    'conf': row.get('confidence_score', 0) or 0,
-                    'content': content
-                })
-            
-            self.search_total_results = len(self.search_results_cache)
-            self.search_total_pages = result.get('pages', 1) or 1
-            self.search_current_page = 1
-            
-            elapsed_ms = result.get('elapsed_ms', (time.time() - start_time) * 1000)
-            
-            self.search_results_label_var.set(f"{self.search_total_results} entradas")
-            self.search_fts_time_var.set(f"FTS5 — {elapsed_ms:.0f}ms")
-            self.search_stats_var.set(f"{self.search_total_results} resultados · FTS {elapsed_ms:.0f}ms")
-            
-            self._update_search_pills()
-            self._render_search_results()
-            self._update_search_pagination_buttons()
-            
-            self.log(f"[SEARCH] Búsqueda: '{query}' → {self.search_total_results} resultados en {elapsed_ms:.0f}ms")
-            
-        except Exception as e:
-            self.log(f"[SEARCH ERROR] {e}", "error")
-            self.search_results_label_var.set("Error")
-            self.search_fts_time_var.set("—")
-            self._show_search_empty_state(f"Error en búsqueda: {str(e)}")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_filter_var=self.search_filter_var,
+                search_type_var=self.search_type_var,
+                search_category_var=self.search_category_var,
+                search_order_var=self.search_order_var,
+                search_date_from_var=self.search_date_from_var,
+                search_date_to_var=self.search_date_to_var,
+                search_stats_var=self.search_stats_var,
+                search_results_label_var=self.search_results_label_var,
+                search_fts_time_var=self.search_fts_time_var,
+                knowledge_db=self.knowledge_db,
+                base_dir=getattr(self, 'base_dir', ''),
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._execute_kb_search()
     
     def _detect_doc_type(self, content: str, category: str) -> str:
         """
@@ -5285,92 +5042,45 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
     # ========================================================================
     
     def _execute_advanced_search(self, algorithm: str = "auto"):
-        """
-        MÓDULO 13-18: Búsqueda Avanzada con Múltiples Algoritmos
-        Soporta: FTS5, BM25, Sinónimos, Proximidad, N-gramas
-        """
-        if not SEARCH_MODULES_AVAILABLE:
-            self._execute_kb_search()
-            return
-        
-        query = self.search_filter_var.get().strip()
-        
-        if not query and not self._has_active_filters():
-            self._show_search_empty_state("Ingresa un término de búsqueda o selecciona un filtro")
-            return
-        
-        if not self.knowledge_db:
-            messagebox.showwarning("Base de Conocimiento", "La base de conocimiento no está disponible.")
-            return
-        
-        filters = self._get_search_filters()
-        
-        import time
-        start_time = time.time()
-        
-        try:
-            if algorithm == "bm25":
-                result = self.knowledge_db.search_bm25(query=query, limit=100, filters=filters)
-                algo_name = "BM25"
-            elif algorithm == "synonyms":
-                result = self.knowledge_db.search_with_synonyms(query=query, limit=100)
-                algo_name = "FTS5+Sinonyms"
-            elif algorithm == "proximity":
-                result = self.knowledge_db.search_with_proximity(query=query, limit=100)
-                algo_name = "Proximity"
-            elif algorithm == "ngram":
-                result = self.knowledge_db.search_ngrams(query=query, limit=100)
-                algo_name = "N-gram"
-            else:
-                result = self.knowledge_db.search_entries(query=query, filters=filters, page=1, page_size=100)
-                algo_name = "FTS5"
-            
-            entries = result.get('entries', result.get('results', []))
-            self.search_results_cache = self._process_search_results(entries)
-            self.search_total_results = result.get('total', len(entries))
-            self.search_total_pages = result.get('pages', 1) or 1
-            
-            elapsed_ms = result.get('elapsed_ms', (time.time() - start_time) * 1000)
-            
-            self.search_results_label_var.set(f"{self.search_total_results} entradas")
-            self.search_fts_time_var.set(f"{algo_name} — {elapsed_ms:.0f}ms")
-            self.search_stats_var.set(f"{self.search_total_results} resultados · {algo_name} {elapsed_ms:.0f}ms")
-            
-            self._update_search_pills()
-            self._render_search_results()
-            self._update_search_pagination_buttons()
-            
-            self.log(f"[SEARCH {algo_name}] Búsqueda: '{query}' → {self.search_total_results} resultados en {elapsed_ms:.0f}ms")
-            
-        except Exception as e:
-            self.log(f"[SEARCH ERROR] {e}", "error")
-            self._show_search_empty_state(f"Error en búsqueda: {str(e)}")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_filter_var=self.search_filter_var,
+                search_type_var=self.search_type_var,
+                search_category_var=self.search_category_var,
+                search_order_var=self.search_order_var,
+                search_date_from_var=self.search_date_from_var,
+                search_date_to_var=self.search_date_to_var,
+                search_stats_var=self.search_stats_var,
+                search_results_label_var=self.search_results_label_var,
+                search_fts_time_var=self.search_fts_time_var,
+                knowledge_db=self.knowledge_db,
+                base_dir=getattr(self, 'base_dir', ''),
+                logger=getattr(self, 'logger', None),
+                SEARCH_MODULES_AVAILABLE=getattr(self, 'SEARCH_MODULES_AVAILABLE', False)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._execute_advanced_search(algorithm)
     
     def _get_search_filters(self) -> dict:
-        """MÓDULO 25-30: Obtiene filtros activos."""
-        filters = {}
-        tipo = self.search_type_var.get()
-        if tipo and tipo != "Todos":
-            filters['type'] = tipo
-        category = self.search_category_var.get()
-        if category and category != "Todos":
-            filters['category'] = category
-        date_from = self.search_date_from_var.get().strip()
-        date_to = self.search_date_to_var.get().strip()
-        if date_from:
-            filters['date_from'] = f"{date_from}-01"
-        if date_to:
-            filters['date_to'] = f"{date_to}-31"
-        return filters
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        return self.search_engine_service._get_search_filters()
     
     def _has_active_filters(self) -> bool:
-        """Verifica si hay filtros activos."""
-        return (
-            self.search_type_var.get() != "Todos" or
-            self.search_category_var.get() != "Todos" or
-            self.search_date_from_var.get().strip() or
-            self.search_date_to_var.get().strip()
-        )
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        return self.search_engine_service._has_active_filters()
     
     def _process_search_results(self, entries: List[dict]) -> List[dict]:
         """MÓDULO 19-20: Procesa resultados con highlighting y snippets."""
@@ -5453,34 +5163,22 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
     # ========================================================================
     
     def _show_search_facets_dialog(self):
-        """MÓDULOS 31-33: Muestra panel de facetas dinámicas."""
-        if not SEARCH_MODULES_AVAILABLE:
-            messagebox.showinfo("Facetas", "Módulo de facetas no disponible")
-            return
-        
-        if not hasattr(self, 'search_facets'):
-            try:
-                from app.search.search_facets import SearchFacets
-                self.search_facets = SearchFacets(self.knowledge_db)
-            except:
-                messagebox.showwarning("Facetas", "No se pudo cargar el módulo de facetas")
-                return
-        
-        query = self.search_filter_var.get().strip()
-        filters = self._get_search_filters()
-        
-        facets = self.search_facets.get_all_facets(query, filters)
-        
-        facet_win = tk.Toplevel(self.root)
-        facet_win.title("📊 Facetas de Búsqueda")
-        facet_win.geometry("500x600")
-        facet_win.transient(self.root)
-        
-        ttk.Label(facet_win, text="Filtros por Faceta", font=("Inter", 12, "bold")).pack(pady=10)
-        
-        canvas = Canvas(facet_win)
-        scrollbar = ttk.Scrollbar(facet_win, orient="vertical", command=canvas.yview)
-        scroll_frame = ttk.Frame(canvas)
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_filter_var=self.search_filter_var,
+                knowledge_db=self.knowledge_db,
+                SEARCH_MODULES_AVAILABLE=getattr(self, 'SEARCH_MODULES_AVAILABLE', False),
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._show_search_facets_dialog()
         
         scroll_frame.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.create_window((0, 0), window=scroll_frame, anchor="nw")
@@ -5526,351 +5224,148 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         self.log(f"[SEARCH] Filtro guardado: {name}")
     
     def _load_search_preference(self):
-        """MÓDULO 35: Carga filtros favoritos."""
-        if not hasattr(self, 'search_preferences'):
-            try:
-                from app.search.search_facets import SearchPreferences
-                self.search_preferences = SearchPreferences()
-            except:
-                return
-        
-        prefs = self.search_preferences.list_preferences()
-        if not prefs:
-            messagebox.showinfo("Filtros Guardados", "No hay filtros guardados")
-            return
-        
-        names = [p['name'] for p in prefs]
-        
-        dialog = tk.Toplevel(self.root)
-        dialog.title("Cargar Filtro")
-        dialog.geometry("300x400")
-        
-        ttk.Label(dialog, text="Selecciona un filtro:", font=("Inter", 10)).pack(pady=10)
-        
-        listbox = tk.Listbox(dialog)
-        listbox.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
-        
-        for name in names:
-            listbox.insert(tk.END, name)
-        
-        def load_selected():
-            selection = listbox.curselection()
-            if selection:
-                pref = self.search_preferences.get_preference(names[selection[0]])
-                if pref:
-                    filters = pref.get('filters', {})
-                    if 'category' in filters:
-                        self.search_category_var.set(filters['category'])
-                    if 'type' in filters:
-                        self.search_type_var.set(filters['type'])
-                    self.search_order_var.set(pref.get('order_by', 'Nuevos primero'))
-                    dialog.destroy()
-                    self._execute_kb_search()
-        
-        ttk.Button(dialog, text="CARGAR", command=load_selected).pack(pady=5)
-        ttk.Button(dialog, text="CANCELAR", command=dialog.destroy).pack(pady=5)
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_category_var=self.search_category_var,
+                search_type_var=self.search_type_var,
+                search_order_var=self.search_order_var,
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._load_search_preference()
     
     def _show_search_history(self):
-        """MÓDULO 36: Muestra historial de búsquedas."""
-        if not hasattr(self, 'search_history'):
-            try:
-                from app.search.search_facets import SearchHistory
-                self.search_history = SearchHistory()
-            except:
-                messagebox.showinfo("Historial", "Módulo de historial no disponible")
-                return
-        
-        history = self.search_history.get_history(20)
-        
-        hist_win = tk.Toplevel(self.root)
-        hist_win.title("📜 Historial de Búsquedas")
-        hist_win.geometry("600x400")
-        
-        ttk.Label(hist_win, text="Búsquedas Recientes", font=("Inter", 12, "bold")).pack(pady=10)
-        
-        text = scrolledtext.ScrolledText(hist_win, font=("Consolas", 9))
-        text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
-        for i, entry in enumerate(history, 1):
-            text.insert(tk.END, f"{i}. {entry.get('query', 'Sin query')} | ")
-            text.insert(tk.END, f"Resultados: {entry.get('result_count', 0)} | ")
-            text.insert(tk.END, f"Tiempo: {entry.get('elapsed_ms', 0)}ms\n")
-        
-        text.config(state="disabled")
-        
-        ttk.Button(hist_win, text="CERRAR", command=hist_win.destroy).pack(pady=10)
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._show_search_history()
     
     # ========================================================================
     # SUB-FASE 1D: VISUALIZACIÓN Y UX (Módulos 37-48)
     # ========================================================================
     
     def _change_search_view(self, view_type: str):
-        """MÓDULOS 37-39: Cambia entre Vista de Lista/Tarjetas/Árbol."""
-        self.search_view_type = view_type
-        
-        if view_type == "cards":
-            self._render_search_as_cards()
-        elif view_type == "tree":
-            self._render_search_as_tree()
-        else:
-            self._render_search_results()
-        
-        self.log(f"[SEARCH] Vista cambiada a: {view_type}")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        self.search_engine_service._change_search_view(view_type)
     
     def _render_search_as_cards(self):
-        """MÓDULO 38: Vista de tarjetas con metadata."""
-        for item in self.search_tree.get_children():
-            self.search_tree.delete(item)
-        
-        if not self.search_results_cache:
-            self._show_search_empty_state("Sin resultados")
-            return
-        
-        container = getattr(self, 'search_cards_container', None)
-        if container:
-            for widget in container.winfo_children():
-                widget.destroy()
-        else:
-            return
-        
-        for i, result in enumerate(self.search_results_cache[:20]):
-            color_tag = result['type'].lower() if result.get('type') else 'articulo'
-            self.search_tree.insert('', i, values=(
-                result['icon'],
-                result['title'][:40],
-                result['category'][:15],
-                result['type'][:10],
-                result['date'],
-                result['words'],
-                result['id']
-            ), tags=(color_tag,))
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        self.search_engine_service._render_search_as_cards()
     
     def _render_search_as_tree(self):
-        """MÓDULO 39: Vista de árbol jerárquica por categoría."""
-        for item in self.search_tree.get_children():
-            self.search_tree.delete(item)
-        
-        if not self.search_results_cache:
-            self._show_search_empty_state("Sin resultados")
-            return
-        
-        categories = {}
-        for result in self.search_results_cache:
-            cat = result.get('category', 'Sin categoría')
-            if cat not in categories:
-                categories[cat] = []
-            categories[cat].append(result)
-        
-        for cat, results in categories.items():
-            cat_node = self.search_tree.insert('', 0, text=f"📁 {cat} ({len(results)})", open=True)
-            
-            for result in results[:10]:
-                self.search_tree.insert(cat_node, 'end', values=(
-                    result['icon'],
-                    result['title'][:40],
-                    result['type'][:10],
-                    result['date'],
-                    result['words'],
-                    result['id']
-                ))
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+        self.search_engine_service._render_search_as_tree()
     
     # ========================================================================
     # SUB-FASE 1E: AUDITORÍA Y GOBERNANZA (Módulos 49-60)
     # ========================================================================
     
     def _show_search_stats(self):
-        """MÓDULOS 49-55: Muestra estadísticas de búsqueda."""
-        if not SEARCH_MODULES_AVAILABLE:
-            messagebox.showinfo("Estadísticas", "Módulo de analytics no disponible")
-            return
-        
-        if not hasattr(self, 'search_analytics'):
-            try:
-                from app.search.search_analytics import SearchAnalytics
-                self.search_analytics = SearchAnalytics()
-            except:
-                messagebox.showwarning("Error", "No se pudo cargar analytics")
-                return
-        
-        stats = self.search_analytics.get_stats()
-        log = self.search_analytics.get_search_log(10)
-        zero_results = self.search_analytics.get_zero_result_queries(5)
-        
-        stats_win = tk.Toplevel(self.root)
-        stats_win.title("📈 Estadísticas de Búsqueda")
-        stats_win.geometry("600x500")
-        
-        ttk.Label(stats_win, text="Estadísticas de Búsqueda", font=("Inter", 14, "bold")).pack(pady=10)
-        
-        text = scrolledtext.ScrolledText(stats_win, font=("Consolas", 9))
-        text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        
-        text.insert(tk.END, f"Búsquedas totales: {stats.total_searches}\n")
-        text.insert(tk.END, f"Resultados totales: {stats.total_results}\n")
-        text.insert(tk.END, f"Tiempo promedio: {stats.avg_time_ms:.2f}ms\n")
-        text.insert(tk.END, f"Hit rate de cache: {stats.cache_hit_rate:.1f}%\n")
-        text.insert(tk.END, f"Búsquedas sin resultados: {stats.zero_result_searches}\n\n")
-        
-        text.insert(tk.END, "--- TOP QUERIES ---\n")
-        for q in stats.top_queries[:5]:
-            text.insert(tk.END, f"  {q['query']}: {q['count']} veces\n")
-        
-        text.insert(tk.END, "\n--- QUERIES SIN RESULTADOS ---\n")
-        for q in zero_results:
-            text.insert(tk.END, f"  {q['query']}: {q['attempts']} intentos\n")
-        
-        text.config(state="disabled")
-        
-        ttk.Button(stats_win, text="CERRAR", command=stats_win.destroy).pack(pady=10)
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                SEARCH_MODULES_AVAILABLE=getattr(self, 'SEARCH_MODULES_AVAILABLE', False),
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._show_search_stats()
     
     def _show_search_health_check(self):
-        """MÓDULO 60: Reporte de salud del sistema de búsqueda."""
-        if not self.knowledge_db:
-            messagebox.showwarning("Error", "Base de conocimiento no disponible")
-            return
-        
-        try:
-            health = self.knowledge_db.get_health_report() if hasattr(self.knowledge_db, 'get_health_report') else {'status': 'UNKNOWN'}
-            
-            health_win = tk.Toplevel(self.root)
-            health_win.title("🔍 Diagnóstico de Búsqueda")
-            health_win.geometry("500x400")
-            
-            ttk.Label(health_win, text="Estado del Sistema de Búsqueda", font=("Inter", 12, "bold")).pack(pady=10)
-            
-            text = scrolledtext.ScrolledText(health_win, font=("Consolas", 9))
-            text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-            
-            text.insert(tk.END, f"Estado general: {health.get('status', 'UNKNOWN')}\n\n")
-            
-            for check in health.get('checks', []):
-                text.insert(tk.END, f"[{check.get('status', '?')}] {check.get('name', 'Unknown')}\n")
-                for k, v in check.items():
-                    if k not in ['name', 'status']:
-                        text.insert(tk.END, f"    {k}: {v}\n")
-                text.insert(tk.END, "\n")
-            
-            text.config(state="disabled")
-            
-            ttk.Button(health_win, text="CERRAR", command=health_win.destroy).pack(pady=10)
-            
-        except Exception as e:
-            messagebox.showerror("Error", f"No se pudo obtener el diagnóstico: {e}")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                knowledge_db=self.knowledge_db,
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._show_search_health_check()
     
     def _export_search_results(self, format: str = "csv"):
-        """MÓDULOS 42-45: Exporta resultados a múltiples formatos."""
-        if not self.search_results_cache:
-            messagebox.showwarning("Exportar", "No hay resultados para exportar")
-            return
-        
-        try:
-            from app.search.search_exporter import SearchExporter
-            exporter = SearchExporter()
-            
-            if format == "csv":
-                path = exporter.export_to_csv(self.search_results_cache, include_content=True)
-            elif format == "txt":
-                path = exporter.export_to_txt(self.search_results_cache)
-            elif format == "md":
-                path = exporter.export_to_markdown(self.search_results_cache, query=self.search_current_query)
-            elif format == "pdf":
-                path = exporter.export_to_pdf(self.search_results_cache, query=self.search_current_query)
-            else:
-                messagebox.showwarning("Exportar", f"Formato no soportado: {format}")
-                return
-            
-            messagebox.showinfo("Éxito", f"Resultados exportados a:\n{path}")
-            self.log(f"[SEARCH] Exportado a {format}: {path}")
-            
-        except Exception as e:
-            messagebox.showerror("Error", f"Error al exportar: {e}")
-            self.log(f"[SEARCH ERROR] Export failed: {e}", "error")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_results_cache=self.search_results_cache,
+                search_current_var=getattr(self, 'search_current_query', ''),
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._export_search_results(format)
 
     def _init_search_modules(self):
-        """Inicializa los módulos de búsqueda avanzada."""
-        if not SEARCH_MODULES_AVAILABLE:
-            self.log("[SEARCH] Usando modo básico (módulos avanzados no disponibles)")
-            return
-        
-        try:
-            self.search_cache_manager = get_search_cache_manager()
-            
-            if self.knowledge_db:
-                self.search_facets = SearchFacets(self.knowledge_db)
-                self.search_history = SearchHistory()
-                self.search_analytics = SearchAnalytics()
-                self.search_exporter = SearchExporter()
-            
-            self.log("[SEARCH] Módulos avanzados inicializados")
-        except Exception as e:
-            self.log(f"[SEARCH] Error inicializando módulos: {e}")
-        
-        # Binding escape para cerrar
-        detail_win.bind('<Escape>', lambda e: detail_win.destroy())
-        
-        self.log(f"[SEARCH] Abriendo detalle de resultado ID: {result_id}")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                SEARCH_MODULES_AVAILABLE=getattr(self, 'SEARCH_MODULES_AVAILABLE', False),
+                knowledge_db=self.knowledge_db,
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._init_search_modules()
     
     def _export_kb_search(self):
-        """
-        ================================================================
-        MÉTODO: _export_kb_search
-        ================================================================
-        Exporta los resultados de búsqueda a un archivo CSV.
-        
-        Proceso:
-        1. Verificar que hay resultados
-        2. Abrir dialogo de guardado
-        3. Escribir CSV con headers
-        4. Mostrar confirmación
-        """
-        from tkinter import filedialog
-        from datetime import datetime
-        
-        # Verificar resultados
-        if not self.search_results_cache:
-            from tkinter import messagebox
-            messagebox.showwarning("Sin resultados", "No hay resultados para exportar")
-            return
-        
-        # Dialogo de guardado
-        filename = f"kb_busqueda_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        filepath = filedialog.asksaveasfilename(
-            defaultextension=".csv",
-            filetypes=[("CSV Files", "*.csv")],
-            initialfile=filename
-        )
-        
-        if not filepath:
-            return
-        
-        try:
-            import csv
-            with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
-                writer = csv.writer(csvfile)
-                
-                # Headers
-                writer.writerow(["ID", "Título", "Categoría KDP", "Tipo Documental", "Fecha", "Palabras", "Preview"])
-                
-                # Datos
-                for result in self.search_results_cache:
-                    writer.writerow([
-                        result['id'],
-                        result['title'],
-                        result['category'],
-                        result['type'],
-                        result['date'],
-                        result['words'],
-                        result['content'][:100] + "..." if len(result['content']) > 100 else result['content']
-                    ])
-            
-            from tkinter import messagebox
-            messagebox.showinfo("Éxito", f"Exportados {len(self.search_results_cache)} resultados a:\n{filepath}")
-            self.log(f"[SEARCH EXPORT] {len(self.search_results_cache)} resultados exportados a {filepath}")
-            
-        except Exception as e:
-            from tkinter import messagebox
-            messagebox.showerror("Error", f"No se pudo exportar:\n{str(e)}")
-            self.log(f"[SEARCH ERROR] Export fallido: {e}", "error")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_results_cache=self.search_results_cache,
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service._export_kb_search()
 
     def setup_pending_videos_tab(self):
         """Centro de Curación Masiva de Conocimiento — Rediseño v3.6.4."""
@@ -6147,138 +5642,78 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         threading.Thread(target=task, daemon=True).start()
 
     def load_pending_videos(self):
-        """[Módulo 5] Ingesta de metadatos con indicador de progreso."""
-        if not self.db_manager: return
-        self.pending_progress.start()
-        self.pending_stat_lbl.config(text="Obteniendo metadatos...", foreground="#f59e0b")
-        
-        def fetch():
-            session_id = self._generate_session_id() # Módulo 46
-            videos = self.db_manager.get_pending_videos() # Recupera los 1,000+ videos
-            self.all_pending_videos = videos
-            self.filtered_pending_videos = videos
-            self.root.after(0, self.refresh_pending_tree)
-        
-        threading.Thread(target=fetch, daemon=True).start()
+        """[Módulo 5] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+            # Establecer referencias a componentes UI
+            self.pending_videos_service.set_ui_components(
+                pending_tree=self.pending_tree,
+                pending_progress=self.pending_progress,
+                pending_stat_lbl=self.pending_stat_lbl,
+                pending_page_lbl=self.pending_page_lbl,
+                pending_search_var=self.pending_search_var,
+                pending_year_var=self.pending_year_var,
+                pending_month_var=self.pending_month_var,
+                pending_min_duration_var=self.pending_min_duration_var,
+                pending_exclude_keywords_var=self.pending_exclude_keywords_var,
+                pending_include_keywords_var=self.pending_include_keywords_var,
+                pending_kdp_category_filter_var=self.pending_kdp_category_filter_var,
+                pending_soe_role_filter_var=self.pending_soe_role_filter_var,
+                pending_exclude_competitors_var=self.pending_exclude_competitors_var,
+                pending_strict_language_filter_var=self.pending_strict_language_filter_var,
+                pending_hide_processed_var=self.pending_hide_processed_var,
+                pending_hide_queued_var=self.pending_hide_queued_var,
+                pending_hide_kb_var=self.pending_hide_kb_var,
+                pending_hide_viewed_var=self.pending_hide_viewed_var
+            )
+            # Establecer callback para actualizaciones de UI
+            self.pending_videos_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.pending_videos_service.load_pending_videos()
 
     def refresh_pending_tree(self):
-        """[Módulo 1, 2] Motor de renderizado virtual por páginas."""
-        self.pending_tree.delete(*self.pending_tree.get_children())
-        # Módulo 47: No guardar estado aquí, se hace en on_close
-        start = self.current_pending_page * self.pending_page_size
-        chunk = self.filtered_pending_videos[start:start+self.pending_page_size]
-        
-        for v in chunk:
-            self.pending_tree.insert("", tk.END, values=(
-                v.get('video_id', 'N/A'),
-                v.get('title', 'Sin título'),
-                v.get('channel_name', 'Desconocido'),
-                f"{v.get('duration_seconds', 0) // 60}m",
-                v.get('published_at', '')[:10]
-            ))
-        
-        self.pending_progress.stop()
-        self.pending_page_lbl.config(text=f"Pág. {self.current_pending_page + 1}")
-        self.pending_stat_lbl.config(text=f"Visibles: {len(chunk)} de {len(self.filtered_pending_videos)}", foreground="#10b981")
+        """[Módulo 1, 2] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.refresh_pending_tree()
 
     def filter_pending_videos(self):
-        """[Módulo 9] Motor de búsqueda instantánea local (O(n))."""
-        query = self.pending_search_var.get().lower()
-        year = self.pending_year_var.get()
-        
-        filtered = []
-        for v in self.all_pending_videos:
-            title = v.get('title', '').lower()
-            published_at = v.get('published_at', '')
-            
-            # Módulo 9: Búsqueda Instantánea
-            if query and query not in title:
-                continue
-            
-            # Módulo 7 & 32: Filtro de Fecha Rápida
-            if year != "Todos" and year not in published_at:
-                continue
-            if self.pending_month_var.get() != "Todos":
-                month_num = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"].index(self.pending_month_var.get()) + 1
-                if not published_at.startswith(f"{year}-{month_num:02d}"):
-                    continue
-            
-            # Módulo 33: Duración Mínima
-            if v.get('duration_seconds', 0) < self.pending_min_duration_var.get() * 60:
-                continue
-            
-            # Módulo 34: Excluir Palabras Clave Globales
-            exclude_kws = [kw.strip().lower() for kw in self.pending_exclude_keywords_var.get().split(',') if kw.strip()]
-            if any(kw in title for kw in exclude_kws):
-                continue
-            
-            # Módulo 35: Incluir Solo Títulos con Keywords KDP
-            include_kws = [kw.strip().lower() for kw in self.pending_include_keywords_var.get().split(',') if kw.strip()]
-            if include_kws and not any(kw in title for kw in include_kws):
-                continue
-
-            # Módulo 51: Filtro por Categoría KDP
-            if self.pending_kdp_category_filter_var.get() != "Todos" and v.get('kdp_category') != self.pending_kdp_category_filter_var.get():
-                continue
-            
-            # Módulo 53: Filtro por Rol SOE
-            if self.pending_soe_role_filter_var.get() != "Todos" and v.get('soe_role') != self.pending_soe_role_filter_var.get():
-                continue
-            
-            # Módulo 54: Exclusión de Competencia Directa
-            if self.pending_exclude_competitors_var.get() and v.get('is_competitor', False):
-                continue
-            
-            # Módulo 59: Filtro de Idioma Estricto
-            strict_lang = self.pending_strict_language_filter_var.get()
-            if strict_lang != "Todos" and v.get('language') != strict_lang:
-                continue
-
-            # Módulo Elite Corporate: Filtro híbrido con compound rules + cooldown
-            if self._apply_elite_filter(v):
-                filtered.append(v)
-
-        self.filtered_pending_videos = filtered
-        
-        # Pilar 2: Filtros de ocultación proactivos
-        if self.pending_hide_processed_var.get() or self.pending_hide_queued_var.get() or self.pending_hide_kb_var.get() or self.pending_hide_viewed_var.get():
-            self.filtered_pending_videos = [
-                v for v in self.filtered_pending_videos
-                if not (self.pending_hide_processed_var.get() and self._check_local_validations(v)["processed"])
-                and not (self.pending_hide_queued_var.get() and self._check_local_validations(v)["queued"])
-                and not (self.pending_hide_kb_var.get() and self._check_local_validations(v)["in_kb"])
-                and not (self.pending_hide_viewed_var.get() and v.get('viewed', 0) == 1)
-            ]
-            
-        self.current_pending_page = 0
-        self.refresh_pending_tree()
+        """[Módulo 9] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.filter_pending_videos()
 
     def sort_pending_by(self, col):
-        self.log_channel_activity("GLOBAL", f"Lista de pendientes ordenada por {col}.", "SORT_LIST", session_id=self._generate_session_id()) # Módulo 41
-        """[Módulo 8] Ordenamiento dinámico de activos."""
-        k = "duration_seconds" if col == "duration" else "published_at" if col == "date" else col
-        self.pending_sort_reverse = not self.pending_sort_reverse
-        self.filtered_pending_videos.sort(key=lambda x: x.get(k, 0) if col == "duration" else x.get(k, ""), reverse=self.pending_sort_reverse)
-        self.refresh_pending_tree()
+        """[Módulo 8] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.sort_pending_by(col)
 
     def check_pending_scroll(self, event):
-        """[Módulo 3] Hook de Scroll Infinito."""
-        if self.pending_tree.yview()[1] > 0.95:
-            if (self.current_pending_page + 1) * self.pending_page_size < len(self.filtered_pending_videos):
-                self.change_pending_page(1)
+        """[Módulo 3] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.check_pending_scroll(event)
 
     def change_pending_page(self, delta):
-        self.log_channel_activity("GLOBAL", f"Página de pendientes cambiada a {self.current_pending_page + delta + 1}.", "CHANGE_PAGE", session_id=self._generate_session_id()) # Módulo 41
-        """[Módulo 2] Navegación determinista."""
-        self.current_pending_page = max(0, self.current_pending_page + delta)
-        self.refresh_pending_tree()
+        """[Módulo 2] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.change_pending_page(delta)
 
     def load_more_pending_size(self):
-        """[Módulo 6] Expansión manual del buffer visible."""
-        self.log_channel_activity("GLOBAL", f"Buffer de renderizado aumentado a {self.pending_page_size + 50}.", "INCREASE_BUFFER", session_id=self._generate_session_id()) # Módulo 41
-        self.pending_page_size += 50
-        self.refresh_pending_tree()
-        self.log(f"[UI] Buffer de renderizado aumentado a {self.pending_page_size}")
+        """[Módulo 6] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.load_more_pending_size()
 
     def _clean_title_for_filename(self, title: str) -> str:
         """[Módulo 60] Limpia emojis y caracteres raros del título para nombres de archivo."""
@@ -6317,15 +5752,11 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         return any(kw in text.lower() for kw in tos_keywords)
 
     def export_pending_to_csv(self):
-        """[Módulo 10] Exportación de activos para análisis externo."""
-        f = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")], initialfile="kdp_pending_videos.csv")
-        if not f: return
-        with open(f, 'w', newline='', encoding='utf-8') as csvfile:
-            w = csv.writer(csvfile)
-            w.writerow(["ID", "Título", "Canal", "Fecha", "Segundos"])
-            for v in self.filtered_pending_videos: w.writerow([v.get('video_id'), v.get('title'), v.get('channel_name'), v.get('published_at'), v.get('duration_seconds')])
-        self.log_channel_activity("GLOBAL", f"Metadata de {len(self.filtered_pending_videos)} videos exportada a CSV.", "EXPORT_CSV", session_id=self._generate_session_id()) # Módulo 41
-        ToastNotification.show(self.root, f"Metadata de {len(self.filtered_pending_videos)} videos exportada", "success")
+        """[Módulo 10] Delegado a PendingVideosService."""
+        if not hasattr(self, 'pending_videos_service'):
+            from app.services.pending_videos_service import PendingVideosService
+            self.pending_videos_service = PendingVideosService(self)
+        self.pending_videos_service.export_pending_to_csv()
 
     def run_ia_video_analysis(self):
         """[Módulos 1-20 CON IA] Motor de cognición semántica para videos pendientes."""
@@ -8876,644 +8307,28 @@ Descripción: {video.get('description', '')[:800]}
             messagebox.showerror("❌ Error", f"Backup falló:\n{str(e)}")
 
     def manage_channels(self):
-        """Ventana para gestionar canales guardados (Versión Pro)."""
-        win = tk.Toplevel(self.root)
-        win.title("Gestor de Canales Pro")
-        win.geometry("800x600")
-        
-        # --- Barra de Herramientas Superior (Búsqueda y Filtros) ---
-        toolbar = ttk.Frame(win, )
-        toolbar.pack(fill=tk.X)
-        
-        ttk.Label(toolbar, text="Buscar:").pack(side=tk.LEFT, padx=2)
-        search_var = tk.StringVar()
-        search_entry = ttk.Entry(toolbar, textvariable=search_var)
-        search_entry.pack(side=tk.LEFT, padx=5)
-        
-        ttk.Label(toolbar, text="Categoría:").pack(side=tk.LEFT, padx=2)
-        cat_filter_var = tk.StringVar(value="Todas")
-        if self.db_manager:
-            channels_for_cats = self.db_manager.get_all_channels(active_only=False)
-        else:
-            channels_for_cats = self.channels
-        categories = sorted(list(set(c.get("category", "General") for c in channels_for_cats)))
-        cat_combo = ttk.Combobox(toolbar, textvariable=cat_filter_var, values=["Todas"] + categories, state="readonly", width=15)
-        cat_combo.pack(side=tk.LEFT, padx=5)
-
-        def deselect_all_tree():
-            tree.selection_remove(tree.selection())
-            on_tree_select(None)
-
-        # Contenedor de botones con expansión para evitar que se corten
-        btn_frame = ttk.Frame(toolbar)
-        btn_frame.pack(side=tk.LEFT, fill=tk.X, padx=10, pady=5)
-
-        # Botones con width moderado y sin compresión
-        ttk.Button(btn_frame, text="✅ Todo", width=10, command=lambda: select_all_tree()).pack(side=tk.LEFT, padx=2)
-        ttk.Button(btn_frame, text="❌ Ninguno", width=12, command=deselect_all_tree).pack(side=tk.LEFT, padx=2)
-
-        sel_count_var = tk.StringVar(value="0 seleccionados")
-        ttk.Label(toolbar, textvariable=sel_count_var).pack(side=tk.RIGHT, padx=10)
-        
-        # Contador total de favoritos movido a la derecha
-        # Obtener count real inicial
-        initial_total = 0
-        if self.db_manager:
-            initial_total = len(self.db_manager.get_all_channels(active_only=False))
-        else:
-            initial_total = len(self.channels)
-            
-        ttk.Label(toolbar, textvariable=self.total_fav_var, font=("Segoe UI", 9, "bold")).pack(side=tk.RIGHT, padx=10)
-        
-        # --- Lista Principal (Treeview) ---
-        list_frame = ttk.Frame(win, )
-        list_frame.pack(fill=tk.BOTH, expand=True)
-        
-        columns = ("name", "url", "category", "active", "last_checked")
-        tree = ttk.Treeview(list_frame, columns=columns, show="headings", selectmode="extended", style="Modern.Treeview")
-        tree = ttk.Treeview(list_frame, columns=columns, show="headings", selectmode="extended")
-        
-        tree.heading("name", text="Nombre")
-        tree.heading("url", text="Handle / URL")
-        tree.heading("category", text="Categoría")
-        tree.heading("active", text="Activo")
-        tree.heading("last_checked", text="Última Verif.")
-        
-        tree.column("name", width=220)
-        tree.column("url", width=120)
-        tree.column("category", width=100)
-        tree.column("active", width=60, anchor="center")
-        tree.column("last_checked", width=110, anchor="center")
-        
-        tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        
-        scrollbar = ttk.Scrollbar(list_frame, orient="vertical", command=tree.yview)
-        scrollbar.pack(side=tk.RIGHT, fill="y")
-        tree.config(yscrollcommand=scrollbar.set)
-        
-        def select_all_tree(event=None):
-            tree.selection_set(tree.get_children())
-            on_tree_select(None)
-            return "break"
-
-        # Menú Contextual para Canales
-        context_menu = Menu(win, tearoff=0)
-        context_menu.add_command(label="✏️ Editar", command=lambda: edit())
-        context_menu.add_command(label="⏯️ Activar/Desactivar", command=lambda: toggle_active())
-        context_menu.add_separator()
-        context_menu.add_command(label="✅ Seleccionar Todo", command=select_all_tree)
-        context_menu.add_separator()
-        context_menu.add_command(label="❌ Eliminar", command=lambda: delete())
-        context_menu.add_command(label="⬇️ Enviar a Cola", command=lambda: send_selection_to_queue())
-        
-        tree.bind("<Control-a>", select_all_tree)
-        
-        def show_context_menu(event):
-            if tree.selection():
-                context_menu.post(event.x_root, event.y_root)
-        
-        tree.bind("<Button-3>", show_context_menu)
-
-        def on_tree_select(event):
-            count = len(tree.selection())
-            sel_count_var.set(f"{count} seleccionados")
-
-        def refresh_list():
-            tree.delete(*tree.get_children())
-            query = search_var.get().lower()
-            cat_filter = cat_filter_var.get()
-            
-            # Obtener canales de DB o fallback a self.channels
-            if self.db_manager:
-                channels = self.db_manager.get_all_channels(active_only=False)
-            else:
-                channels = self.channels
-                
-            for c in channels:
-                name = c.get('channel_name') or c.get('name', 'Sin nombre')
-                url = c.get('channel_url') or c.get('url', '')
-                
-                if query and query not in name.lower() and query not in url.lower():
-                    continue
-                if cat_filter != "Todas" and c.get("category", "General") != cat_filter:
-                    continue
-                
-                status = "✅ Sí" if c.get("active", True) else "❌ No"
-                display_url = normalize_youtube_url(url)
-                
-                tree.insert("", tk.END, values=(name, display_url, c.get("category", "General"), status, c.get("last_checked", "-")))
-            
-            # Actualizar etiqueta de total en esta ventana
-            self.total_fav_var.set(f"Total: {len(channels)}")
-
-        search_var.trace("w", lambda *args: refresh_list())
-        cat_combo.bind("<<ComboboxSelected>>", lambda e: refresh_list())
-        tree.bind("<<TreeviewSelect>>", on_tree_select)
-        refresh_list()
-            
-        input_frame = ttk.LabelFrame(win, text=" Agregar / Editar Canal ", )
-        input_frame.pack(fill=tk.X)
-        
-        ttk.Label(input_frame, text="Nombre:").grid(row=0, column=0, padx=5)
-        name_var = tk.StringVar()
-        ttk.Entry(input_frame, textvariable=name_var, width=20).grid(row=0, column=1, padx=5)
-        
-        ttk.Label(input_frame, text="URL (@):").grid(row=0, column=2, padx=5)
-        url_var = tk.StringVar()
-        ttk.Entry(input_frame, textvariable=url_var, width=20).grid(row=0, column=3, padx=5)
-        
-        ttk.Label(input_frame, text="Categoría:").grid(row=0, column=4, padx=5)
-        cat_var = tk.StringVar()
-        ttk.Entry(input_frame, textvariable=cat_var, width=15).grid(row=0, column=5, padx=5)
-
-        def add():
-            name, url, category = name_var.get().strip(), url_var.get().strip(), cat_var.get().strip() or "General"
-            if not name or not url:
-                messagebox.showwarning("Faltan datos", "Nombre y URL son obligatorios.", parent=win)
-                return
-
-            # Normalizar URL antes de guardar
-            norm_url = normalize_youtube_url(url)
-
-            if self.db_manager:
-                if self.db_manager.add_channel(url, name):
-                    refresh_list()
-                    # Nota: categry no está en DB actualmente, podríamos añadirlo después
-                    name_var.set(""); url_var.set(""); cat_var.set("")
-                else:
-                    messagebox.showwarning("Duplicado", f"El canal {norm_url} ya está en el monitor.", parent=win)
-            else:
-                if any(normalize_youtube_url(c['url']) == norm_url for c in self.channels):
-                    messagebox.showwarning("Duplicado", f"El canal {norm_url} ya está en tus favoritos.", parent=win)
-                    return
-                new_channel = {"name": name, "url": url, "category": category, "active": True, "date_added": datetime.now().strftime("%Y-%m-%d")}
-                self.channels.append(new_channel)
-                refresh_list()
-                self.save_config()
-                name_var.set(""); url_var.set(""); cat_var.set("")
-            
-            self.update_channel_stats()
-        
-        def delete():
-            selected_items = tree.selection()
-            if not selected_items:
-                messagebox.showinfo("Info", "Selecciona al menos un canal para eliminar.", parent=win)
-                return
-            
-            if messagebox.askyesno("Confirmar", f"¿Eliminar {len(selected_items)} canal(es)?", parent=win):
-                # Comparar usando URLs normalizadas o IDs por seguridad
-                removed_count = 0
-                for item_id in selected_items:
-                    url = tree.item(item_id)['values'][1]
-                    norm_url = normalize_youtube_url(url)
-                    
-                    if self.db_manager:
-                        # Buscar ID por URL para eliminar de DB
-                        channels = self.db_manager.get_all_channels(active_only=False)
-                        target = next((ch for ch in channels if normalize_youtube_url(ch['channel_url']) == norm_url), None)
-                        if target and self.db_manager.remove_channel(target['id']):
-                            removed_count += 1
-                    else:
-                        self.channels = [c for c in self.channels if normalize_youtube_url(c['url']) not in norm_url]
-                        removed_count += 1
-                
-                self.log_channel_activity("GLOBAL", f"Canal '{values[0]}' eliminado (local).", "DELETE_CHANNEL", session_id=self._generate_session_id()) # Módulo 41
-                self.update_channel_combo()
-                refresh_list()
-                self.update_channel_stats()
-                messagebox.showinfo("Éxito", f"Se eliminaron {removed_count} canales.", parent=win)
-        
-        def edit():
-            selected_items = tree.selection()
-            if len(selected_items) != 1:
-                messagebox.showinfo("Info", "Selecciona solo un canal para editar.", parent=win)
-                return
-
-            vals = tree.item(selected_items[0])['values']
-            
-            if self.db_manager:
-                channels = self.db_manager.get_all_channels(active_only=False)
-                target_channel = next((c for c in channels if normalize_youtube_url(c['channel_url']) == vals[1]), None)
-            else:
-                target_channel = next((c for c in self.channels if c['url'] == vals[1]), None)
-            
-            if not target_channel:
-                messagebox.showwarning("Error", "No se encontró el canal seleccionado.", parent=win)
-                return
-            
-            edit_win = tk.Toplevel(win); edit_win.title("Editar Canal"); edit_win.geometry("300x250")
-            
-            ch_name = target_channel.get('channel_name') or target_channel.get('name', '')
-            ch_url = target_channel.get('channel_url') or target_channel.get('url', '')
-            ch_active = target_channel.get("active", True)
-            
-            ttk.Label(edit_win, text="Nombre:").pack(pady=5); e_name = tk.Entry(edit_win); e_name.insert(0, ch_name); e_name.pack()
-            ttk.Label(edit_win, text="URL (@):").pack(pady=5); e_url = tk.Entry(edit_win); e_url.insert(0, ch_url); e_url.pack()
-            ttk.Label(edit_win, text="Categoría:").pack(pady=5); e_cat = tk.Entry(edit_win); e_cat.insert(0, target_channel.get("category", "General")); e_cat.pack()
-            active_var = tk.BooleanVar(value=ch_active); ttk.Checkbutton(edit_win, text="Activo", variable=active_var).pack(pady=5)
-            
-            def save_edit():
-                new_url = normalize_youtube_url(e_url.get())
-                new_name = e_name.get()
-                new_active = active_var.get()
-                
-                if self.db_manager:
-                    self.db_manager.update_channel(target_channel['id'], name=new_name, url=new_url, active=new_active)
-                    # Módulo 41: Log de Actividad por Canal
-                    self.log_channel_activity(target_channel['channel_id'], f"Canal '{ch_name}' editado a '{new_name}'.", "EDIT_CHANNEL", session_id=self._generate_session_id()) # Módulo 41
-                else:
-                    target_channel.update({'name': new_name, 'url': new_url, 'category': e_cat.get(), 'active': new_active})
-                    self.save_config()
-                
-                self.update_channel_combo(); refresh_list(); edit_win.destroy()
-            
-            ttk.Button(edit_win, text="Guardar Cambios", command=save_edit).pack(pady=10)
-            
-        def toggle_active():
-            selected_items = tree.selection()
-            if not selected_items: return
-            
-            for item_id in selected_items:
-                url = tree.item(item_id)['values'][1]
-                norm_url = normalize_youtube_url(url)
-                
-                if self.db_manager:
-                    channels = self.db_manager.get_all_channels(active_only=False)
-                    target = next((ch for ch in channels if normalize_youtube_url(ch['channel_url']) == norm_url), None)
-                    if target:
-                        # Módulo 41: Log de Actividad por Canal
-                        self.db_manager.toggle_channel_active(target['id'], not target['active'])
-                        self.log_channel_activity(target['channel_id'], f"Canal '{vals[0]}' toggled active to {not target['active']}.", "TOGGLE_ACTIVE", session_id=self._generate_session_id()) # Módulo 41
-                else:
-                    for c in self.channels:
-                        if normalize_youtube_url(c['url']) == norm_url:
-                            c['active'] = not c.get('active', True)
-            
-            refresh_list()
-            self.update_channel_stats()
-            if not self.db_manager: self.save_config()
-
-        def send_selection_to_queue():
-            selected_items = tree.selection()
-            if not selected_items: return
-            
-            added_count = 0
-            already_in_queue = 0
-            inactive_skipped = 0
-            
-            for item_id in selected_items:
-                vals = tree.item(item_id)['values']
-                if vals[3] == "❌ No": 
-                    inactive_skipped += 1
-                    continue
-                url = vals[1]
-                # Normalizar URL para asegurar consistencia en la cola
-                norm_url = normalize_youtube_url(url)
-                if norm_url.startswith("@"):
-                    full_url = f"https://www.youtube.com/{norm_url}"
-                else:
-                    full_url = norm_url
-                
-                # Check for duplicates in queue using normalized URLs
-                queue_normalized = [normalize_youtube_url(q) for q in self.download_queue]
-                
-                if norm_url not in queue_normalized:
-                    self.download_queue.append(full_url)
-                    added_count += 1
-                else:
-                    already_in_queue += 1
-            
-            self.update_queue_ui()
-            msg = f"✅ Se añadieron {added_count} canales a la cola."
-            details = []
-            if already_in_queue > 0:
-                details.append(f"{already_in_queue} ya estaban en la cola (o duplicados)")
-            if inactive_skipped > 0:
-                details.append(f"{inactive_skipped} omitidos por estar INACTIVOS")
-            
-            if details:
-                msg += "\n\nDetalles:\n• " + "\n• ".join(details)
-            
-            messagebox.showinfo("Cola Inteligente", msg, parent=win)
-            self.log_channel_activity("GLOBAL", f"Añadidos {added_count} canales a la cola desde el gestor.", "ADD_TO_QUEUE_FROM_MANAGER", session_id=self._generate_session_id()) # Módulo 41
-
-        def export_csv(selected=False):
-            items_to_export = tree.selection() if selected else tree.get_children()
-            if not items_to_export:
-                messagebox.showinfo("Info", "No hay canales seleccionados para exportar." if selected else "No hay canales para exportar.")
-                return
-            
-            f = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV Files", "*.csv")])
-            if not f: return
-
-            try:
-                with open(f, 'w', newline='', encoding='utf-8') as csvfile:
-                    writer = csv.writer(csvfile)
-                    writer.writerow(["Name", "URL", "Category", "Active", "DateAdded"])
-                    urls_to_export = {tree.item(item_id)['values'][1] for item_id in items_to_export}
-                    
-                    if self.db_manager:
-                        channels = self.db_manager.get_all_channels(active_only=False)
-                        for c in channels:
-                            url = c.get('channel_url') or c.get('url', '')
-                            if url in urls_to_export:
-                                writer.writerow([
-                                    c.get('channel_name') or c.get('name', ''),
-                                    url,
-                                    c.get("category", "General"),
-                                    c.get("active", True),
-                                    c.get("created_at", "")
-                                ])
-                    else:
-                        for c in self.channels:
-                            if c['url'] in urls_to_export:
-                                writer.writerow([c['name'], c['url'], c.get("category", "General"), c.get("active", True), c.get("date_added", "")])
-                messagebox.showinfo("Éxito", f"Se exportaron {len(urls_to_export)} canales.")
-            except Exception as e:
-                messagebox.showerror("Error", f"Error exportando: {e}")
-
-        def import_csv():
-            f = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
-            if not f: return
-            try:
-                added = 0
-                skipped = 0
-                with open(f, 'r', encoding='utf-8-sig') as csvfile:
-                    reader = csv.reader(csvfile)
-                    header = next(reader, None)
-                    
-                    for row in reader:
-                        if not row or not row[0].strip():
-                            continue
-                        
-                        name = None
-                        url = None
-                        
-                        if len(row) >= 2:
-                            name = row[0].strip()
-                            url = normalize_youtube_url(row[1].strip())
-                        elif len(row) == 1:
-                            linea = row[0].strip()
-                            if ' - ' in linea:
-                                partes = linea.split(' - ', 1)
-                                handle = partes[0].strip()
-                                name = partes[1].strip()
-                                if not handle.startswith('@'):
-                                    handle = '@' + handle
-                                url = handle
-                            else:
-                                handle = linea.strip()
-                                if not handle.startswith('@'):
-                                    handle = '@' + handle
-                                url = handle
-                                name = handle
-                        
-                        if not name or not url:
-                            skipped += 1
-                            continue
-
-                        if self.db_manager:
-                            result = self.db_manager.add_channel(url, name)
-                            if result:
-                                added += 1
-                            else:
-                                skipped += 1
-                        else:
-                            current_urls = {normalize_youtube_url(c['url']) for c in self.channels}
-                            if normalize_youtube_url(url) not in current_urls:
-                                self.channels.append({"name": name, "url": url, "category": row[2] if len(row) > 2 else "General", "active": row[3].lower() == 'true' if len(row) > 3 else True, "date_added": row[4] if len(row) > 4 else datetime.now().strftime("%Y-%m-%d")})
-                                added += 1
-                            else:
-                                skipped += 1
-                self.update_channel_combo(); refresh_list(); self.save_config()
-                msg = f"Se importaron {added} canales nuevos."
-                if skipped > 0:
-                    msg += f"\n({skipped} omitidos por ser duplicados)"
-                messagebox.showinfo("Éxito", msg)
-                
-                if self.db_manager:
-                    self.db_manager.log_import(
-                        source_file=os.path.basename(f),
-                        total=added + skipped,
-                        new_count=added,
-                        duplicates=skipped,
-                        failed=0
-                    )
-            except Exception as e:
-                self.log_channel_activity("GLOBAL", f"Error importando CSV: {e}", "IMPORT_CSV_ERROR", session_id=self._generate_session_id()) # Módulo 41
-                # Módulo 41: Log de Actividad por Canal
-                messagebox.showerror("Error", f"Error importando: {e}")
-
-        def clean_duplicates():
-            """Elimina entradas duplicadas basadas en la URL normalizada."""
-            if not self.db_manager:
-                original_count = len(self.channels)
-                seen_urls = set()
-                unique_channels = []
-                for c in self.channels:
-                    norm_url = normalize_youtube_url(c['url'])
-                    if norm_url not in seen_urls:
-                        seen_urls.add(norm_url)
-                        unique_channels.append(c)
-                self.channels = unique_channels
-                removed = original_count - len(self.channels)
-                if removed > 0:
-                    self.save_config()
-            else:
-                # La DB ya previene duplicados en add_channel, pero si hay inconsistencias por normalización manual:
-                channels = self.db_manager.get_all_channels(active_only=False)
-                seen_urls = set()
-                removed = 0
-                for ch in channels:
-                    norm_url = normalize_youtube_url(ch['channel_url'])
-                    if norm_url in seen_urls:
-                        self.db_manager.remove_channel(ch['id'])
-                        removed += 1
-                    else:
-                        seen_urls.add(norm_url)
-            
-            if removed > 0:
-                # Módulo 41: Log de Actividad por Canal
-                self.log_channel_activity("GLOBAL", f"Eliminados {removed} canales duplicados.", "CLEAN_DUPLICATES", session_id=self._generate_session_id()) # Módulo 41
-                refresh_list()
-                self.update_channel_combo()
-                self.update_channel_stats()
-                messagebox.showinfo("Limpieza", f"Se eliminaron {removed} canales duplicados.")
-            else:
-                messagebox.showinfo("Limpieza", "No se encontraron duplicados.")
-
-        btn_frame = ttk.Frame(win, )
-        btn_frame.pack(fill=tk.X)
-        b_add = ttk.Button(btn_frame, text="➕ Agregar", command=add)
-        b_add.pack(side=tk.LEFT, padx=5)
-        ToolTip(b_add, "Agrega el canal actual a tus favoritos")
-
-        b_edit = ttk.Button(btn_frame, text="✏️ Editar", command=edit)
-        b_edit.pack(side=tk.LEFT, padx=5)
-        ToolTip(b_edit, "Edita los detalles del canal seleccionado")
-
-        b_toggle = ttk.Button(btn_frame, text="⏯️ Activar/Desactivar", command=toggle_active)
-        b_toggle.pack(side=tk.LEFT, padx=5)
-        ToolTip(b_toggle, "Cambia el estado de monitoreo del canal")
-
-        b_del = ttk.Button(btn_frame, text="❌ Eliminar", command=delete)
-        b_del.pack(side=tk.LEFT, padx=5)
-        ToolTip(b_del, "Elimina el canal de favoritos")
-
-        b_clean = ttk.Button(btn_frame, text="🧹 Limpiar Duplicados", command=clean_duplicates)
-        b_clean.pack(side=tk.LEFT, padx=5)
-        ToolTip(b_clean, "Elimina canales duplicados basándose en la URL normalizada")
-
-        b_queue = ttk.Button(btn_frame, text="⬇️ Enviar a Cola", command=send_selection_to_queue, style="Primary.TButton")
-        b_queue.pack(side=tk.RIGHT, padx=5)
-        ToolTip(b_queue, "Envía los canales seleccionados y activos a la cola de descarga")
-        
-        io_frame = ttk.Frame(win, )
-        io_frame.pack(fill=tk.X)
-        ttk.Button(io_frame, text="📤 Exportar Todo", command=lambda: export_csv(False)).pack(side=tk.LEFT, padx=5)
-        ttk.Button(io_frame, text="📤 Exportar Selección", command=lambda: export_csv(True)).pack(side=tk.LEFT, padx=5)
-        ttk.Button(io_frame, text="📥 Importar CSV", command=import_csv).pack(side=tk.LEFT, padx=5)
-        
-        # Módulo 41: Log de Actividad por Canal
+        """Ventana para gestionar canales guardados (Versión Pro). [FASE 2] Delegado a ChannelManagerDialog."""
+        from app.ui.dialogs.channel_manager_dialog import ChannelManagerDialog
+        ChannelManagerDialog(self)
     def log_channel_activity(self, channel_id: str, description: str, event_type: str, session_id: str = None):
-        """
-        [Módulo 41] Registra una actividad específica para un canal en la base de datos.
-        channel_id puede ser un ID de YouTube o "GLOBAL" para actividades generales.
-        """
-        if not self.db_manager:
-            self.log(f"[ACTIVITY_LOG] DB no disponible: {description}", "warning")
-            return
-        
-        try:
-            self.db_manager.log_channel_activity(
-                channel_id=channel_id,
-                event_type=event_type,
-                description=description,
-                session_id=session_id or self._generate_session_id()
-            )
-        except Exception as e:
-            # Módulo 41: Log de Actividad por Canal
-            self.log(f"[ACTIVITY_LOG_ERROR] Fallo al loguear actividad para {channel_id}: {e}", "error")
+        """[Módulo 41] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self).log_channel_activity(channel_id, description, event_type, session_id)
 
     def show_channel_activity_log(self):
-        """[Módulo 41] Muestra un log detallado de actividad por canal."""
-        if not self.db_manager:
-            ToastNotification.show(self.root, "Base de datos no disponible.", "error")
-            return
-        
-        win = tk.Toplevel(self.root)
-        win.title("Log de Actividad por Canal")
-        win.geometry("800x500")
-        
-        tree = ttk.Treeview(win, columns=("timestamp", "channel_id", "event_type", "description", "session_id"), show="headings")
-        tree.heading("timestamp", text="Timestamp")
-        tree.heading("channel_id", text="Channel ID")
-        tree.heading("event_type", text="Tipo Evento")
-        tree.heading("description", text="Descripción")
-        tree.heading("session_id", text="Sesión ID")
-        
-        tree.column("timestamp", width=150)
-        tree.column("channel_id", width=120)
-        tree.column("event_type", width=100)
-        tree.column("description", width=300)
-        tree.column("session_id", width=100)
-        
-        tree.pack(fill=tk.BOTH, expand=True, )
-        
-        for entry in self.db_manager.get_channel_activity_log():
-            tree.insert("", tk.END, values=(
-                entry.get('timestamp', ''),
-                entry.get('channel_id', ''),
-                entry.get('event_type', ''),
-                entry.get('description', ''),
-                entry.get('session_id', '')[:8] + "..." if entry.get('session_id') else ''
-            ))
-        
-        ttk.Button(win, text="Cerrar", command=win.destroy, bootstyle="secondary").pack(pady=10)
+        """[Módulo 41] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self).show_channel_activity_log()
 
     def show_skipped_videos_report(self):
-        """[Módulo 42] Muestra un reporte de videos omitidos y la razón."""
-        if not self.db_manager:
-            ToastNotification.show(self.root, "Base de datos no disponible.", "error")
-            return
-        
-        win = tk.Toplevel(self.root)
-        win.title("Reporte de Videos Omitidos")
-        win.geometry("900x600")
-        
-        tree = ttk.Treeview(win, columns=("timestamp", "video_id", "channel_name", "title", "reason", "session_id"), show="headings")
-        tree.heading("timestamp", text="Timestamp")
-        tree.heading("video_id", text="Video ID")
-        tree.heading("channel_name", text="Canal")
-        tree.heading("title", text="Título")
-        tree.heading("reason", text="Razón")
-        tree.heading("session_id", text="Sesión ID")
-        
-        tree.column("timestamp", width=150)
-        tree.column("video_id", width=100)
-        tree.column("channel_name", width=150)
-        tree.column("title", width=250)
-        tree.column("reason", width=150)
-        tree.column("session_id", width=80)
-        
-        tree.pack(fill=tk.BOTH, expand=True, )
-        
-        for entry in self.db_manager.get_skipped_videos_log():
-            tree.insert("", tk.END, values=(
-                entry.get('timestamp', ''),
-                entry.get('video_id', ''),
-                entry.get('channel_name', ''),
-                entry.get('title', ''),
-                entry.get('reason', ''),
-                entry.get('session_id', '')[:8] + "..." if entry.get('session_id') else ''
-            ))
-        
-        ttk.Button(win, text="Cerrar", command=win.destroy).pack(pady=10)
+        """[Módulo 42] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self).show_skipped_videos_report()
 
     def show_scan_history(self):
-        """[Módulo 43] Muestra el historial de escaneos del monitor."""
-        if not self.db_manager:
-            ToastNotification.show(self.root, "Base de datos no disponible.", "error")
-            return
-        
-        win = tk.Toplevel(self.root)
-        win.title("Historial de Escaneos del Monitor")
-        win.geometry("900x600")
-        
-        tree = ttk.Treeview(win, columns=("timestamp", "channel_id", "channel_name", "new_videos", "skipped_videos", "errors_count", "duration_s", "session_id"), show="headings")
-        tree.heading("timestamp", text="Timestamp")
-        tree.heading("channel_id", text="Channel ID")
-        tree.heading("channel_name", text="Canal")
-        tree.heading("new_videos", text="Nuevos")
-        tree.heading("skipped_videos", text="Omitidos")
-        tree.heading("errors_count", text="Errores")
-        tree.heading("duration_s", text="Duración (s)")
-        tree.heading("session_id", text="Sesión ID")
-        
-        tree.column("timestamp", width=150)
-        tree.column("channel_id", width=100)
-        tree.column("channel_name", width=150)
-        tree.column("new_videos", width=70, anchor="center")
-        tree.column("skipped_videos", width=70, anchor="center")
-        tree.column("errors_count", width=70, anchor="center")
-        tree.column("duration_s", width=80, anchor="center")
-        tree.column("session_id", width=80)
-        
-        tree.pack(fill=tk.BOTH, expand=True, )
-        
-        for entry in self.db_manager.get_scan_history():
-            tree.insert("", tk.END, values=(
-                entry.get('timestamp', ''),
-                entry.get('channel_id', ''),
-                entry.get('channel_name', ''),
-                entry.get('new_videos', 0),
-                entry.get('skipped_videos', 0),
-                entry.get('errors_count', 0),
-                f"{entry.get('duration_seconds', 0):.1f}",
-                entry.get('session_id', '')[:8] + "..." if entry.get('session_id') else ''
-            ))
-        
-        ttk.Button(win, text="Cerrar", command=win.destroy).pack(pady=10)
+        """[Módulo 43] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self).show_scan_history()
 
     def _generate_session_id(self):
         """[Módulo 46] Genera un ID único para la sesión actual de una operación."""
@@ -9582,71 +8397,19 @@ Descripción: {video.get('description', '')[:800]}
                 self.pending_list_state_file.unlink()
 
     def _check_channel_name_change(self, current_channel_data: dict, session_id: str):
-        """
-        [Módulo 48] Detecta si el nombre de un canal ha cambiado.
-        Se llama después de obtener metadata actualizada del canal.
-        """
-        if not self.db_manager: return
-        
-        db_channel = self.db_manager.get_channel_by_id(current_channel_data['id'])
-        if db_channel and db_channel.get('channel_name') != current_channel_data.get('channel_name'):
-            old_name = db_channel.get('channel_name')
-            new_name = current_channel_data.get('channel_name')
-            # Módulo 41: Log de Actividad por Canal
-            self.log(f"[ALERTA] El canal '{old_name}' (ID: {current_channel_data['channel_id']}) ha cambiado su nombre a '{new_name}'.", "warning")
-            self.log_channel_activity(current_channel_data['channel_id'], f"Nombre de canal cambiado de '{old_name}' a '{new_name}'.", "CHANNEL_NAME_CHANGE", session_id=session_id)
-            # Opcional: Actualizar automáticamente en DB o pedir confirmación al usuario
-            # self.db_manager.update_channel(current_channel_data['id'], name=new_name)
+        """[Módulo 48] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self)._check_channel_name_change(current_channel_data, session_id)
 
     def _detect_fake_channel(self, channel_data: dict, session_id: str):
-        """
-        [Módulo 49] Heurísticas básicas para detectar canales falsos/clones.
-        Esto es una implementación SIN IA. Una versión con IA sería más robusta.
-        """
-        if not self.db_manager: return False
-        
-        channel_id = channel_data.get('channel_id')
-        channel_name = channel_data.get('channel_name', '').lower()
-        subscriber_count = channel_data.get('subscriber_count', 0)
-        
-        # Heurística 1: Nombre muy similar a un canal popular pero con pocos suscriptores
-        # Esto requeriría una lista de canales populares o una base de datos de "canales conocidos"
-        # Por ahora, una detección simple de nombres sospechosos.
-        suspicious_keywords = ["official", "live", "backup", "clone"]
-        if any(kw in channel_name for kw in suspicious_keywords) and subscriber_count < 1000:
-            # Módulo 41: Log de Actividad por Canal
-            self.log(f"[ALERTA] Posible canal falso/clon detectado: '{channel_name}' (ID: {channel_id}). Pocos suscriptores con nombre sospechoso.", "warning")
-            self.log_channel_activity(channel_id, f"Posible canal falso/clon detectado: '{channel_name}'.", "FAKE_CHANNEL_DETECTED", session_id=session_id)
-            return True
-        
-        # Heurística 2: Canal con ID diferente pero URL/nombre muy similar a uno ya monitoreado
-        # Esto se puede hacer al añadir un canal, comparando con los existentes.
-        
-        return False
+        """[Módulo 49] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self)._detect_fake_channel(channel_data, session_id)
 
     def _validate_ssl_channel(self, url: str, session_id: str):
-        """
-        [Módulo 50] Verifica la validez del certificado SSL de la URL del canal.
-        yt_dlp y urllib.request ya manejan esto por defecto, pero podemos añadir un log explícito.
-        """
-        try:
-            # urllib.request.urlopen por defecto verifica SSL. Si falla, lanza URLError.
-            # No necesitamos descargar el contenido, solo intentar la conexión.
-            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            with urllib.request.urlopen(req, timeout=5) as response:
-                # Si llegamos aquí, la conexión SSL fue exitosa
-                # Módulo 41: Log de Actividad por Canal
-                self.log_channel_activity("GLOBAL", f"Validación SSL exitosa para {url}.", "SSL_VALIDATION_SUCCESS", session_id=session_id)
-                return True
-        except urllib.error.URLError as e:
-            self.log(f"[ALERTA] Fallo en validación SSL para {url}: {e}", "error")
-            # Módulo 41: Log de Actividad por Canal
-            self.log_channel_activity("GLOBAL", f"Fallo en validación SSL para {url}: {e}", "SSL_VALIDATION_FAILURE", session_id=session_id)
-            return False
-        except Exception as e:
-            self.log(f"[ALERTA] Error inesperado en validación SSL para {url}: {e}", "error")
-            self.log_channel_activity("GLOBAL", f"Error inesperado en validación SSL para {url}: {e}", "SSL_VALIDATION_ERROR", session_id=session_id)
-            return False
+        """[Módulo 50] Delegado a ChannelAuditService."""
+        from app.services.channel_audit_service import ChannelAuditService
+        ChannelAuditService(self)._validate_ssl_channel(url, session_id)
 
         refresh_list()
 
@@ -10716,76 +9479,26 @@ Descripción: {video.get('description', '')[:800]}
             messagebox.showerror("Error", msg)
 
     def run_search(self):
-        query = self.search_var.get().strip()
-        if not query:
-            return
-            
-        self.search_results.delete(1.0, tk.END)
-        self.search_results.insert(tk.END, f"Buscando '{query}' en archivos procesados...\n\n")
-        
-        # Búsqueda en SQLite (Base de Conocimiento)
-        # --- INICIO FUNCIONALIDAD US-010-SEARCH: BÚSQUEDA AVANZADA CON METADATOS ---
-        if not self.knowledge_db:
-            self.search_results_tree.insert("", tk.END, values=("Error", "DB no disponible", "", "", "", "", ""))
-            return
-        db_path = os.path.join(self.base_dir, "knowledge", "knowledge_base.db")
-        found_count = 0
-        
-        if os.path.exists(db_path):
-            try:
-                conn = sqlite3.connect(db_path)
-                cursor = conn.cursor()
-                cursor.execute("SELECT category, source, content, timestamp FROM knowledge_entries WHERE content LIKE ?", ('%' + query + '%',))
-                rows = cursor.fetchall()
-                
-                for row in rows:
-                    category, source, content, timestamp = row
-                    found_count += 1
-                    self.search_results.insert(tk.END, f"📂 Categoría: {category}\n")
-                    self.search_results.insert(tk.END, f"🔗 Fuente: {source}\n")
-                    self.search_results.insert(tk.END, f"📅 Fecha: {timestamp}\n")
-                    # Mostrar un fragmento del contenido
-                    start_idx = content.lower().find(query.lower())
-                    snippet = content[max(0, start_idx-50):min(len(content), start_idx+150)].replace('\n', ' ')
-                    self.search_results.insert(tk.END, f"📝 ...{snippet}...\n")
-                    self.search_results.insert(tk.END, "-"*40 + "\n")
-                
-                conn.close()
-            except Exception as e:
-                self.logger.error(f"Error buscando en BD: {e}")
-                self.search_results.insert(tk.END, f"Error en base de datos: {e}\n")
-        
-        # Búsqueda en archivos locales (PROCESADOS)
-        out_path = self.output_dir.get()
-        if os.path.exists(out_path):
-             for f in os.listdir(out_path):
-                if f.endswith('.txt'):
-                    try:
-                        path = os.path.join(out_path, f)
-                        with open(path, 'r', encoding='utf-8') as file:
-                            content = file.read()
-                            if query.lower() in content.lower():
-                                found_count += 1
-                                self.search_results.insert(tk.END, f"📄 Archivo Procesado: {f}\n")
-                                self.search_results.insert(tk.END, "-"*40 + "\n")
-                    except Exception as e: pass
-        
-        # Búsqueda en RAW (transcripciones sin procesar)
-        raw_path = self.input_dir.get()
-        if os.path.exists(raw_path):
-            for f in os.listdir(raw_path):
-                if any(f.endswith(ext) for ext in ['.vtt', '.srt', '.txt']) and not f.startswith('CLEAN_'):
-                    try:
-                        path = os.path.join(raw_path, f)
-                        with open(path, 'r', encoding='utf-8', errors='ignore') as file:
-                            content = file.read()
-                            if query.lower() in content.lower():
-                                found_count += 1
-                                self.search_results.insert(tk.END, f"📥 Transcripción Original: {f}\n")
-                                self.search_results.insert(tk.END, "-"*40 + "\n")
-                    except Exception as e: pass
-        
-        self.search_results.insert(tk.END, f"\nBúsqueda finalizada. {found_count} resultados encontrados.")
+        """Delegado a SearchEngineService."""
+        if not hasattr(self, 'search_engine_service'):
+            from app.services.search_engine_service import SearchEngineService
+            self.search_engine_service = SearchEngineService(self)
+            # Establecer referencias a componentes UI
+            self.search_engine_service.set_ui_components(
+                search_var=self.search_var,
+                search_results=self.search_results,
+                search_results_tree=self.search_results_tree,
+                knowledge_db=self.knowledge_db,
+                base_dir=getattr(self, 'base_dir', ''),
+                output_dir=getattr(self, 'output_dir', tk.StringVar(value="")),
+                input_dir=getattr(self, 'input_dir', tk.StringVar(value="")),
+                logger=getattr(self, 'logger', None)
+            )
+            # Establecer callback para actualizaciones de UI
+            self.search_engine_service.set_ui_update_callback(
+                lambda func: self.root.after(0, func)
+            )
+        self.search_engine_service.run_search()
 
     def load_theme_preference(self):
         # ==================== [FIX-014] INICIO: TEMA ROBUSTO EN FROZEN MODE ====================

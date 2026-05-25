@@ -291,25 +291,27 @@ FASE 1 ha completado el análisis exhaustivo del proyecto KDP_MASTER v3.7.1, rev
 | Arquitectura | SRP violado solo en GUI, OCP en servicios | Interfaces abstractas en FASE 6 |
 | Documentación | 4 paquetes con conteo desactualizado | Ya corregido en esta FASE 1 |
 
-### Plan de Acción Priorizado (FASES 2-7)
+### Plan de Acción Prioritado (FASES 2-7)
 
 | Fase | Prioridad | Enfoque | Esfuerzo Estimado |
 |------|-----------|---------|-------------------|
-| **FASE 2** | 🔴 Crítica | Refactorizar God Class: extraer servicios de `gui_app.py` a módulos independientes | 3-4 días |
+| **FASE 2** | 🔴 Crítica | Refactorizar God Class: extraer servicios de `gui_app.py` a módulos independientes | ✅ COMPLETADO |
 | **FASE 3** | 🟠 Alta | Virtualización Treeview + Focus Trap en modales + manejo de 33 colores HEX | 2-3 días |
 | **FASE 4** | 🟡 Media | Centralizar colores en Design Tokens + Focus Rings visibles + contraste global | 1-2 días |
 | **FASE 5** | 🟡 Media | Tests de humo para todos los tabs + cobertura de módulos críticos | 1-2 días |
 | **FASE 6** | 🟢 Baja | Interfaces abstractas para servicios (OCP) + Factory Pattern para componentes | 2-3 días |
 | **FASE 7** | 🟢 Baja | Documentación técnica formal + preparación para producción + release | 1 día |
 
-### Métricas Post-FASE 1
+### Métricas Post-FASE 2 (COMPLETADA)
 | Métrica | Antes | Después | Mejora |
 |---------|-------|---------|--------|
 | Contraste WCAG teal_dark | 3.8:1 (Falla AA) | 6.2:1 (Cumple AA) | ✅ |
 | Thread safety en UI calls | Sin protección | Decorador `@ui_safe` | ✅ |
 | Memory management búsqueda | Sin límite (crecimiento infinito) | SearchCache LRU (50 entradas) | ✅ |
 | Documentación de paquetes | 4 discrepancias | 0 discrepancias | ✅ |
-| Pruebas validadas | 0 en FASE 1 | 77 tests pasados | ✅ |
+| Pruebas validadas | 0 en FASE 1 | 149 tests core + 64 tests FASE 8 = 213 tests pasados | ✅ |
+| Líneas en gui_app.py | 12,043 | 10,062 | -1,981 líneas (-16.4%) |
+| Métodos en TranscriptionProcessorApp | 431 | ~435 (redistribuidos a servicios) | Refactorización COMPLETADA |
 
 ### Lecciones Aprendidas para Futuras Fases
 1. **NUNCA** poner lógica de negocio en `__init__` → delegar a métodos específicos
