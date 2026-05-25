@@ -10,6 +10,12 @@ from tkinter import ttk, scrolledtext
 from typing import Dict, List, Optional, Callable
 import re
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class ExportPreviewComponent:
     """Componente de preview para exportaciones KB.
@@ -31,27 +37,27 @@ class ExportPreviewComponent:
         main_frame = ttk.Frame(self.parent)
 
         header = ttk.Frame(main_frame)
-        header.pack(fill=tk.X, pady=(0, 10))
+        header.pack(fill=tk.X, pady=(0, get_spacing("m")))
 
         title = ttk.Label(header, text="📋 Vista Previa de Exportación",
-                         font=("Inter", 11, "bold"))
+                         font=get_font("l", "bold"))
         title.pack(side=tk.LEFT)
 
-        self.stats_label = ttk.Label(header, text="", foreground="#666")
+        self.stats_label = ttk.Label(header, text="", foreground=get_color("muted"))
         self.stats_label.pack(side=tk.RIGHT)
 
         filter_bar = ttk.Frame(main_frame)
-        filter_bar.pack(fill=tk.X, pady=(0, 10))
+        filter_bar.pack(fill=tk.X, pady=(0, get_spacing("m")))
 
         ttk.Label(filter_bar, text="Filtrar por categoría:").pack(side=tk.LEFT, padx=(0, 5))
         self.category_filter_var = tk.StringVar(value="")
         self.category_combo = ttk.Combobox(filter_bar, textvariable=self.category_filter_var,
                                           state='readonly', width=20)
-        self.category_combo.pack(side=tk.LEFT, padx=5)
+        self.category_combo.pack(side=tk.LEFT, padx=get_spacing("s"))
         self.category_combo.bind('<<ComboboxSelected>>', self._on_filter_change)
 
         ttk.Button(filter_bar, text="🔄 Limpiar", width=10,
-                  command=self._clear_filter).pack(side=tk.LEFT, padx=5)
+                  command=self._clear_filter).pack(side=tk.LEFT, padx=get_spacing("s"))
 
         list_container = ttk.Frame(main_frame)
         list_container.pack(fill=tk.BOTH, expand=True)
@@ -84,8 +90,8 @@ class ExportPreviewComponent:
 
         self.tree.bind('<Double-1>', self._on_entry_double_click)
 
-        self.detail_frame = ttk.LabelFrame(main_frame, text="📄 Detalle de Entrada", padding=10)
-        self.detail_frame.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
+        self.detail_frame = ttk.LabelFrame(main_frame, text="📄 Detalle de Entrada", padding=get_spacing("m"))
+        self.detail_frame.pack(fill=tk.BOTH, expand=True, pady=(get_spacing("m"), 0))
 
         self.detail_text = scrolledtext.ScrolledText(self.detail_frame, height=6,
                                                     font=('Consolas', 9), wrap=tk.WORD)
@@ -93,30 +99,30 @@ class ExportPreviewComponent:
         self.detail_text.configure(state='disabled')
 
         btn_bar = ttk.Frame(main_frame)
-        btn_bar.pack(fill=tk.X, pady=(10, 0))
+        btn_bar.pack(fill=tk.X, pady=(get_spacing("m"), 0))
 
         self.select_all_btn = ttk.Button(btn_bar, text="☑️ Seleccionar Todo",
                                         command=self._select_all)
-        self.select_all_btn.pack(side=tk.LEFT, padx=2)
+        self.select_all_btn.pack(side=tk.LEFT, padx=get_spacing("xs"))
 
         self.deselect_all_btn = ttk.Button(btn_bar, text="⬜ Deseleccionar Todo",
                                            command=self._deselect_all)
-        self.deselect_all_btn.pack(side=tk.LEFT, padx=2)
+        self.deselect_all_btn.pack(side=tk.LEFT, padx=get_spacing("xs"))
 
-        ttk.Label(btn_bar, text="|").pack(side=tk.LEFT, padx=10)
+        ttk.Label(btn_bar, text="|").pack(side=tk.LEFT, padx=get_spacing("m"))
 
         self.selected_count_var = tk.StringVar(value="0 seleccionados")
-        ttk.Label(btn_bar, textvariable=self.selected_count_var).pack(side=tk.LEFT, padx=5)
+        ttk.Label(btn_bar, textvariable=self.selected_count_var).pack(side=tk.LEFT, padx=get_spacing("s"))
 
         self.export_btn = ttk.Button(btn_bar, text="📤 Exportar Selección",
                                      style="Primary.TButton",
                                      command=self._export_selected)
-        self.export_btn.pack(side=tk.RIGHT, padx=2)
+        self.export_btn.pack(side=tk.RIGHT, padx=get_spacing("xs"))
 
         self.export_all_btn = ttk.Button(btn_bar, text="📤 Exportar Todo",
                                         style="Success.TButton",
                                         command=self._export_all)
-        self.export_all_btn.pack(side=tk.RIGHT, padx=2)
+        self.export_all_btn.pack(side=tk.RIGHT, padx=get_spacing("xs"))
 
         return main_frame
 
@@ -259,29 +265,29 @@ class ExportPreviewDialog:
         self.dialog.grab_set()
 
         header = ttk.Frame(self.dialog)
-        header.pack(fill=tk.X, padx=15, pady=10)
+        header.pack(fill=tk.X, padx=get_spacing("l"), pady=get_spacing("m"))
 
         ttk.Label(header, text="📋 Vista Previa de Exportación",
-                 font=("Inter", 14, "bold")).pack(side=tk.LEFT)
+                 font=get_font("xl", "bold")).pack(side=tk.LEFT)
 
         ttk.Button(header, text="✕", width=3,
                   command=self.dialog.destroy).pack(side=tk.RIGHT)
 
         container = ttk.Frame(self.dialog)
-        container.pack(fill=tk.BOTH, expand=True, padx=15, pady=(0, 10))
+        container.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=(0, get_spacing("m")))
 
         self.component = ExportPreviewComponent(container, on_export_callback=self.on_export_callback)
         self.component.load_preview(self.preview_data)
 
         btn_frame = ttk.Frame(self.dialog)
-        btn_frame.pack(fill=tk.X, padx=15, pady=(0, 10))
+        btn_frame.pack(fill=tk.X, padx=get_spacing("l"), pady=(0, get_spacing("m")))
 
         ttk.Button(btn_frame, text="Cancelar",
-                  command=self.dialog.destroy).pack(side=tk.RIGHT, padx=5)
+                  command=self.dialog.destroy).pack(side=tk.RIGHT, padx=get_spacing("s"))
 
         ttk.Button(btn_frame, text="📤 Exportar",
                   style="Primary.TButton",
-                  command=self._on_export).pack(side=tk.RIGHT, padx=5)
+                  command=self._on_export).pack(side=tk.RIGHT, padx=get_spacing("s"))
 
         self.dialog.bind('<Escape>', lambda e: self.dialog.destroy())
 

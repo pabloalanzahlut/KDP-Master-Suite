@@ -1,4 +1,11 @@
 import tkinter as tk
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
+# ===== UI/UX Phase 4 - Design Tokens applied =====
 from tkinter import ttk
 import time
 from collections import deque
@@ -52,33 +59,33 @@ class FileProgressItem(ttk.Frame):
         self._build_ui()
     
     def _build_ui(self):
-        container = ttk.Frame(self, padding=5)
+        container = ttk.Frame(self, padding=get_spacing("s"))
         container.pack(fill=tk.X, expand=True)
         
         header = ttk.Frame(container)
         header.pack(fill=tk.X)
         
-        self.icon_label = ttk.Label(header, text='⏳', font=('Segoe UI', 10))
+        self.icon_label = ttk.Label(header, text='⏳', font=get_font("m"))
         self.icon_label.pack(side=tk.LEFT)
         
         self.filename_label = ttk.Label(
             header, text=self._truncate_filename(self.filename),
-            font=('Inter', 9, 'bold'), wraplength=150
+            font=get_font("m", "bold"), wraplength=150
         )
-        self.filename_label.pack(side=tk.LEFT, padx=(5, 10), fill=tk.X, expand=True)
+        self.filename_label.pack(side=tk.LEFT, padx=(get_spacing("s"), get_spacing("m")), fill=tk.X, expand=True)
         
         self.progress_bar = ttk.Progressbar(
             container, orient=tk.HORIZONTAL, length=100, mode='determinate', maximum=100
         )
-        self.progress_bar.pack(fill=tk.X, pady=(5, 0))
+        self.progress_bar.pack(fill=tk.X, pady=(get_spacing("s"), 0))
         
         info_frame = ttk.Frame(container)
         info_frame.pack(fill=tk.X, pady=(3, 0))
         
-        self.status_label = ttk.Label(info_frame, text='Pendiente', font=('Inter', 8), foreground='gray')
+        self.status_label = ttk.Label(info_frame, text='Pendiente', font=get_font("xs"), foreground=get_color("muted"))
         self.status_label.pack(side=tk.LEFT)
         
-        self.details_label = ttk.Label(info_frame, text='', font=('Consolas', 8), foreground='#888')
+        self.details_label = ttk.Label(info_frame, text='', font=('Consolas', 8), foreground=get_color("muted"))
         self.details_label.pack(side=tk.RIGHT)
         
         self.retry_btn = ttk.Button(
@@ -142,7 +149,7 @@ class FileProgressItem(ttk.Frame):
         self.details_label.config(text=' '.join(details_parts))
         
         if state == 'error':
-            self.retry_btn.pack(fill=tk.X, pady=(5, 0))
+            self.retry_btn.pack(fill=tk.X, pady=(get_spacing("s"), 0))
         else:
             self.retry_btn.pack_forget()
     
@@ -160,7 +167,7 @@ class FileProgressItem(ttk.Frame):
     def reset(self):
         self.progress_bar['value'] = 0
         self.icon_label.config(text='⏳')
-        self.status_label.config(text='Pendiente', foreground='gray')
+        self.status_label.config(text='Pendiente', foreground=get_color("muted"))
         self.details_label.config(text='')
         self.retry_btn.pack_forget()
         self._last_update_time = 0
@@ -184,11 +191,11 @@ class ProgressPanel(ttk.Frame):
     
     def _build_ui(self):
         header = ttk.Frame(self)
-        header.pack(fill=tk.X, pady=(0, 5))
+        header.pack(fill=tk.X, pady=(0, get_spacing("s")))
         
-        ttk.Label(header, text='📊 Progreso por Archivo', font=('Inter', 10, 'bold')).pack(side=tk.LEFT)
+        ttk.Label(header, text='📊 Progreso por Archivo', font=get_font("l", "bold")).pack(side=tk.LEFT)
         
-        self.count_label = ttk.Label(header, text='', font=('Inter', 9), foreground='#888')
+        self.count_label = ttk.Label(header, text='', font=get_font("s"), foreground=get_color("muted"))
         self.count_label.pack(side=tk.RIGHT)
         
         canvas = tk.Canvas(self, highlightthickness=0, bg='#2b2b2b')
@@ -216,7 +223,7 @@ class ProgressPanel(ttk.Frame):
                 on_retry=self.on_retry,
                 style='ProgressItem.TFrame'
             )
-            item.pack(fill=tk.X, pady=2)
+            item.pack(fill=tk.X, pady=get_spacing("xs"))
             item.pack_forget()
             self.widget_pool.append(item)
     
@@ -236,7 +243,7 @@ class ProgressPanel(ttk.Frame):
             widget = self.widget_pool[i]
             widget.filename = fname
             widget.filename_label.config(text=widget._truncate_filename(fname))
-            widget.pack(fill=tk.X, pady=2)
+            widget.pack(fill=tk.X, pady=get_spacing("xs"))
             self.active_items[fname] = widget
         
         if len(filenames) > self.max_visible:
@@ -273,7 +280,7 @@ class ProgressPanel(ttk.Frame):
                 widget.filename = next_file
                 widget.filename_label.config(text=widget._truncate_filename(next_file))
                 widget.reset()
-                widget.pack(fill=tk.X, pady=2)
+                widget.pack(fill=tk.X, pady=get_spacing("xs"))
                 self.active_items[next_file] = widget
                 break
         

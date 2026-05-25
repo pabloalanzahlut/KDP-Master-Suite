@@ -12,6 +12,12 @@ from typing import Optional
 
 from app.core.scheduler import ScheduleManager, ScheduleTask, TaskType, ScheduleType, TaskStatus
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_schedule_tab(self):
     """Configura la pestaña de Programación Horaria."""
@@ -43,30 +49,30 @@ def setup_schedule_tab(self):
 def _build_schedule_ui(self):
     """Construye la interfaz de usuario de programación"""
     main_container = ttk.Frame(self.tab_schedule)
-    main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+    main_container.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=get_spacing("m"))
     
     top_frame = ttk.Frame(main_container)
-    top_frame.pack(fill=tk.X, pady=(0, 10))
+    top_frame.pack(fill=tk.X, pady=(0, get_spacing("m")))
     
     ttk.Label(top_frame, text="📅 PROGRAMACIÓN HORARIA", 
-              font=("Inter", 14, "bold")).pack(side=tk.LEFT)
+              font=get_font("xl", "bold")).pack(side=tk.LEFT)
     
     status_frame = ttk.Frame(top_frame)
     status_frame.pack(side=tk.RIGHT)
     
     self.schedule_status_var = tk.StringVar(value="⏸️ Detenido")
     ttk.Label(status_frame, textvariable=self.schedule_status_var,
-              font=("Inter", 10, "bold")).pack(side=tk.LEFT, padx=5)
+              font=get_font("m", "bold")).pack(side=tk.LEFT, padx=get_spacing("s"))
     
     self.schedule_btn = ttk.Button(status_frame, text="▶️ Iniciar",
                                     style="Success.TButton",
                                     command=self.toggle_scheduler)
-    self.schedule_btn.pack(side=tk.LEFT, padx=2)
-    
+    self.schedule_btn.pack(side=tk.LEFT, padx=get_spacing("xs"))
+
     content_paned = tk.PanedWindow(main_container, orient=tk.HORIZONTAL)
     content_paned.pack(fill=tk.BOTH, expand=True)
     
-    left_panel = ttk.LabelFrame(content_paned, text="🎯 Tareas Programadas", padding=10)
+    left_panel = ttk.LabelFrame(content_paned, text="🎯 Tareas Programadas", padding=get_spacing("m"))
     content_paned.add(left_panel)
     
     _build_task_list(self, left_panel)
@@ -74,15 +80,15 @@ def _build_schedule_ui(self):
     right_panel = tk.PanedWindow(content_paned, orient=tk.VERTICAL)
     content_paned.add(right_panel)
     
-    stats_frame = ttk.LabelFrame(right_panel, text="📊 Estadísticas", padding=10)
+    stats_frame = ttk.LabelFrame(right_panel, text="📊 Estadísticas", padding=get_spacing("m"))
     right_panel.add(stats_frame)
     _build_stats_panel(self, stats_frame)
     
-    log_frame = ttk.LabelFrame(right_panel, text="🕐 Log de Ejecuciones", padding=10)
+    log_frame = ttk.LabelFrame(right_panel, text="🕐 Log de Ejecuciones", padding=get_spacing("m"))
     right_panel.add(log_frame)
     _build_log_panel(self, log_frame)
 
-    config_frame = ttk.LabelFrame(right_panel, text="⚙️ Configuración", padding=10)
+    config_frame = ttk.LabelFrame(right_panel, text="⚙️ Configuración", padding=get_spacing("m"))
     right_panel.add(config_frame)
     _build_config_panel(self, config_frame)
 
@@ -92,14 +98,14 @@ def _build_task_list(self, parent):
     from app.core.scheduler import DAYS_OF_WEEK_DISPLAY
 
     btn_frame = ttk.Frame(parent)
-    btn_frame.pack(fill=tk.X, pady=(0, 10))
+    btn_frame.pack(fill=tk.X, pady=(0, get_spacing("m")))
 
     ttk.Button(btn_frame, text="➕ Nueva Tarea", style="Primary.TButton",
-               command=self.create_new_schedule_task).pack(side=tk.LEFT, padx=2)
+               command=self.create_new_schedule_task).pack(side=tk.LEFT, padx=get_spacing("xs"))
     ttk.Button(btn_frame, text="🗑️ Eliminar", style="Danger.TButton",
-               command=self.delete_selected_task).pack(side=tk.LEFT, padx=2)
+               command=self.delete_selected_task).pack(side=tk.LEFT, padx=get_spacing("xs"))
     ttk.Button(btn_frame, text="▶️ Ejecutar Ahora",
-               command=self.run_task_now).pack(side=tk.LEFT, padx=2)
+               command=self.run_task_now).pack(side=tk.LEFT, padx=get_spacing("xs"))
 
     tree_container = ttk.Frame(parent)
     tree_container.pack(fill=tk.BOTH, expand=True)
@@ -147,11 +153,11 @@ def _build_stats_panel(self, parent):
     
     self.schedule_stats_var = tk.StringVar(value="Cargando...")
     stats_text = ttk.Label(stats_container, textvariable=self.schedule_stats_var,
-                           font=("Inter", 10), justify=tk.LEFT)
+                           font=get_font("m"), justify=tk.LEFT)
     stats_text.pack(fill=tk.BOTH, expand=True)
     
     ttk.Button(parent, text="🔄 Actualizar", 
-               command=self.refresh_schedule_stats).pack(pady=5)
+               command=self.refresh_schedule_stats).pack(pady=get_spacing("s"))
 
 
 def _build_log_panel(self, parent):
@@ -163,12 +169,12 @@ def _build_log_panel(self, parent):
     scroll_y.pack(side=tk.RIGHT, fill=tk.Y)
     
     self.schedule_log_text = tk.Text(log_container, height=6, state='disabled',
-                                      font=("Consolas", 9))
+                                      font=("Consolas", get_spacing("s")))
     scroll_y.config(command=self.schedule_log_text.yview)
     self.schedule_log_text.pack(fill=tk.BOTH, expand=True)
     
     btn_frame = ttk.Frame(parent)
-    btn_frame.pack(fill=tk.X, pady=5)
+    btn_frame.pack(fill=tk.X, pady=get_spacing("s"))
     ttk.Button(btn_frame, text="🗑️ Limpiar Log",
                command=self.clear_schedule_log).pack(side=tk.LEFT)
 
@@ -193,13 +199,13 @@ def _build_config_panel(self, parent):
     self.sched_config_concurrent = tk.IntVar(value=config.max_concurrent_per_type)
 
     ttk.Label(config_container, text="Intervalo por defecto (min):").pack(anchor=tk.W, pady=2)
-    ttk.Entry(config_container, textvariable=self.sched_config_interval, width=10).pack(anchor=tk.W, pady=(0, 5))
+    ttk.Entry(config_container, textvariable=self.sched_config_interval, width=10).pack(anchor=tk.W, pady=(0, get_spacing("s")))
 
     ttk.Label(config_container, text="Hora diaria por defecto:").pack(anchor=tk.W, pady=2)
-    ttk.Entry(config_container, textvariable=self.sched_config_daily_time, width=10).pack(anchor=tk.W, pady=(0, 5))
+    ttk.Entry(config_container, textvariable=self.sched_config_daily_time, width=10).pack(anchor=tk.W, pady=(0, get_spacing("s")))
 
     ttk.Label(config_container, text="Tareas simultáneas por tipo:").pack(anchor=tk.W, pady=2)
-    ttk.Entry(config_container, textvariable=self.sched_config_concurrent, width=10).pack(anchor=tk.W, pady=(0, 5))
+    ttk.Entry(config_container, textvariable=self.sched_config_concurrent, width=10).pack(anchor=tk.W, pady=(0, get_spacing("s")))
 
     ttk.Checkbutton(config_container, text="Habilitar notificaciones",
                     variable=self.sched_config_notifications).pack(anchor=tk.W, pady=2)
@@ -208,10 +214,10 @@ def _build_config_panel(self, parent):
                     variable=self.sched_config_auto_start).pack(anchor=tk.W, pady=2)
 
     btn_frame = ttk.Frame(config_container)
-    btn_frame.pack(fill=tk.X, pady=10)
+    btn_frame.pack(fill=tk.X, pady=get_spacing("m"))
 
     ttk.Button(btn_frame, text="💾 Guardar Config", style="Primary.TButton",
-               command=self.save_scheduler_config).pack(side=tk.LEFT, padx=2)
+               command=self.save_scheduler_config).pack(side=tk.LEFT, padx=get_spacing("xs"))
 
 
 def save_scheduler_config(self):
@@ -409,15 +415,15 @@ def create_new_schedule_task(self):
 
     template_var.trace_add('write', on_template_change)
 
-    ttk.Label(dialog, text="📋 Plantilla:").pack(pady=(10, 0))
+    ttk.Label(dialog, text="📋 Plantilla:").pack(pady=(get_spacing("m"), 0))
     template_combo = ttk.Combobox(dialog, textvariable=template_var,
                                     values=template_ids, state='readonly', width=30)
-    template_combo.pack(pady=5)
+    template_combo.pack(pady=get_spacing("s"))
 
-    ttk.Label(dialog, text="Nombre de la Tarea:").pack(pady=(10, 0))
-    ttk.Entry(dialog, textvariable=task_name_var, width=40).pack(pady=5)
+    ttk.Label(dialog, text="Nombre de la Tarea:").pack(pady=(get_spacing("m"), 0))
+    ttk.Entry(dialog, textvariable=task_name_var, width=40).pack(pady=get_spacing("s"))
 
-    ttk.Label(dialog, text="Tipo de Tarea:").pack(pady=(10, 0))
+    ttk.Label(dialog, text="Tipo de Tarea:").pack(pady=(get_spacing("m"), 0))
     type_frame = ttk.Frame(dialog)
     type_frame.pack()
     for val, text in [('download', '📥 Descarga'), ('process', '⚙️ Procesar'),
@@ -431,16 +437,16 @@ def create_new_schedule_task(self):
     for val, text in [('interval', 'Intervalo'), ('daily', 'Diaria'),
                       ('multiple', 'Múltiple'), ('event', 'Por Evento')]:
         ttk.Radiobutton(sched_frame, text=text, variable=schedule_type_var,
-                        value=val).pack(side=tk.LEFT, padx=2)
+                        value=val).pack(side=tk.LEFT, padx=get_spacing("xs"))
 
-    ttk.Label(dialog, text="Intervalo (minutos):").pack(pady=(10, 0))
+    ttk.Label(dialog, text="Intervalo (minutos):").pack(pady=(get_spacing("m"), 0))
     ttk.Entry(dialog, textvariable=interval_var, width=15).pack()
 
-    ttk.Label(dialog, text="Hora diaria (HH:MM):").pack(pady=(10, 0))
+    ttk.Label(dialog, text="Hora diaria (HH:MM):").pack(pady=(get_spacing("m"), 0))
     ttk.Entry(dialog, textvariable=daily_time_var, width=15).pack()
 
-    days_frame = ttk.LabelFrame(dialog, text="📅 Días de la Semana", padding=10)
-    days_frame.pack(pady=10, fill=tk.X, padx=20)
+    days_frame = ttk.LabelFrame(dialog, text="📅 Días de la Semana", padding=get_spacing("m"))
+    days_frame.pack(pady=get_spacing("m"), fill=tk.X, padx=get_spacing("xl"))
 
     days_grid = ttk.Frame(days_frame)
     days_grid.pack()
@@ -449,29 +455,29 @@ def create_new_schedule_task(self):
         col = i % 4
         row = i // 4
         cb = ttk.Checkbutton(days_grid, text=day_name, variable=day_vars[day_code])
-        cb.grid(row=row, column=col, padx=10, pady=2, sticky='w')
+        cb.grid(row=row, column=col, padx=get_spacing("m"), pady=2, sticky='w')
 
     all_days_btn = ttk.Button(days_frame, text="Todos los días", command=lambda: [day_vars[d].set(True) for d in DAYS_OF_WEEK])
-    all_days_btn.pack(side=tk.LEFT, padx=5, pady=5)
+    all_days_btn.pack(side=tk.LEFT, padx=get_spacing("s"), pady=get_spacing("s"))
 
     weekdays_btn = ttk.Button(days_frame, text="Solo laborables", command=lambda: {
         day_vars[d].set(d in ['mon', 'tue', 'wed', 'thu', 'fri']) for d in DAYS_OF_WEEK
     })
-    weekdays_btn.pack(side=tk.LEFT, padx=5, pady=5)
+    weekdays_btn.pack(side=tk.LEFT, padx=get_spacing("s"), pady=get_spacing("s"))
 
     weekend_btn = ttk.Button(days_frame, text="Solo fines de semana", command=lambda: {
         day_vars[d].set(d in ['sat', 'sun']) for d in DAYS_OF_WEEK
     })
-    weekend_btn.pack(side=tk.LEFT, padx=5, pady=5)
+    weekend_btn.pack(side=tk.LEFT, padx=get_spacing("s"), pady=get_spacing("s"))
 
-    options_frame = ttk.LabelFrame(dialog, text="Opciones", padding=10)
-    options_frame.pack(pady=10, fill=tk.X, padx=20)
+    options_frame = ttk.LabelFrame(dialog, text="Opciones", padding=get_spacing("m"))
+    options_frame.pack(pady=get_spacing("m"), fill=tk.X, padx=get_spacing("xl"))
     ttk.Checkbutton(options_frame, text="Habilitada", variable=enabled_var).pack(anchor=tk.W)
     ttk.Checkbutton(options_frame, text="Auto-integrar a KB después de procesar",
                     variable=auto_kb_var).pack(anchor=tk.W)
 
     btn_frame = ttk.Frame(dialog)
-    btn_frame.pack(pady=10)
+    btn_frame.pack(pady=get_spacing("m"))
 
     def save_task():
         if not task_name_var.get():
@@ -499,9 +505,9 @@ def create_new_schedule_task(self):
         else:
             messagebox.showerror("Error", "No se pudo crear la tarea")
 
-    ttk.Button(btn_frame, text="Cancelar", command=dialog.destroy).pack(side=tk.LEFT, padx=5)
+    ttk.Button(btn_frame, text="Cancelar", command=dialog.destroy).pack(side=tk.LEFT, padx=get_spacing("s"))
     ttk.Button(btn_frame, text="💾 Guardar", style="Primary.TButton",
-               command=save_task).pack(side=tk.LEFT, padx=5)
+               command=save_task).pack(side=tk.LEFT, padx=get_spacing("s"))
 
 
 def delete_selected_task(self):
@@ -572,17 +578,17 @@ def _show_edit_task_dialog(self, task):
     current_days = task.allowed_days if task.allowed_days else DAYS_OF_WEEK.copy()
     day_vars = {day: tk.BooleanVar(value=(day in current_days)) for day in DAYS_OF_WEEK}
 
-    ttk.Label(dialog, text="Nombre:").pack(pady=(10, 0))
-    ttk.Entry(dialog, textvariable=name_var, width=35).pack(pady=5)
+    ttk.Label(dialog, text="Nombre:").pack(pady=(get_spacing("m"), 0))
+    ttk.Entry(dialog, textvariable=name_var, width=35).pack(pady=get_spacing("s"))
 
-    ttk.Label(dialog, text="Intervalo (minutos):").pack(pady=(10, 0))
+    ttk.Label(dialog, text="Intervalo (minutos):").pack(pady=(get_spacing("m"), 0))
     ttk.Entry(dialog, textvariable=interval_var, width=15).pack()
 
-    ttk.Label(dialog, text="Hora diaria (HH:MM):").pack(pady=(10, 0))
+    ttk.Label(dialog, text="Hora diaria (HH:MM):").pack(pady=(get_spacing("m"), 0))
     ttk.Entry(dialog, textvariable=daily_time_var, width=15).pack()
 
-    days_frame = ttk.LabelFrame(dialog, text="📅 Días de la Semana", padding=10)
-    days_frame.pack(pady=10, fill=tk.X, padx=20)
+    days_frame = ttk.LabelFrame(dialog, text="📅 Días de la Semana", padding=get_spacing("m"))
+    days_frame.pack(pady=get_spacing("m"), fill=tk.X, padx=get_spacing("xl"))
 
     days_grid = ttk.Frame(days_frame)
     days_grid.pack()
@@ -591,12 +597,12 @@ def _show_edit_task_dialog(self, task):
         col = i % 4
         row = i // 4
         cb = ttk.Checkbutton(days_grid, text=day_name, variable=day_vars[day_code])
-        cb.grid(row=row, column=col, padx=10, pady=2, sticky='w')
+        cb.grid(row=row, column=col, padx=get_spacing("m"), pady=2, sticky='w')
 
-    ttk.Checkbutton(dialog, text="Habilitada", variable=enabled_var).pack(pady=10)
+    ttk.Checkbutton(dialog, text="Habilitada", variable=enabled_var).pack(pady=get_spacing("m"))
 
     btn_frame = ttk.Frame(dialog)
-    btn_frame.pack(pady=10)
+    btn_frame.pack(pady=get_spacing("m"))
 
     def save_changes():
         selected_days = [day for day in DAYS_OF_WEEK if day_vars[day].get()]
@@ -614,9 +620,9 @@ def _show_edit_task_dialog(self, task):
         refresh_schedule_tree(self)
         refresh_schedule_stats(self)
 
-    ttk.Button(btn_frame, text="Cancelar", command=dialog.destroy).pack(side=tk.LEFT, padx=5)
+    ttk.Button(btn_frame, text="Cancelar", command=dialog.destroy).pack(side=tk.LEFT, padx=get_spacing("s"))
     ttk.Button(btn_frame, text="💾 Guardar", style="Primary.TButton",
-               command=save_changes).pack(side=tk.LEFT, padx=5)
+               command=save_changes).pack(side=tk.LEFT, padx=get_spacing("s"))
 
 
 def clear_schedule_log(self):

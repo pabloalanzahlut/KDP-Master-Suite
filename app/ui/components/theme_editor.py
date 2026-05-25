@@ -10,6 +10,12 @@ import json
 import os
 from pathlib import Path
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class ThemeEditorWindow:
     """
@@ -56,11 +62,11 @@ class ThemeEditorWindow:
         is_dark = True
         bg_color = "#1e1e1e" if is_dark else "#f5f5f5"
         fg_color = "#ffffff" if is_dark else "#1e1e1e"
-        accent = "#3b82f6"
+        accent = get_color("primary")
         
         self.style.configure("Editor.TFrame", background=bg_color)
         self.style.configure("Editor.TLabel", background=bg_color, foreground=fg_color)
-        self.style.configure("EditorHeader.TLabel", background=bg_color, foreground=fg_color, font=("Segoe UI", 14, "bold"))
+        self.style.configure("EditorHeader.TLabel", background=bg_color, foreground=fg_color, font=get_font("xl", "bold"))
         
         self.editor_bg = "#1e1e1e"
         self.editor_fg = "#d4d4d4"
@@ -83,7 +89,7 @@ class ThemeEditorWindow:
     def _create_header(self, parent):
         """Crea el header con título y botones principales."""
         header_frame = ttk.Frame(parent, style="Editor.TFrame")
-        header_frame.pack(fill=tk.X, padx=20, pady=(15, 10))
+        header_frame.pack(fill=tk.X, padx=get_spacing("xl"), pady=(get_spacing("l"), get_spacing("m")))
         
         title_label = ttk.Label(
             header_frame,
@@ -95,17 +101,17 @@ class ThemeEditorWindow:
         btn_frame = ttk.Frame(header_frame, style="Editor.TFrame")
         btn_frame.pack(side=tk.RIGHT)
         
-        ttk.Button(btn_frame, text="+ Nuevo", command=self._create_new_theme).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="Importar", command=self._import_theme).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="Exportar", command=self._export_theme).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="+ Nuevo", command=self._create_new_theme).pack(side=tk.LEFT, padx=get_spacing("xs"))
+        ttk.Button(btn_frame, text="Importar", command=self._import_theme).pack(side=tk.LEFT, padx=get_spacing("xs"))
+        ttk.Button(btn_frame, text="Exportar", command=self._export_theme).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     def _create_main_content(self, parent):
         """Crea el contenido principal con panels izquierdo y derecho."""
         content_frame = ttk.Frame(parent, style="Editor.TFrame")
-        content_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+        content_frame.pack(fill=tk.BOTH, expand=True, padx=get_spacing("xl"), pady=get_spacing("m"))
         
         left_panel = self._create_theme_list_panel(content_frame)
-        left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
+        left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, get_spacing("m")))
         
         right_panel = self._create_json_editor_panel(content_frame)
         right_panel.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
@@ -118,7 +124,7 @@ class ThemeEditorWindow:
             list_frame,
             width=28,
             height=25,
-            font=("Consolas", 10),
+            font=("Consolas", get_spacing("m")),
             bg="#252526",
             fg="#cccccc",
             selectbackground="#3c3c3c",
@@ -130,7 +136,7 @@ class ThemeEditorWindow:
         self.theme_listbox.bind('<<ListboxSelect>>', self._on_theme_selected)
         
         list_btn_frame = ttk.Frame(list_frame)
-        list_btn_frame.pack(fill=tk.X, pady=(8, 0))
+        list_btn_frame.pack(fill=tk.X, pady=(get_spacing("s"), 0))
         
         ttk.Button(list_btn_frame, text="Eliminar", command=self._delete_theme).pack(side=tk.LEFT, padx=2)
         ttk.Button(list_btn_frame, text="Actualizar", command=self._load_themes_list).pack(side=tk.LEFT, padx=2)
@@ -157,8 +163,8 @@ class ThemeEditorWindow:
             selectbackground="#264f78",
             relief=tk.FLAT,
             borderwidth=0,
-            padx=10,
-            pady=10
+            padx=get_spacing("m"),
+            pady=get_spacing("m")
         )
         self.json_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
@@ -172,33 +178,33 @@ class ThemeEditorWindow:
         self.json_text.bind('<KeyRelease>', self._on_text_changed)
         
         status_frame = ttk.Frame(editor_container)
-        status_frame.pack(fill=tk.X, pady=(5, 0))
-        
+        status_frame.pack(fill=tk.X, pady=(get_spacing("s"), 0))
+
         self.validation_label = ttk.Label(
             status_frame,
             text="Sin cambios",
-            font=("Segoe UI", 9)
+            font=get_font("s")
         )
         self.validation_label.pack(side=tk.LEFT)
         
         btn_frame = ttk.Frame(status_frame)
         btn_frame.pack(side=tk.RIGHT)
         
-        ttk.Button(btn_frame, text="Validar", command=self._validate_json).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="Previsualizar", command=self._preview_theme).pack(side=tk.LEFT, padx=3)
-        ttk.Button(btn_frame, text="Guardar", command=self._save_theme).pack(side=tk.LEFT, padx=3)
+        ttk.Button(btn_frame, text="Validar", command=self._validate_json).pack(side=tk.LEFT, padx=get_spacing("xs"))
+        ttk.Button(btn_frame, text="Previsualizar", command=self._preview_theme).pack(side=tk.LEFT, padx=get_spacing("xs"))
+        ttk.Button(btn_frame, text="Guardar", command=self._save_theme).pack(side=tk.LEFT, padx=get_spacing("xs"))
         
         return editor_frame
     
     def _create_footer(self, parent):
         """Crea el footer con información adicional."""
         footer_frame = ttk.Frame(parent, style="Editor.TFrame")
-        footer_frame.pack(fill=tk.X, padx=20, pady=(10, 15))
+        footer_frame.pack(fill=tk.X, padx=get_spacing("xl"), pady=(get_spacing("m"), get_spacing("l")))
         
         help_text = ttk.Label(
             footer_frame,
             text="Usa 'base': 'dark' o 'light' y sobrescribe solo los colores que quieras cambiar en 'overrides'",
-            font=("Segoe UI", 8),
+            font=get_font("xs"),
             foreground="#666666"
         )
         help_text.pack(side=tk.LEFT)

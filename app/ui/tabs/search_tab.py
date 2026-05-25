@@ -13,6 +13,12 @@ import csv
 from datetime import datetime
 
 try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
+try:
     from app.database.knowledge_db import KnowledgeDBManager
 except ImportError:
     class KnowledgeDBManager:
@@ -33,6 +39,7 @@ def setup_search_tab(self):
     ================================================================
     Interfaz de búsqueda con filtros laterales y resultados paginados.
     """
+    # ===== UI/UX Phase 4 - Design Tokens applied =====
     for widget in self.tab_search.winfo_children():
         widget.destroy()
     
@@ -42,62 +49,62 @@ def setup_search_tab(self):
     self.search_results_cache = []
     
     search_main = ttk.Frame(self.tab_search)
-    search_main.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+    search_main.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=get_spacing("m"))  # - UI/UX Phase 4
     
     header_frame = ttk.Frame(search_main)
-    header_frame.pack(fill=tk.X, pady=(0, 15))
+    header_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))  # - UI/UX Phase 4
     
     ttk.Label(header_frame, text="🔍 Búsqueda en Base de Conocimiento KDP", 
-             font=("Segoe UI", 14, "bold")).pack(side=tk.LEFT, padx=(0, 20))
+             font=get_font("xl", "bold")).pack(side=tk.LEFT, padx=(0, get_spacing("xl")))  # - UI/UX Phase 4
     
     self.search_query_var = tk.StringVar()
     search_entry = ttk.Entry(header_frame, textvariable=self.search_query_var, 
-                            width=50, font=("Segoe UI", 11))
-    search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=5)
+                            width=50, font=get_font("l", "normal"), bootstyle="light")  # - UI/UX Phase 4
+    search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=get_spacing("s"))  # - UI/UX Phase 4
     search_entry.bind('<Return>', lambda e: self._search_execute())
     
     btn_frame = ttk.Frame(header_frame)
-    btn_frame.pack(side=tk.LEFT, padx=(20, 0))
+    btn_frame.pack(side=tk.LEFT, padx=(get_spacing("xl"), 0))  # - UI/UX Phase 4
     
     ttk.Button(btn_frame, text="BUSCAR", command=self._search_execute,
-              bootstyle="primary", width=10).pack(side=tk.LEFT, padx=3)
+              bootstyle="primary", width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
     
     ttk.Button(btn_frame, text="LIMPIAR", command=self._search_clear,
-              bootstyle="secondary-outline", width=10).pack(side=tk.LEFT, padx=3)
+              bootstyle="secondary-outline", width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
     
     ttk.Button(btn_frame, text="EXPORTAR CSV", command=self._search_export_csv,
-              bootstyle="success-outline", width=14).pack(side=tk.LEFT, padx=3)
+              bootstyle="success-outline", width=14).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
     
     main_container = ttk.Frame(search_main)
     main_container.pack(fill=tk.BOTH, expand=True)
     
     sidebar = ttk.Frame(main_container, width=320)
-    sidebar.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 20))
+    sidebar.pack(side=tk.LEFT, fill=tk.Y, padx=(0, get_spacing("xl")))  # - UI/UX Phase 4
     sidebar.pack_propagate(False)
     
-    date_frame = ttk.LabelFrame(sidebar, text="📅 FILTRO DE FECHA", padding=10)
-    date_frame.pack(fill=tk.X, pady=(0, 15))
+    date_frame = ttk.LabelFrame(sidebar, text="📅 FILTRO DE FECHA", padding=get_spacing("m"))  # - UI/UX Phase 4
+    date_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))  # - UI/UX Phase 4
     
     ttk.Label(date_frame, text="Desde — Hasta", 
-             foreground="#64748b").pack(anchor=tk.W)
+             foreground=get_color("muted")).pack(anchor=tk.W)  # - UI/UX Phase 4
     
     date_inputs = ttk.Frame(date_frame)
-    date_inputs.pack(fill=tk.X, pady=(5, 0))
+    date_inputs.pack(fill=tk.X, pady=(get_spacing("s"), 0))  # - UI/UX Phase 4
     
     self.search_date_from_var = tk.StringVar()
     self.search_date_to_var = tk.StringVar()
     
     ttk.Entry(date_inputs, textvariable=self.search_date_from_var, 
-             width=12).pack(side=tk.LEFT, padx=(0, 5))
-    ttk.Label(date_inputs, text="—").pack(side=tk.LEFT, padx=5)
+             width=12).pack(side=tk.LEFT, padx=(0, get_spacing("s")))  # - UI/UX Phase 4
+    ttk.Label(date_inputs, text="—").pack(side=tk.LEFT, padx=get_spacing("s"))  # - UI/UX Phase 4
     ttk.Entry(date_inputs, textvariable=self.search_date_to_var, 
              width=12).pack(side=tk.LEFT)
     
     ttk.Label(date_frame, text="Formato: YYYY-MM", 
-             font=("Segoe UI", 8), foreground="#94a3b8").pack(anchor=tk.W, pady=(5, 0))
+             font=get_font("xs", "normal"), foreground=get_color("muted")).pack(anchor=tk.W, pady=(get_spacing("s"), 0))  # - UI/UX Phase 4
     
-    type_frame = ttk.LabelFrame(sidebar, text="📋 TIPO DE CONTENIDO", padding=10)
-    type_frame.pack(fill=tk.X, pady=(0, 15))
+    type_frame = ttk.LabelFrame(sidebar, text="📋 TIPO DE CONTENIDO", padding=get_spacing("m"))  # - UI/UX Phase 4
+    type_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))  # - UI/UX Phase 4
     
     self.search_tipo_var = tk.StringVar(value="Todos")
     tipo_combo = ttk.Combobox(type_frame, textvariable=self.search_tipo_var,
@@ -106,8 +113,8 @@ def setup_search_tab(self):
                 state="readonly", width=28)
     tipo_combo.pack(fill=tk.X)
     
-    status_frame = ttk.LabelFrame(sidebar, text="⚙️ ESTADO DE PROCESADO", padding=10)
-    status_frame.pack(fill=tk.X, pady=(0, 15))
+    status_frame = ttk.LabelFrame(sidebar, text="⚙️ ESTADO DE PROCESADO", padding=get_spacing("m"))  # - UI/UX Phase 4
+    status_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))  # - UI/UX Phase 4
     
     self.search_status_var = tk.StringVar(value="Todos")
     status_combo = ttk.Combobox(status_frame, textvariable=self.search_status_var,
@@ -115,8 +122,8 @@ def setup_search_tab(self):
                 state="readonly", width=28)
     status_combo.pack(fill=tk.X)
     
-    fields_frame = ttk.LabelFrame(sidebar, text="✓ CAMPOS A INCLUIR", padding=10)
-    fields_frame.pack(fill=tk.X, pady=(0, 15))
+    fields_frame = ttk.LabelFrame(sidebar, text="✓ CAMPOS A INCLUIR", padding=get_spacing("m"))  # - UI/UX Phase 4
+    fields_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))  # - UI/UX Phase 4
     
     self.search_check_all = tk.BooleanVar(value=True)
     self.search_check_structure = tk.BooleanVar(value=True)
@@ -127,15 +134,15 @@ def setup_search_tab(self):
     checks_grid.pack(fill=tk.X)
     
     ttk.Checkbutton(checks_grid, text="Todos", 
-                   variable=self.search_check_all).grid(row=0, column=0, sticky=tk.W, pady=2)
+                   variable=self.search_check_all).grid(row=0, column=0, sticky=tk.W, pady=get_spacing("xs"))  # - UI/UX Phase 4
     ttk.Checkbutton(checks_grid, text="Estructura", 
-                   variable=self.search_check_structure).grid(row=0, column=1, sticky=tk.W, pady=2, padx=(15, 0))
+                   variable=self.search_check_structure).grid(row=0, column=1, sticky=tk.W, pady=get_spacing("xs"), padx=(get_spacing("l"), 0))  # - UI/UX Phase 4
     ttk.Checkbutton(checks_grid, text="Formato", 
-                   variable=self.search_check_format).grid(row=1, column=0, sticky=tk.W, pady=2)
+                   variable=self.search_check_format).grid(row=1, column=0, sticky=tk.W, pady=get_spacing("xs"))  # - UI/UX Phase 4
     ttk.Checkbutton(checks_grid, text="Estado", 
-                   variable=self.search_check_status).grid(row=1, column=1, sticky=tk.W, pady=2, padx=(15, 0))
+                   variable=self.search_check_status).grid(row=1, column=1, sticky=tk.W, pady=get_spacing("xs"), padx=(get_spacing("l"), 0))  # - UI/UX Phase 4
     
-    order_frame = ttk.LabelFrame(sidebar, text="↕️ ORDEN CRONOLÓGICO", padding=10)
+    order_frame = ttk.LabelFrame(sidebar, text="↕️ ORDEN CRONOLÓGICO", padding=get_spacing("m"))  # - UI/UX Phase 4
     order_frame.pack(fill=tk.X)
     
     self.search_order_var = tk.StringVar(value="Nuevo primero")
@@ -145,26 +152,27 @@ def setup_search_tab(self):
     
     ttk.Button(sidebar, text="✅ Aplicar Filtros", 
               command=self._search_execute,
-              bootstyle="success", width=28).pack(pady=(20, 0))
+              bootstyle="success", width=28).pack(pady=(get_spacing("xl"), 0))  # - UI/UX Phase 4
     
     results_panel = ttk.Frame(main_container)
     results_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
     
     results_header = ttk.Frame(results_panel)
-    results_header.pack(fill=tk.X, pady=(0, 10))
+    results_header.pack(fill=tk.X, pady=(0, get_spacing("m")))  # - UI/UX Phase 4
     
     ttk.Label(results_header, text="📄 Resultados:", 
-             font=("Segoe UI", 10, "bold")).pack(side=tk.LEFT)
+             font=get_font("m", "bold")).pack(side=tk.LEFT)  # - UI/UX Phase 4
     
     self.search_count_label = ttk.Label(results_header, text="0", 
-                                         foreground="#3b82f6", 
-                                         font=("Segoe UI", 10, "bold"))
-    self.search_count_label.pack(side=tk.LEFT, padx=(5, 0))
+                                         foreground=get_color("primary"),  # - UI/UX Phase 4
+                                         font=get_font("m", "bold"))  # - UI/UX Phase 4
+    self.search_count_label.pack(side=tk.LEFT, padx=(get_spacing("s"), 0))  # - UI/UX Phase 4
     
-    ttk.Label(results_header, text="entradas").pack(side=tk.LEFT, padx=(0, 20))
+    ttk.Label(results_header, text="entradas").pack(side=tk.LEFT, padx=(0, get_spacing("xl")))  # - UI/UX Phase 4
     
     self.search_fts_label = ttk.Label(results_header, text="FTS5 — 0ms", 
-                                    foreground="#64748b", font=("Consolas", 8))
+                                    foreground=get_color("muted"),  # - UI/UX Phase 4
+                                    font=("Consolas", get_spacing("xs") + 5))  # - UI/UX Phase 4
     self.search_fts_label.pack(side=tk.LEFT)
     
     tree_frame = ttk.Frame(results_panel)
@@ -202,25 +210,27 @@ def setup_search_tab(self):
     scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
     self.search_tree.configure(yscrollcommand=scrollbar.set)
     
-    self.search_tree.tag_configure("tutorial", background="#1e3a5f", foreground="#60a5fa")
-    self.search_tree.tag_configure("articulo", background="#1a3a2f", foreground="#34d399")
+    # - UI/UX Phase 4 start
+    self.search_tree.tag_configure("tutorial", background="#1e3a5f", foreground=get_color("primary"))
+    self.search_tree.tag_configure("articulo", background="#1a3a2f", foreground=get_color("success"))
     self.search_tree.tag_configure("investigacion", background="#2d1f4a", foreground="#a78bfa")
-    self.search_tree.tag_configure("lista", background="#3d3020", foreground="#fbbf24")
-    self.search_tree.tag_configure("legal", background="#3d1a1a", foreground="#f87171")
-    self.search_tree.tag_configure("formulas", background="#1a3d3d", foreground="#22d3ee")
-    self.search_tree.tag_configure("pending", foreground="#f59e0b")
-    self.search_tree.tag_configure("error", foreground="#ef4444")
-    self.search_tree.tag_configure("oddrow", background="#1e293b")
+    self.search_tree.tag_configure("lista", background="#3d3020", foreground=get_color("warning"))
+    self.search_tree.tag_configure("legal", background="#3d1a1a", foreground=get_color("error"))
+    self.search_tree.tag_configure("formulas", background="#1a3d3d", foreground=get_color("info"))
+    self.search_tree.tag_configure("pending", foreground=get_color("warning"))
+    self.search_tree.tag_configure("error", foreground=get_color("error"))
+    self.search_tree.tag_configure("oddrow", background=get_color("dark"))
     self.search_tree.tag_configure("evenrow", background="#0f172a")
+    # - UI/UX Phase 4 end
     
     self.search_tree.bind('<Double-Button-1>', self._search_view_entry)
     
-    pagination_frame = ttk.Frame(results_panel, padding=(0, 15))
+    pagination_frame = ttk.Frame(results_panel, padding=(0, get_spacing("l")))  # - UI/UX Phase 4
     pagination_frame.pack(fill=tk.X)
     
     self.search_page_info = ttk.Label(pagination_frame, 
                                      text="Mostrando 0-0 de 0 resultados · Página 0/0",
-                                     foreground="#64748b")
+                                     foreground=get_color("muted"))  # - UI/UX Phase 4
     self.search_page_info.pack(side=tk.LEFT)
     
     self.search_page_buttons_frame = ttk.Frame(pagination_frame)
@@ -347,15 +357,15 @@ def _search_update_pagination(self):
     if self.search_page > 1:
         ttk.Button(self.search_page_buttons_frame, text="◀ Anterior",
                   command=lambda: self._search_go_page(self.search_page - 1),
-                  bootstyle="secondary-outline", width=12).pack(side=tk.LEFT, padx=2)
+                  bootstyle="secondary-outline", width=12).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
     
     ttk.Button(self.search_page_buttons_frame, text=f"Pág. {self.search_page}/{max(self.search_total_pages, 1)}",
-              state="disabled", width=12).pack(side=tk.LEFT, padx=2)
+              state="disabled", width=12).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
     
     if self.search_page < self.search_total_pages:
         ttk.Button(self.search_page_buttons_frame, text="Siguiente ▶",
                   command=lambda: self._search_go_page(self.search_page + 1),
-                  bootstyle="secondary-outline", width=12).pack(side=tk.LEFT, padx=2)
+                  bootstyle="secondary-outline", width=12).pack(side=tk.LEFT, padx=get_spacing("xs"))  # - UI/UX Phase 4
 
 
 def _search_go_page(self, page):

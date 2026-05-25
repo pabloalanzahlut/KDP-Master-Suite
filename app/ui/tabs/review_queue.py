@@ -10,6 +10,12 @@ from tkinter import ttk, messagebox
 from datetime import datetime
 from typing import Optional, List, Dict
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_review_tab(self):
     """Configura la pestaña de Cola de Revisión Humana."""
@@ -22,45 +28,45 @@ def setup_review_tab(self):
 def _build_review_ui(self):
     """Construye la interfaz de usuario de revisión"""
     main_container = ttk.Frame(self.tab_review)
-    main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+    main_container.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=get_spacing("m"))
     
     header_frame = ttk.Frame(main_container)
-    header_frame.pack(fill=tk.X, pady=(0, 15))
+    header_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
     ttk.Label(header_frame, text="👁️ COLA DE REVISIÓN HUMANA", 
-              font=("Inter", 14, "bold")).pack(side=tk.LEFT)
+              font=get_font("xl", "bold")).pack(side=tk.LEFT)
     
     stats_frame = ttk.Frame(header_frame)
     stats_frame.pack(side=tk.RIGHT)
     
     self.review_pending_count = tk.StringVar(value="0 pendientes")
     ttk.Label(stats_frame, textvariable=self.review_pending_count,
-              font=("Inter", 10, "bold"), foreground="#f59e0b").pack(side=tk.LEFT, padx=5)
+              font=get_font("m", "bold"), foreground=get_color("warning")).pack(side=tk.LEFT, padx=get_spacing("s"))
     
     btn_frame = ttk.Frame(header_frame)
-    btn_frame.pack(side=tk.RIGHT, padx=10)
+    btn_frame.pack(side=tk.RIGHT, padx=get_spacing("m"))
     
     ttk.Button(btn_frame, text="🔄 Actualizar", 
                command=lambda: _refresh_review_list(self),
-               bootstyle="info-outline").pack(side=tk.LEFT, padx=2)
+               bootstyle="info-outline").pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     ttk.Button(btn_frame, text="✅ Aprobar Seleccionados", 
                command=lambda: _approve_selected(self),
-               bootstyle="success").pack(side=tk.LEFT, padx=2)
+               bootstyle="success").pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     ttk.Button(btn_frame, text="❌ Rechazar Seleccionados", 
                command=lambda: _reject_selected(self),
-               bootstyle="danger-outline").pack(side=tk.LEFT, padx=2)
+               bootstyle="danger-outline").pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     content_paned = tk.PanedWindow(main_container, orient=tk.HORIZONTAL)
     content_paned.pack(fill=tk.BOTH, expand=True)
     
-    left_panel = ttk.LabelFrame(content_paned, text="📋 Elementos en Cola", padding=10)
+    left_panel = ttk.LabelFrame(content_paned, text="📋 Elementos en Cola", padding=get_spacing("m"))
     content_paned.add(left_panel)
     
     _build_review_list(self, left_panel)
     
-    right_panel = ttk.LabelFrame(content_paned, text="📝 Detalle", padding=10)
+    right_panel = ttk.LabelFrame(content_paned, text="📝 Detalle", padding=get_spacing("m"))
     content_paned.add(right_panel)
     
     _build_review_detail(self, right_panel)
@@ -109,23 +115,23 @@ def _build_review_detail(self, parent):
     detail_frame = ttk.Frame(parent)
     detail_frame.pack(fill=tk.BOTH, expand=True)
     
-    self.review_detail_txt = tk.Text(detail_frame, wrap=tk.WORD, height=25, font=("Consolas", 10))
-    self.review_detail_txt.pack(fill=tk.BOTH, expand=True, pady=5)
+    self.review_detail_txt = tk.Text(detail_frame, wrap=tk.WORD, height=25, font=("Consolas", get_spacing("m")))
+    self.review_detail_txt.pack(fill=tk.BOTH, expand=True, pady=get_spacing("s"))
     
     action_frame = ttk.Frame(parent)
-    action_frame.pack(fill=tk.X, pady=5)
-    
+    action_frame.pack(fill=tk.X, pady=get_spacing("s"))
+
     ttk.Button(action_frame, text="✅ Aprobar", 
                command=lambda: _approve_item(self),
-               bootstyle="success").pack(side=tk.LEFT, padx=2)
-    
+               bootstyle="success").pack(side=tk.LEFT, padx=get_spacing("xs"))
+
     ttk.Button(action_frame, text="❌ Rechazar", 
                command=lambda: _reject_item(self),
-               bootstyle="danger-outline").pack(side=tk.LEFT, padx=2)
-    
+               bootstyle="danger-outline").pack(side=tk.LEFT, padx=get_spacing("xs"))
+
     ttk.Button(action_frame, text="⏭️ Saltar", 
                command=lambda: _skip_item(self),
-               bootstyle="secondary-outline").pack(side=tk.LEFT, padx=2)
+               bootstyle="secondary-outline").pack(side=tk.LEFT, padx=get_spacing("xs"))
 
 
 def _refresh_review_list(self):

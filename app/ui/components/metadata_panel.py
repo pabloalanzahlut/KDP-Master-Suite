@@ -6,6 +6,11 @@ Panel para mostrar metadatos enriquecidos de entradas de la KB.
 
 import tkinter as tk
 from tkinter import ttk
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
 
 
 class MetadataPanel(ttk.Frame):
@@ -21,9 +26,9 @@ class MetadataPanel(ttk.Frame):
         title_label = ttk.Label(
             self, 
             text="📊 Metadatos",
-            font=("Segoe UI", 11, "bold")
+            font=get_font("l", "bold")
         )
-        title_label.pack(anchor="w", pady=(0, 10))
+        title_label.pack(anchor="w", pady=(0, get_spacing("m")))
         
         self.content_frame = ttk.Frame(self)
         self.content_frame.pack(fill=tk.BOTH, expand=True)
@@ -43,19 +48,19 @@ class MetadataPanel(ttk.Frame):
         
         for key, label, default in field_configs:
             row = ttk.Frame(self.content_frame)
-            row.pack(fill=tk.X, pady=2)
+            row.pack(fill=tk.X, pady=get_spacing("xs"))
             
             ttk.Label(
                 row, 
                 text=label,
-                font=("Segoe UI", 9)
+                font=get_font("s")
             ).pack(side=tk.LEFT)
             
             value_label = ttk.Label(
                 row, 
                 text=default,
-                font=("Segoe UI", 9, "bold"),
-                foreground="#10b981"
+                font=get_font("m", "bold"),
+                foreground=get_color("success")
             )
             value_label.pack(side=tk.RIGHT)
             
@@ -64,10 +69,10 @@ class MetadataPanel(ttk.Frame):
         self.empty_label = ttk.Label(
             self.content_frame,
             text="Seleccione una entrada\npara ver metadatos",
-            font=("Segoe UI", 9),
-            foreground="#666"
+            font=get_font("s"),
+            foreground=get_color("muted")
         )
-        self.empty_label.pack(pady=20)
+        self.empty_label.pack(pady=get_spacing("xl"))
     
     def show_entry(self, entry_data: dict):
         """Muestra los metadatos de una entrada."""
@@ -123,17 +128,17 @@ class MetadataPanel(ttk.Frame):
         enriched = entry_data.get('enriched_via_api', False)
         self.fields['enriched'].config(
             text="API" if enriched else "Pasivo",
-            foreground="#10b981" if enriched else "#666"
+            foreground=get_color("success") if enriched else get_color("muted")
         )
     
     def clear(self):
         """Limpia el panel."""
         self.current_entry = None
-        self.empty_label.pack(pady=20)
+        self.empty_label.pack(pady=get_spacing("xl"))
         
         for key, label in self.fields.items():
             if key == 'enriched':
-                label.config(text="-", foreground="#666")
+                label.config(text="-", foreground=get_color("muted"))
             else:
                 label.config(text="-")
 
@@ -151,9 +156,9 @@ class MetadataDashboard(ttk.Frame):
         title = ttk.Label(
             self,
             text="📈 Dashboard de Enriquecimiento",
-            font=("Segoe UI", 12, "bold")
+            font=get_font("l", "bold")
         )
-        title.pack(pady=(0, 15))
+        title.pack(pady=(0, get_spacing("l")))
         
         stats_frame = ttk.Frame(self)
         stats_frame.pack(fill=tk.BOTH, expand=True)
@@ -173,14 +178,14 @@ class MetadataDashboard(ttk.Frame):
             row = i // 2
             col = i % 2
             
-            card = ttk.LabelFrame(stats_frame, text=label, padding=10)
-            card.grid(row=row, column=col, padx=10, pady=10, sticky="nsew")
+            card = ttk.LabelFrame(stats_frame, text=label, padding=get_spacing("m"))
+            card.grid(row=row, column=col, padx=get_spacing("l"), pady=get_spacing("m"), sticky="nsew")
             
             value_label = ttk.Label(
                 card,
                 text=default,
-                font=("Segoe UI", 16, "bold"),
-                foreground="#3b82f6"
+                font=get_font("xl", "bold"),
+                foreground=get_color("primary")
             )
             value_label.pack()
             
@@ -194,7 +199,7 @@ class MetadataDashboard(ttk.Frame):
             text="🔄 Actualizar",
             command=self.refresh_stats
         )
-        refresh_btn.pack(pady=10)
+        refresh_btn.pack(pady=get_spacing("m"))
     
     def refresh_stats(self):
         """Actualiza las estadísticas del dashboard."""

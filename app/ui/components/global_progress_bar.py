@@ -12,6 +12,11 @@ Version: 1.0.0
 
 import tkinter as tk
 from tkinter import ttk
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
 
 
 class GlobalStatusBar(ttk.Frame):
@@ -33,14 +38,14 @@ class GlobalStatusBar(ttk.Frame):
 
     def _create_widgets(self):
         """Crea los widgets de la barra de estado."""
-        self.status_label = ttk.Label(self, text="Sistema Listo", font=("Segoe UI", 9))
-        self.status_label.pack(side=tk.LEFT, padx=10)
+        self.status_label = ttk.Label(self, text="Sistema Listo", font=get_font("s"))
+        self.status_label.pack(side=tk.LEFT, padx=get_spacing("m"))
 
         self.progress = ttk.Progressbar(self, orient=tk.HORIZONTAL, length=200, mode='determinate')
-        self.progress.pack(side=tk.RIGHT, padx=10, pady=2)
+        self.progress.pack(side=tk.RIGHT, padx=get_spacing("m"), pady=get_spacing("xs"))
         
-        self.percentage_label = ttk.Label(self, text="0%", font=("Segoe UI", 9, "bold"))
-        self.percentage_label.pack(side=tk.RIGHT, padx=5)
+        self.percentage_label = ttk.Label(self, text="0%", font=get_font("m", "bold"))
+        self.percentage_label.pack(side=tk.RIGHT, padx=get_spacing("s"))
 
     def set_progress_manager(self, manager):
         """
@@ -106,7 +111,7 @@ class GlobalStatusBar(ttk.Frame):
         Args:
             message: Mensaje de error
         """
-        self.status_label.config(text=f"Error: {message}", foreground="red")
+        self.status_label.config(text=f"Error: {message}", foreground=get_color("error"))
 
     def set_success(self, message: str):
         """
@@ -115,7 +120,7 @@ class GlobalStatusBar(ttk.Frame):
         Args:
             message: Mensaje de exito
         """
-        self.status_label.config(text=message, foreground="green")
+        self.status_label.config(text=message, foreground=get_color("success"))
 
     def reset(self):
         """Reinicia la barra a su estado inicial."""

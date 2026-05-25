@@ -8,6 +8,12 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Callable, Optional, Dict, List
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class DuplicateDecisionDialog:
     """
@@ -54,53 +60,53 @@ class DuplicateDecisionDialog:
         self.dialog.geometry(f"+{x}+{y}")
         
         # Frame principal
-        main_frame = tk.Frame(self.dialog, bg='#1e1e2e', padx=20, pady=20)
+        main_frame = tk.Frame(self.dialog, bg='#1e1e2e', padx=get_spacing("xl"), pady=get_spacing("xl"))
         main_frame.pack(fill=tk.BOTH, expand=True)
         
         # Header con icono de advertencia
         header_frame = tk.Frame(main_frame, bg='#1e1e2e')
-        header_frame.pack(fill=tk.X, pady=(0, 15))
+        header_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
         
-        icon_label = tk.Label(header_frame, text="⚠️", font=("Segoe UI", 24), 
-                            bg='#1e1e2e', fg='#f59e0b')
+        icon_label = tk.Label(header_frame, text="⚠️", font=get_font("xxl"), 
+                            bg='#1e1e2e', fg=get_color("warning"))
         icon_label.pack(side=tk.LEFT)
         
         title_label = tk.Label(header_frame, 
                               text="Se ha detectado contenido duplicado",
-                              font=("Segoe UI", 14, "bold"), 
+                              font=get_font("xl", "bold"), 
                               bg='#1e1e2e', fg='white')
-        title_label.pack(side=tk.LEFT, padx=(10, 0))
+        title_label.pack(side=tk.LEFT, padx=(get_spacing("m"), 0))
         
         # Frame de información del video nuevo
         new_video_frame = self._create_info_card(main_frame, "Video Nuevo", 
                                                  self.duplicate_info.get('new_video', {}),
-                                                 '#3b82f6')
-        new_video_frame.pack(fill=tk.X, pady=(0, 10))
+                                                 get_color("primary"))
+        new_video_frame.pack(fill=tk.X, pady=(0, get_spacing("m")))
         
         # Frame de información del duplicado
         similar_videos = self.duplicate_info.get('similar_videos', [])
         if similar_videos:
             dup_frame = self._create_info_card(main_frame, "Video Existente Similar",
-                                               similar_videos[0], '#f59e0b')
-            dup_frame.pack(fill=tk.X, pady=(0, 15))
-        
+                                                similar_videos[0], get_color("warning"))
+            dup_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
+
         # Tipo de detección
         type_frame = tk.Frame(main_frame, bg='#1e1e2e')
-        type_frame.pack(fill=tk.X, pady=(0, 15))
-        
+        type_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
+
         type_label = tk.Label(type_frame, text="Tipo de detección:",
-                            font=("Segoe UI", 10), bg='#1e1e2e', fg='#a0a0a0')
+                            font=get_font("m"), bg='#1e1e2e', fg='#a0a0a0')
         type_label.pack(side=tk.LEFT)
         
         dup_type = self.duplicate_info.get('duplicate_type', 'unknown')
         type_value = tk.Label(type_frame, text=self._format_duplicate_type(dup_type),
-                            font=("Segoe UI", 10, "bold"), bg='#1e1e2e', fg='#f59e0b')
-        type_value.pack(side=tk.LEFT, padx=(5, 0))
+                            font=get_font("m", "bold"), bg='#1e1e2e', fg=get_color("warning"))
+        type_value.pack(side=tk.LEFT, padx=(get_spacing("s"), 0))
         
         # Opciones de acción
         action_label = tk.Label(main_frame, text="¿Qué desea hacer?",
-                               font=("Segoe UI", 11, "bold"), bg='#1e1e2e', fg='white')
-        action_label.pack(pady=(0, 10))
+                               font=get_font("l", "bold"), bg='#1e1e2e', fg='white')
+        action_label.pack(pady=(0, get_spacing("m")))
         
         # Botones de acción
         button_frame = tk.Frame(main_frame, bg='#1e1e2e')
@@ -108,30 +114,30 @@ class DuplicateDecisionDialog:
         
         # Estilo de botones de alto contraste
         btn_style = {
-            'font': ("Segoe UI", 10, "bold"),
-            'padx': 15,
-            'pady': 8,
+            'font': get_font("m", "bold"),
+            'padx': get_spacing("l"),
+            'pady': get_spacing("s"),
             'relief': tk.FLAT,
             'cursor': 'hand2'
         }
         
         # Botón 1: Procesar ambos
         btn_process_both = tk.Button(button_frame, text="Procesar Ambos",
-                                     bg='#10b981', fg='white', **btn_style,
+                                     bg=get_color("success"), fg='white', **btn_style,
                                      command=lambda: self._on_decision('process_both'))
-        btn_process_both.pack(side=tk.LEFT, padx=(0, 10), fill=tk.X, expand=True)
+        btn_process_both.pack(side=tk.LEFT, padx=(0, get_spacing("m")), fill=tk.X, expand=True)
         
         # Botón 2: Omitir nuevo
         btn_omit = tk.Button(button_frame, text="Omitir Nuevo",
-                            bg='#ef4444', fg='white', **btn_style,
+                            bg=get_color("error"), fg='white', **btn_style,
                             command=lambda: self._on_decision('omit_new'))
-        btn_omit.pack(side=tk.LEFT, padx=(0, 10), fill=tk.X, expand=True)
+        btn_omit.pack(side=tk.LEFT, padx=(0, get_spacing("m")), fill=tk.X, expand=True)
         
         # Botón 3: Agrupar
         btn_group = tk.Button(button_frame, text="Agrupar",
                              bg='#8b5cf6', fg='white', **btn_style,
                              command=lambda: self._on_decision('group'))
-        btn_group.pack(side=tk.LEFT, padx=(0, 10), fill=tk.X, expand=True)
+        btn_group.pack(side=tk.LEFT, padx=(0, get_spacing("m")), fill=tk.X, expand=True)
         
         # Botón 4: Ignorar siempre
         btn_ignore = tk.Button(button_frame, text="Ignorar Siempre",
@@ -144,31 +150,31 @@ class DuplicateDecisionDialog:
         remember_check = tk.Checkbutton(main_frame, text="Recordar esta decisión para futuros casos similares",
                                         variable=remember_var, bg='#1e1e2e', fg='#a0a0a0',
                                         selectcolor='#1e1e2e', activebackground='#1e1e2e')
-        remember_check.pack(pady=(15, 0))
+        remember_check.pack(pady=(get_spacing("l"), 0))
         
         # Guardar variable
         self.remember_var = remember_var
     
     def _create_info_card(self, parent, title: str, info: Dict, color: str) -> tk.Frame:
         """Crea un card de información."""
-        frame = tk.Frame(parent, bg='#2d2d3d', padx=12, pady=10, relief=tk.FLAT)
+        frame = tk.Frame(parent, bg='#2d2d3d', padx=get_spacing("m"), pady=get_spacing("m"), relief=tk.FLAT)
         
-        title_label = tk.Label(frame, text=title, font=("Segoe UI", 10, "bold"),
+        title_label = tk.Label(frame, text=title, font=get_font("m", "bold"),
                               bg='#2d2d3d', fg=color)
-        title_label.pack(anchor=tk.W, pady=(0, 5))
+        title_label.pack(anchor=tk.W, pady=(0, get_spacing("s")))
         
         if info:
             for key, value in info.items():
                 row = tk.Frame(frame, bg='#2d2d3d')
-                row.pack(fill=tk.X, pady=2)
+                row.pack(fill=tk.X, pady=get_spacing("xs"))
                 
-                key_label = tk.Label(row, text=f"{key}:", font=("Segoe UI", 9),
+                key_label = tk.Label(row, text=f"{key}:", font=get_font("s"),
                                     bg='#2d2d3d', fg='#a0a0a0')
                 key_label.pack(side=tk.LEFT)
                 
-                value_label = tk.Label(row, text=str(value)[:50], font=("Segoe UI", 9),
+                value_label = tk.Label(row, text=str(value)[:50], font=get_font("s"),
                                       bg='#2d2d3d', fg='white')
-                value_label.pack(side=tk.LEFT, padx=(5, 0))
+                value_label.pack(side=tk.LEFT, padx=(get_spacing("s"), 0))
         
         return frame
     
@@ -222,20 +228,20 @@ class DuplicateNotification:
         notification.attributes('-topmost', True)
         
         # Frame principal
-        frame = tk.Frame(notification, bg='#f59e0b', padx=15, pady=10)
+        frame = tk.Frame(notification, bg='#f59e0b', padx=get_spacing("l"), pady=get_spacing("m"))
         frame.pack(fill=tk.BOTH, expand=True)
         
         # Icono y mensaje
-        icon_label = tk.Label(frame, text="🔄", font=("Segoe UI", 14),
+        icon_label = tk.Label(frame, text="🔄", font=get_font("l"),
                              bg='#f59e0b', fg='white')
-        icon_label.pack(side=tk.LEFT, padx=(0, 8))
+        icon_label.pack(side=tk.LEFT, padx=(0, get_spacing("s")))
         
         title = duplicate_info.get('new_video', {}).get('title', 'Video')
         if len(title) > 40:
             title = title[:40] + "..."
         
         msg_label = tk.Label(frame, text=f"Duplicado: {title}",
-                            bg='#f59e0b', fg='white', font=("Segoe UI", 9),
+                            bg='#f59e0b', fg='white', font=get_font("s"),
                             wraplength=250)
         msg_label.pack(side=tk.LEFT)
         

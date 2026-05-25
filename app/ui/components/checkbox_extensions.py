@@ -8,6 +8,12 @@ import tkinter as tk
 from tkinter import ttk
 from typing import Callable, Optional, List, Dict
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class CheckboxTreeview(ttk.Treeview):
     """
@@ -41,8 +47,8 @@ class CheckboxTreeview(ttk.Treeview):
         self.bind('<space>', self._on_space)
         
         # Tags para checkboxes
-        self.tag_configure('checked', foreground='#10b981')
-        self.tag_configure('unchecked', foreground='#64748b')
+        self.tag_configure('checked', foreground=get_color("success"))
+        self.tag_configure('unchecked', foreground=get_color("muted"))
     
     def _on_click(self, event):
         """Maneja click en el TreeView."""
@@ -218,18 +224,18 @@ class SelectionToolbar(ttk.Frame):
         
         # Label de contador
         self.count_label = ttk.Label(self, text="0 seleccionados", 
-                                     font=("Segoe UI", 9, "bold"))
-        self.count_label.pack(side=tk.LEFT, padx=5)
+                                     font=get_font("m", "bold"))
+        self.count_label.pack(side=tk.LEFT, padx=get_spacing("s"))
         
         # Botones
         ttk.Button(self, text="✓ Todos", width=10,
-                  command=self.treeview.select_all).pack(side=tk.LEFT, padx=2)
+                  command=self.treeview.select_all).pack(side=tk.LEFT, padx=get_spacing("xs"))
         
         ttk.Button(self, text="✗ Ninguno", width=10,
-                  command=self.treeview.deselect_all).pack(side=tk.LEFT, padx=2)
+                  command=self.treeview.deselect_all).pack(side=tk.LEFT, padx=get_spacing("xs"))
         
         ttk.Button(self, text="⇄ Invertir", width=10,
-                  command=self.treeview.invert_selection).pack(side=tk.LEFT, padx=2)
+                  command=self.treeview.invert_selection).pack(side=tk.LEFT, padx=get_spacing("xs"))
         
         # Configurar callback para actualizar contador
         self.treeview.on_selection_changed = self.update_count
@@ -256,12 +262,12 @@ if __name__ == "__main__":
     manager = SelectionManager()
     
     # Frame principal
-    main_frame = ttk.Frame(root, padding=10)
+    main_frame = ttk.Frame(root, padding=get_spacing("m"))
     main_frame.pack(fill=tk.BOTH, expand=True)
     
     # Toolbar
     toolbar_frame = ttk.Frame(main_frame)
-    toolbar_frame.pack(fill=tk.X, pady=(0, 10))
+    toolbar_frame.pack(fill=tk.X, pady=(0, get_spacing("m")))
     
     # TreeView con checkboxes
     tree = CheckboxTreeview(
@@ -305,6 +311,6 @@ if __name__ == "__main__":
         print(f"Resumen: {manager.get_selection_summary()}")
     
     ttk.Button(toolbar_frame, text="Mostrar Selección",
-              command=show_selection).pack(side=tk.RIGHT, padx=5)
+              command=show_selection).pack(side=tk.RIGHT, padx=get_spacing("s"))
     
     root.mainloop()

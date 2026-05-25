@@ -13,6 +13,12 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 class CacheCleanerModal:
     """
@@ -41,12 +47,12 @@ class CacheCleanerModal:
         title = tk.Label(
             self.modal,
             text="🧹 LIMPIEZA DE CACHÉ AVANZADA",
-            font=("Segoe UI", 16, "bold")
+            font=get_font("xl", "bold")
         )
-        title.pack(pady=15)
+        title.pack(pady=get_spacing("l"))
 
         notebook = ttk.Notebook(self.modal)
-        notebook.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+        notebook.pack(fill=tk.BOTH, expand=True, padx=get_spacing("xl"), pady=get_spacing("m"))
 
         self._create_rapida_tab(notebook)
         self._create_archivos_tab(notebook)
@@ -169,27 +175,27 @@ class CacheCleanerModal:
         notebook.add(frame, text="📊 Reporte")
 
         self.report_text = tk.Text(frame, height=20, width=70)
-        self.report_text.pack(padx=10, pady=10)
+        self.report_text.pack(padx=get_spacing("l"), pady=get_spacing("m"))
 
         btn = ttk.Button(frame, text="Actualizar Reporte", command=self._update_report)
-        btn.pack(pady=10)
+        btn.pack(pady=get_spacing("m"))
 
     def _add_checkboxes(self, parent, modules):
         """Agrega checkboxes para los módulos."""
         for name, desc in modules:
             var = tk.BooleanVar(value=False)
             self.modules_var[name] = var
-            cb = tk.Checkbutton(parent, text=desc, variable=var, font=("Segoe UI", 10))
-            cb.pack(anchor="w", padx=20, pady=2)
+            cb = tk.Checkbutton(parent, text=desc, variable=var, font=get_font("m"))
+            cb.pack(anchor="w", padx=get_spacing("xl"), pady=get_spacing("xs"))
 
     def _create_buttons(self):
         """Crea los botones de acción."""
         btn_frame = ttk.Frame(self.modal)
-        btn_frame.pack(pady=15)
+        btn_frame.pack(pady=get_spacing("l"))
 
-        ttk.Button(btn_frame, text="Seleccionar Todo", command=self._select_all).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="Limpiar Todo", command=self._clean_all).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="Cerrar", command=self._close).pack(side=tk.LEFT, padx=5)
+        ttk.Button(btn_frame, text="Seleccionar Todo", command=self._select_all).pack(side=tk.LEFT, padx=get_spacing("s"))
+        ttk.Button(btn_frame, text="Limpiar Todo", command=self._clean_all).pack(side=tk.LEFT, padx=get_spacing("s"))
+        ttk.Button(btn_frame, text="Cerrar", command=self._close).pack(side=tk.LEFT, padx=get_spacing("s"))
 
     def _select_all(self):
         """Selecciona todos los módulos."""

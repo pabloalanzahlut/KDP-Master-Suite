@@ -15,132 +15,139 @@ from pathlib import Path
 from app.ui.components.notifications import ToastNotification
 from app.core.app_state import AppState
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 
 def setup_dashboard_tab(self):
     """Configura la pestaña de Dashboard Web."""
+    # ===== UI/UX Phase 4 - Design Tokens applied =====
     frame = ttk.Frame(self.tab_dashboard, padding=20)
     frame.pack(fill=tk.BOTH, expand=True)
     
-    ttk.Label(frame, text="📊 Dashboard Web Remoto", font=("Segoe UI", 18, "bold")).pack(pady=(0, 10))
-    ttk.Label(frame, text="Monitorea el sistema desde cualquier dispositivo en localhost.", font=("Segoe UI", 11), foreground="gray").pack(pady=(0, 30))
+    ttk.Label(frame, text="📊 Dashboard Web Remoto", font=get_font("xxl", "bold")).pack(pady=(0, get_spacing("m")))
+    ttk.Label(frame, text="Monitorea el sistema desde cualquier dispositivo en localhost.", font=get_font("l"), foreground="gray").pack(pady=(0, get_spacing("xl")))
     
     # ========== PANEL EMBEBIDO (INFO) ==========
     embedded_frame = ttk.LabelFrame(frame, text=" 🌐 Modo Embebido ", padding=15)
-    embedded_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
+    embedded_frame.pack(fill=tk.BOTH, expand=True, pady=(0, get_spacing("l")))
     
     # Instrucciones de acceso embebido
     ttk.Label(embedded_frame, text="Para acceder desde otros dispositivos en tu red:", 
-              font=("Segoe UI", 10)).pack(anchor=tk.W, pady=(0, 5))
+              font=get_font("m")).pack(anchor=tk.W, pady=(0, get_spacing("s")))
     ttk.Label(embedded_frame, text="1. Asegúrate de que el servidor esté activo", 
-              font=("Segoe UI", 9), foreground="#64748b").pack(anchor=tk.W, padx=20)
+              font=get_font("s"), foreground=get_color("muted")).pack(anchor=tk.W, padx=get_spacing("xl"))
     ttk.Label(embedded_frame, text="2. Reemplaza 'localhost' por tu IP local (ej: 192.168.1.x:8000)", 
-              font=("Segoe UI", 9), foreground="#64748b").pack(anchor=tk.W, padx=20)
+              font=get_font("s"), foreground=get_color("muted")).pack(anchor=tk.W, padx=get_spacing("xl"))
     
     # Preview de métricas (simulado embebido)
     preview_frame = ttk.Frame(embedded_frame)
-    preview_frame.pack(fill=tk.X, pady=(15, 0))
+    preview_frame.pack(fill=tk.X, pady=(get_spacing("l"), 0))
     
-    self.emb_active_channels = ttk.Label(preview_frame, text="Canales: --", font=("Segoe UI", 11, "bold"), foreground="#3b82f6")
-    self.emb_active_channels.pack(side=tk.LEFT, padx=15)
-    self.emb_total_videos = ttk.Label(preview_frame, text="Videos: --", font=("Segoe UI", 11, "bold"), foreground="#10b981")
-    self.emb_total_videos.pack(side=tk.LEFT, padx=15)
-    self.emb_status = ttk.Label(preview_frame, text="Estado: --", font=("Segoe UI", 11, "bold"), foreground="#64748b")
-    self.emb_status.pack(side=tk.LEFT, padx=15)
+    self.emb_active_channels = ttk.Label(preview_frame, text="Canales: --", font=get_font("l", "bold"), foreground=get_color("primary"))
+    self.emb_active_channels.pack(side=tk.LEFT, padx=get_spacing("l"))
+    self.emb_total_videos = ttk.Label(preview_frame, text="Videos: --", font=get_font("l", "bold"), foreground=get_color("success"))
+    self.emb_total_videos.pack(side=tk.LEFT, padx=get_spacing("l"))
+    self.emb_status = ttk.Label(preview_frame, text="Estado: --", font=get_font("l", "bold"), foreground=get_color("muted"))
+    self.emb_status.pack(side=tk.LEFT, padx=get_spacing("l"))
     
     # Botón refrescar preview
     ttk.Button(embedded_frame, text="🔄 Refrescar Preview", 
-               command=self.refresh_embedded_preview).pack(pady=(10, 0))
+               command=self.refresh_embedded_preview).pack(pady=(get_spacing("m"), 0))
     
     # ========== SECCIÓN ELITE CORPORATE ==========
     elite_frame = ttk.LabelFrame(frame, text=" 🏢 Filtros Elite Corporate ", padding=15)
-    elite_frame.pack(fill=tk.X, pady=(0, 15))
+    elite_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
 
     # Fila 1: métricas principales
     metrics_row = ttk.Frame(elite_frame)
-    metrics_row.pack(fill=tk.X, pady=(0, 10))
+    metrics_row.pack(fill=tk.X, pady=(0, get_spacing("m")))
 
     elite_stats_inner = ttk.Frame(metrics_row)
-    elite_stats_inner.pack(side=tk.LEFT, padx=5)
+    elite_stats_inner.pack(side=tk.LEFT, padx=get_spacing("s"))
 
     self.elite_accepted_lbl = ttk.Label(
         elite_stats_inner, text="✅ Aceptados: --",
-        font=("Segoe UI", 10, "bold"), foreground="#10b981"
+        font=get_font("m", "bold"), foreground=get_color("success")
     )
-    self.elite_accepted_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_accepted_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     self.elite_rejected_lbl = ttk.Label(
         elite_stats_inner, text="❌ Rechazados: --",
-        font=("Segoe UI", 10, "bold"), foreground="#ef4444"
+        font=get_font("m", "bold"), foreground=get_color("error")
     )
-    self.elite_rejected_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_rejected_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     self.elite_rate_lbl = ttk.Label(
         elite_stats_inner, text="📊 Tasa Aceptación: --",
-        font=("Segoe UI", 10, "bold"), foreground="#3b82f6"
+        font=get_font("m", "bold"), foreground=get_color("primary")
     )
-    self.elite_rate_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_rate_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     elite_alert_inner = ttk.Frame(metrics_row)
-    elite_alert_inner.pack(side=tk.RIGHT, padx=5)
+    elite_alert_inner.pack(side=tk.RIGHT, padx=get_spacing("s"))
 
     self.elite_alert_lbl = ttk.Label(
         elite_alert_inner, text="⚠️ Alertas: --",
-        font=("Segoe UI", 10, "bold"), foreground="#f59e0b"
+        font=get_font("m", "bold"), foreground=get_color("warning")
     )
-    self.elite_alert_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_alert_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     self.elite_cooldown_lbl = ttk.Label(
         elite_alert_inner, text="⏳ Cooldown: --",
-        font=("Segoe UI", 10, "bold"), foreground="#64748b"
+        font=get_font("m", "bold"), foreground=get_color("muted")
     )
-    self.elite_cooldown_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_cooldown_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     self.elite_top_kw_lbl = ttk.Label(
         elite_alert_inner, text="🏆 Top KW: --",
-        font=("Segoe UI", 10, "bold"), foreground="#8b5cf6"
+        font=get_font("m", "bold"), foreground="#8b5cf6"
     )
-    self.elite_top_kw_lbl.pack(anchor=tk.W, pady=1)
+    self.elite_top_kw_lbl.pack(anchor=tk.W, pady=get_spacing("xs"))
 
     # Fila 2: botones de acción
     btn_row = ttk.Frame(elite_frame)
-    btn_row.pack(fill=tk.X, pady=(5, 0))
+    btn_row.pack(fill=tk.X, pady=(get_spacing("s"), 0))
 
     ttk.Button(btn_row, text="📊 Dashboard Métricas",
-               command=lambda: self._show_elite_metrics_popup()).pack(side=tk.LEFT, padx=(0, 5))
+               command=lambda: self._show_elite_metrics_popup()).pack(side=tk.LEFT, padx=(0, get_spacing("s")))
     ttk.Button(btn_row, text="📜 Historial Decisiones",
-               command=lambda: self._show_elite_history_popup()).pack(side=tk.LEFT, padx=5)
+               command=lambda: self._show_elite_history_popup()).pack(side=tk.LEFT, padx=get_spacing("s"))
     ttk.Button(btn_row, text="📤 Exportar Config",
-               command=lambda: self._export_elite_config()).pack(side=tk.LEFT, padx=5)
+               command=lambda: self._export_elite_config()).pack(side=tk.LEFT, padx=get_spacing("s"))
 
     # Info frame del servidor
     info_frame = ttk.LabelFrame(frame, text=" 🔌 Estado del Servidor ", padding=20)
-    info_frame.pack(fill=tk.X, pady=(0, 15))
+    info_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
-    self.dashboard_link = ttk.Label(info_frame, text="http://localhost:8000", font=("Consolas", 14, "bold"), foreground="#3b82f6", cursor="hand2")
-    self.dashboard_link.pack(pady=10)
+    self.dashboard_link = ttk.Label(info_frame, text="http://localhost:8000", font=("Consolas", get_spacing("l")), foreground=get_color("primary"), cursor="hand2")
+    self.dashboard_link.pack(pady=get_spacing("m"))
     self.dashboard_link.bind("<Button-1>", lambda e: open_url("http://localhost:8000"))
     
-    self.dashboard_status_lbl = ttk.Label(info_frame, text="⚫ Servidor Detenido", font=("Segoe UI", 10))
-    self.dashboard_status_lbl.pack(pady=5)
+    self.dashboard_status_lbl = ttk.Label(info_frame, text="⚫ Servidor Detenido", font=get_font("m"))
+    self.dashboard_status_lbl.pack(pady=get_spacing("s"))
     
-    self.dashboard_port_lbl = ttk.Label(info_frame, text="", font=("Segoe UI", 9), foreground="#94a3b8")
+    self.dashboard_port_lbl = ttk.Label(info_frame, text="", font=get_font("s"), foreground=get_color("muted"))
     self.dashboard_port_lbl.pack()
     
     btn_frame = ttk.Frame(frame)
     btn_frame.pack(pady=20)
     
     self.dashboard_btn = ttk.Button(btn_frame, text="▶️ Iniciar Servidor Web", command=lambda: toggle_server(self), style="Success.TButton", width=25)
-    self.dashboard_btn.pack(pady=5)
+    self.dashboard_btn.pack(pady=get_spacing("s"))
     
     # Toggle para abrir automáticamente en navegador
     self.auto_open_var = tk.BooleanVar(value=True)
     ttk.Checkbutton(frame, text="Abrir automáticamente en navegador al iniciar", 
-                   variable=self.auto_open_var).pack(pady=5)
+                   variable=self.auto_open_var).pack(pady=get_spacing("s"))
     
     if is_port_in_use(8000):
         self.dashboard_process = None
         self.dashboard_btn.config(text="⏹️ Detener Servidor Web", style="Danger.TButton")
-        self.dashboard_status_lbl.config(text="🟢 Puerto 8000 en uso (posiblemente activo)", foreground="#10b981")
+        self.dashboard_status_lbl.config(text="🟢 Puerto 8000 en uso (posiblemente activo)", foreground=get_color("success"))
     
     # Refrescar preview inicial
     self.refresh_embedded_preview()
@@ -161,7 +168,7 @@ def toggle_server(self):
         if is_port_in_use(8000):
             self.dashboard_process = None
             self.dashboard_btn.config(text="⏹️ Detener Servidor Web", style="Danger.TButton")
-            self.dashboard_status_lbl.config(text="🟢 Servidor Detectado en puerto 8000", foreground="#10b981")
+            self.dashboard_status_lbl.config(text="🟢 Servidor Detectado en puerto 8000", foreground=get_color("success"))
             ToastNotification.show(self.root, "Dashboard ya está corriendo en puerto 8000", "info")
             return
         
@@ -180,7 +187,7 @@ def toggle_server(self):
                 return
             
             self.dashboard_btn.config(text="⏹️ Detener Servidor Web", style="Danger.TButton")
-            self.dashboard_status_lbl.config(text="🟢 Servidor Ejecutándose", foreground="#10b981")
+            self.dashboard_status_lbl.config(text="🟢 Servidor Ejecutándose", foreground=get_color("success"))
             self.dashboard_port_lbl.config(text="Puerto 8000 · Auto-refresh cada 30s")
             ToastNotification.show(self.root, "Dashboard Web Iniciado en http://localhost:8000", "success")
             
@@ -245,12 +252,12 @@ def refresh_elite_metrics(self):
             urgent = [a for a in alerts if a.get("active")]
             if urgent:
                 self.elite_alert_lbl.config(
-                    text=f"⚠️ Alertas: {len(urgent)} activa(s)", foreground="#ef4444"
+                    text=f"⚠️ Alertas: {len(urgent)} activa(s)", foreground=get_color("error")
                 )
             else:
-                self.elite_alert_lbl.config(text=f"⚠️ Alertas: {active_alerts}", foreground="#f59e0b")
+                self.elite_alert_lbl.config(text=f"⚠️ Alertas: {active_alerts}", foreground=get_color("warning"))
         else:
-            self.elite_alert_lbl.config(text="⚠️ Alertas: 0", foreground="#10b981")
+            self.elite_alert_lbl.config(text="⚠️ Alertas: 0", foreground=get_color("success"))
     except Exception:
         self.elite_accepted_lbl.config(text="✅ Aceptados: --")
         self.elite_rejected_lbl.config(text="❌ Rechazados: --")
@@ -348,10 +355,10 @@ def refresh_embedded_preview(self):
                 s.settimeout(1)
                 s.connect(('localhost', 8000))
             # Dashboard activo
-            self.emb_status.config(text="Estado: 🟢 Activo", foreground="#10b981")
+            self.emb_status.config(text="Estado: 🟢 Activo", foreground=get_color("success"))
         except:
             # Dashboard inactivo
-            self.emb_status.config(text="Estado: ⚫ Detenido", foreground="#64748b")
+            self.emb_status.config(text="Estado: ⚫ Detenido", foreground=get_color("muted"))
         
         # Obtener datos del monitor si existe
         if hasattr(self, 'monitor_service') and self.monitor_service:
@@ -383,7 +390,7 @@ def refresh_embedded_preview(self):
     except Exception as e:
         self.emb_active_channels.config(text="Canales: --")
         self.emb_total_videos.config(text="Videos: --")
-        self.emb_status.config(text="Estado: ⚠️ Error", foreground="#f59e0b")
+        self.emb_status.config(text="Estado: ⚠️ Error", foreground=get_color("warning"))
 
 
 def _schedule_preview_refresh(self):

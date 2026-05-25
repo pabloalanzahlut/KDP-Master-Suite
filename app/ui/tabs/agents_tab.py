@@ -25,6 +25,12 @@ try:
 except ImportError:
     GlobalProgressManager = None
 
+try:
+    from app.core.design_system import design_tokens, get_font, get_color, get_spacing
+    DESIGN_SYSTEM_AVAILABLE = True
+except ImportError:
+    DESIGN_SYSTEM_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
 
@@ -40,33 +46,33 @@ def setup_agents_tab(self):
     self.progress_manager = GlobalProgressManager.get_instance() if GlobalProgressManager else None
     
     agents_main = ttk.Frame(self.tab_agents)
-    agents_main.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+    agents_main.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=get_spacing("m"))
     
     header_frame = ttk.Frame(agents_main)
-    header_frame.pack(fill=tk.X, pady=(0, 15))
+    header_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
     ttk.Label(header_frame, text="Agentes IA - KDP Master",
-             font=("Segoe UI", 14, "bold")).pack(side=tk.LEFT, padx=(0, 20))
+             font=get_font("xl", "bold")).pack(side=tk.LEFT, padx=(0, get_spacing("xl")))
     
     main_container = ttk.Frame(agents_main)
     main_container.pack(fill=tk.BOTH, expand=True)
     
     left_panel = ttk.Frame(main_container, width=350)
-    left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 20))
+    left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, get_spacing("xl")))
     left_panel.pack_propagate(False)
     
     right_panel = ttk.Frame(main_container)
     right_panel.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
     
-    agent_frame = ttk.LabelFrame(left_panel, text="Seleccionar Agente", padding=10)
-    agent_frame.pack(fill=tk.X, pady=(0, 15))
+    agent_frame = ttk.LabelFrame(left_panel, text="Seleccionar Agente", padding=get_spacing("m"))
+    agent_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
-    ttk.Label(agent_frame, text="Agente:").pack(anchor=tk.W, pady=(0, 5))
+    ttk.Label(agent_frame, text="Agente:").pack(anchor=tk.W, pady=(0, get_spacing("s")))
     
     self.agent_var = tk.StringVar()
     self.agent_combo = ttk.Combobox(agent_frame, textvariable=self.agent_var,
-                                    state='readonly', font=("Segoe UI", 9))
-    self.agent_combo.pack(fill=tk.X, pady=(0, 10))
+                                    state='readonly', font=get_font("s"))
+    self.agent_combo.pack(fill=tk.X, pady=(0, get_spacing("m")))
     
     if self.agent_manager:
         agents = self.agent_manager.get_available_agents()
@@ -74,65 +80,65 @@ def setup_agents_tab(self):
         if agents:
             self.agent_combo.current(0)
     
-    self.agent_desc_text = tk.Text(agent_frame, height=3, font=("Segoe UI", 8),
+    self.agent_desc_text = tk.Text(agent_frame, height=3, font=get_font("xs"),
                                    wrap=tk.WORD, state=tk.DISABLED, bg="#f5f5f5")
-    self.agent_desc_text.pack(fill=tk.X, pady=(5, 0))
+    self.agent_desc_text.pack(fill=tk.X, pady=(get_spacing("s"), 0))
     
     self.agent_combo.bind("<<ComboboxSelected>>", self._on_agent_select)
     
-    template_frame = ttk.LabelFrame(left_panel, text="Plantilla", padding=10)
-    template_frame.pack(fill=tk.X, pady=(0, 15))
+    template_frame = ttk.LabelFrame(left_panel, text="Plantilla", padding=get_spacing("m"))
+    template_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
-    self.template_preview = tk.Text(template_frame, height=6, font=("Consolas", 8),
+    self.template_preview = tk.Text(template_frame, height=6, font=("Consolas", get_spacing("xs")),
                                     wrap=tk.WORD, state=tk.DISABLED, bg="#f0f0f0")
     self.template_preview.pack(fill=tk.X)
     
-    history_frame = ttk.LabelFrame(left_panel, text="Estadisticas", padding=10)
-    history_frame.pack(fill=tk.X, pady=(0, 15))
+    history_frame = ttk.LabelFrame(left_panel, text="Estadisticas", padding=get_spacing("m"))
+    history_frame.pack(fill=tk.X, pady=(0, get_spacing("l")))
     
     self.stats_label = ttk.Label(history_frame, text="Sin ejecuciones",
-                                 font=("Segoe UI", 9))
+                                 font=get_font("s"))
     self.stats_label.pack(fill=tk.X)
     
     ttk.Button(history_frame, text="Actualizar Stats",
-              command=self._update_stats, width=20).pack(pady=(10, 0))
+              command=self._update_stats, width=20).pack(pady=(get_spacing("m"), 0))
     
     ttk.Button(history_frame, text="Limpiar Historial",
-              command=self._clear_history, width=20).pack(pady=(5, 0))
+              command=self._clear_history, width=20).pack(pady=(get_spacing("s"), 0))
     
-    input_frame = ttk.LabelFrame(right_panel, text="Entrada", padding=10)
-    input_frame.pack(fill=tk.X, pady=(0, 10))
+    input_frame = ttk.LabelFrame(right_panel, text="Entrada", padding=get_spacing("m"))
+    input_frame.pack(fill=tk.X, pady=(0, get_spacing("m")))
     
     input_toolbar = ttk.Frame(input_frame)
-    input_toolbar.pack(fill=tk.X, pady=(0, 5))
+    input_toolbar.pack(fill=tk.X, pady=(0, get_spacing("s")))
     
     ttk.Button(input_toolbar, text="Ejecutar Agente",
-              command=self._execute_agent, width=15).pack(side=tk.LEFT, padx=3)
+              command=self._execute_agent, width=15).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     ttk.Button(input_toolbar, text="Limpiar",
-              command=self._clear_input, width=10).pack(side=tk.LEFT, padx=3)
+              command=self._clear_input, width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     ttk.Button(input_toolbar, text="Historial",
-              command=self._show_history, width=10).pack(side=tk.LEFT, padx=3)
+              command=self._show_history, width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     self.agent_input = scrolledtext.ScrolledText(input_frame, height=6,
-                                                 font=("Segoe UI", 10))
+                                                 font=get_font("m"))
     self.agent_input.pack(fill=tk.X)
     
-    output_frame = ttk.LabelFrame(right_panel, text="Respuesta de la IA", padding=10)
+    output_frame = ttk.LabelFrame(right_panel, text="Respuesta de la IA", padding=get_spacing("m"))
     output_frame.pack(fill=tk.BOTH, expand=True)
     
     output_toolbar = ttk.Frame(output_frame)
-    output_toolbar.pack(fill=tk.X, pady=(0, 5))
+    output_toolbar.pack(fill=tk.X, pady=(0, get_spacing("s")))
     
     ttk.Button(output_toolbar, text="Copiar",
-              command=self._copy_response, width=10).pack(side=tk.LEFT, padx=3)
+              command=self._copy_response, width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     ttk.Button(output_toolbar, text="Guardar",
-              command=self._save_response, width=10).pack(side=tk.LEFT, padx=3)
+              command=self._save_response, width=10).pack(side=tk.LEFT, padx=get_spacing("xs"))
     
     self.agent_output = scrolledtext.ScrolledText(output_frame, height=12,
-                                                  font=("Segoe UI", 10),
+                                                  font=get_font("m"),
                                                   state=tk.DISABLED, bg="#f9f9f9")
     self.agent_output.pack(fill=tk.BOTH, expand=True)
     
@@ -280,7 +286,7 @@ def _show_history(self):
             entry.get('timestamp', '')
         ))
     
-    tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+    tree.pack(fill=tk.BOTH, expand=True, padx=get_spacing("l"), pady=get_spacing("m"))
     
     def show_detail(event):
         item = tree.selection()
@@ -292,15 +298,15 @@ def _show_history(self):
                 detail_window.title(f"Detalle - {entry.get('agent_name', '')}")
                 detail_window.geometry("600x400")
                 
-                ttk.Label(detail_window, text="Prompt:", font=("Segoe UI", 10, "bold")).pack(anchor=tk.W, padx=10, pady=(10, 0))
+                ttk.Label(detail_window, text="Prompt:", font=get_font("m", "bold")).pack(anchor=tk.W, padx=get_spacing("m"), pady=(get_spacing("m"), 0))
                 prompt_text = tk.Text(detail_window, height=5, wrap=tk.WORD, state=tk.DISABLED)
-                prompt_text.pack(fill=tk.X, padx=10, pady=5)
+                prompt_text.pack(fill=tk.X, padx=get_spacing("m"), pady=get_spacing("s"))
                 prompt_text.config(state=tk.NORMAL)
                 prompt_text.insert("1.0", entry.get('prompt', ''))
                 
-                ttk.Label(detail_window, text="Respuesta:", font=("Segoe UI", 10, "bold")).pack(anchor=tk.W, padx=10, pady=(10, 0))
+                ttk.Label(detail_window, text="Respuesta:", font=get_font("m", "bold")).pack(anchor=tk.W, padx=get_spacing("m"), pady=(get_spacing("m"), 0))
                 response_text = tk.Text(detail_window, height=10, wrap=tk.WORD, state=tk.DISABLED)
-                response_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+                response_text.pack(fill=tk.BOTH, expand=True, padx=get_spacing("m"), pady=get_spacing("s"))
                 response_text.config(state=tk.NORMAL)
                 response_text.insert("1.0", entry.get('response', ''))
     
