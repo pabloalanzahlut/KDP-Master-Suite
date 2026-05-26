@@ -1,10 +1,10 @@
 # KDP_MASTER - Project Context
-## Last Updated: 2026-05-26 (v3.7.2 - FASE-3-4-VIRTUALIZACION-COLORS)
+## Last Updated: 2026-05-26 (v3.8.0-dev - FASE-8-DESIGN-SYSTEM-GOVERNANCE)
 
 ## Goal
 Implementar los 120 módulos de inteligencia (60 sin IA + 60 con IA) para KDP_MASTER, priorizados por criticidad, reutilizando código existente sin eliminar funcionalidad precedente. + Fase 7: Ollama Auto-Start Elite (33+33 módulos) COMPLETADO.
 
-**ESTADO: ✅ UI/UX PHASE 5 COMPLETADO + ✅ FASE 8 MICRO-INTERACCIONES UX COMPLETADO + ✅ 149 tests core + ✅ 64 tests FASE 8 + ✅ FASE 1 PREPARACION Y ANALISIS COMPLETADO + ✅ FASE 2 REFACTORIZACION GOD CLASS COMPLETADO + ✅ FASE 3 VIRTUALIZACION TREVIEW + ✅ FASE 4 COLOR TOKENS**
+**ESTADO: ✅ UI/UX PHASE 5 COMPLETADO + ✅ FASE 8 MICRO-INTERACCIONES UX COMPLETADO + ✅ 149 tests core + ✅ 64 tests FASE 8 + ✅ FASE 1 PREPARACION Y ANALISIS COMPLETADO + ✅ FASE 2 REFACTORIZACION GOD CLASS COMPLETADO + ✅ FASE 3 VIRTUALIZACION TREVIEW + ✅ FASE 4 COLOR TOKENS + ✅ FASE 8.1 PREPARACION Y ANALISIS COMPLETADO + 🔄 FASE 8.2 COMPONENT LIBRARY UNIFICADA**
 
 ## Constraints & Preferences
 - **Prioridad por criticidad**: CRÍTICO > ESENCIAL > IMPORTANTE > COMPLEMENTARIO
@@ -494,6 +494,36 @@ Migrar todos los tabs de medio impacto (Fase 3) y tabs especializados (Fase 4) a
 - `app/ui/tabs/idempotency_guard.py` (poblado con estructura básica)
 - `CONTEXT.md`
 
+### ✅ FASE 8.1 — PREPARACIÓN Y ANÁLISIS DESIGN SYSTEM GOVERNANCE (COMPLETADO)
+
+#### Actividades Completadas (DÍA 1)
+
+| # | Actividad | Archivo | Estado |
+|---|-----------|---------|--------|
+| 8.1.1 | Creación de scanner UI inventory `scripts/ui_inventory.py` | `scripts/ui_inventory.py` | ✅ NUEVO |
+| 8.1.2 | Escaneo de 82 archivos UI (imports, colores, LabelFrames, badges) | 82 archivos | ✅ COMPLETADO |
+| 8.1.3 | Reporte JSON generado con 507 issues encontrados | `reports/ui_inventory_report_latest.json` | ✅ NUEVO |
+
+#### Hallazgos del Inventario FASE 8.1
+
+| Métrica | Valor | Evaluación |
+|---------|-------|------------|
+| Componentes UI existentes | 15 | ✅ Base sólida para extender |
+| Tabs UI | 12 | ✅ Cobertura completa |
+| Colores hex hardcodeados | 334 (88 únicos) | 🔴 Prioridad FASE 8.2 |
+| Import violations (directos a sub-módulos) | 53 | 🔴 Migrar a `app.ui.components` |
+| LabelFrame sin bootstyle/padding estándar | 99 | 🔴 Estandarizar |
+| Badges manuales sin componente StatusBadge | 21 | 🟡 Reemplazar en FASE 8.2 |
+| Compliance Design System actual | 58.5% | 🔴 Objetivo Post-FASE 8: >95% |
+
+#### Archivos Creados (FASE 8.1)
+
+| Archivo | Propósito |
+|---------|-----------|
+| `scripts/ui_inventory.py` | Scanner automático de inventario UI con output JSON |
+| `scripts/analysis_helpers.py` | Helper para análisis de reportes de inventario |
+| `reports/ui_inventory_report_latest.json` | Reporte estructurado con 507 issues catalogados |
+
 ### ✅ FASE 1 — PREPARACIÓN Y ANÁLISIS DETALLADO (v3.7.1)
 
 #### Objetivo
@@ -619,6 +649,41 @@ Establecer línea base técnica y funcional del proyecto KDP_MASTER para validar
 | FASE 6 | Interfaz abstracta para servicios (OCP) | 🟢 Baja | ⏳ PENDIENTE |
 | FASE 7 | Documentación técnica y preparación producción | 🟢 Baja | ⏳ PENDIENTE |
 
+#### Plan de Acción FASE 8 — Design System Governance (v3.8.0-dev)
+
+| Fase | Prioridad | Enfoque | Estado |
+|------|-----------|---------|--------|
+| **FASE 8.1** | 🔴 Crítica | Preparación y Análisis (inventario UI) | ✅ COMPLETADO |
+| **FASE 8.2** | 🔴 Crítica | Component Library Unificada + `apply_design_system()` | 🔄 EN PROGRESO |
+| **FASE 8.3** | 🟠 Esencial | Template + Checklist + Style Guide | ⏳ PENDIENTE |
+| **FASE 8.4** | 🟡 Importante | Agents + Doc Updates + Pre-commit hook | ⏳ PENDIENTE |
+| **FASE 8.5** | 🟢 Complementario | POC Dashboard Refactor con librería unificada | ⏳ PENDIENTE |
+
+**Archivos planificados para FASE 8.2-8.5:**
+
+| Archivo | Acción | Fase | Prioridad |
+|---------|--------|------|-----------|
+| `app/ui/components/__init__.py` | 🔄 Reescribir como punto de entrada único | 8.2 | 🔴 |
+| `app/core/design_system.py` | 🔄 Extender con dataclasses + `apply_design_system()` | 8.2 | 🔴 |
+| `app/ui/components/status_badge.py` | ✨ Crear componente pill reutilizable | 8.2 | 🔴 |
+| `app/ui/components/filter_panel.py` | ✨ Crear panel de filtros colapsable | 8.2 | 🔴 |
+| `gui_app.py` | 🔄 Delegar `configure_styles()` a `apply_design_system()` | 8.2 | 🟠 |
+| `app/ui/templates/new_tab_template.py` | ✨ Crear boilerplate oficial de pestañas | 8.3 | 🟠 |
+| `docs/UI_REVIEW_CHECKLIST.md` | ✨ Crear checklist de PR obligatorio | 8.3 | 🟠 |
+| `docs/UI_STYLE_GUIDE.md` | ✨ Crear guía visual completa | 8.3 | 🟠 |
+| `docs/UI_UX_PHASE4_IMPLEMENTATION.md` | 🔄 Actualizar con referencias FASE 8 | 8.3 | 🟡 |
+| `.continue/prompts/agent-uiux.md` | 🔄 Actualizar reglas de import unificado | 8.4 | 🟡 |
+| `.continue/prompts/ui-audit.md` | 🔄 Añadir check de UI_REVIEW_CHECKLIST.md | 8.4 | 🟡 |
+| `scripts/validate_ui_imports.py` | ✨ Crear pre-commit hook de validación | 8.4 | 🟡 |
+| `tests/test_design_system_governance.py` | ✨ Crear tests de compliance | 8.4 | 🟡 |
+
 #### Archivos Modificados (FASE 1)
 - `gui_app.py`: SearchCache class, @ui_safe decorator, contraste WCAG AA, protección thread-safe
 - `CONTEXT.md`: Actualización de arquitectura, inventario y progreso FASE 1
+
+#### Archivos Creados/Modificados (FASE 8.1)
+- `scripts/ui_inventory.py`: Scanner automático de inventario UI con output JSON
+- `scripts/analysis_helpers.py`: Helper para análisis de reportes de inventario
+- `reports/ui_inventory_report_latest.json`: Reporte estructurado con 507 issues catalogados
+- `ANALISIS_EXPERTOS.md`: Sección FASE 8 añadida con hallazgos y plan de acción
+- `CONTEXT.md`: Actualizado con estado v3.8.0-dev, FASE 8.1 completada, plan FASE 8.2-8.5

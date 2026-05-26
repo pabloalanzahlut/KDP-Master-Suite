@@ -322,3 +322,115 @@ FASE 1 ha completado el análisis exhaustivo del proyecto KDP_MASTER v3.7.1, rev
 3. **LIMITAR** tamaño de cachés con LRU o maxsize para evitar memory leaks
 4. **CENTRALIZAR** colores en Design Tokens, no hardcodear HEX en el código
 5. **USAR** `FocusTrap` + `grab_set()` en todos los `Toplevel` modales
+
+---
+
+# 🔹 FASE 8 — GOBERNANZA DEL DESIGN SYSTEM (v3.8.0 — 2026-05-26)
+
+## Objetivo
+Garantizar la sostenibilidad del rediseño UI/UX mediante gobernanza formal del Design System: componente library unificada, tokens centralizados, templates, checklist de PR y documentación oficial.
+
+## Actividades Completadas (FASE 1 — Preparación y Análisis)
+
+### DÍA 1 — Inventario UI Automatizado
+
+| Actividad | Herramienta | Estado |
+|-----------|-------------|--------|
+| Creación de scanner automático `scripts/ui_inventory.py` | Python + regex | ✅ NUEVO |
+| Escaneo de imports, colores, LabelFrames, badges | 82 archivos analizados | ✅ COMPLETADO |
+| Generación de reporte JSON | `reports/ui_inventory_report_latest.json` | ✅ COMPLETADO |
+
+### Hallazgos del Inventario
+
+| Métrica | Valor | Evaluación |
+|---------|-------|------------|
+| Archivos UI escaneados | 82 | ✅ Cobertura completa |
+| Componentes UI existentes | 15 | ✅ Base sólida |
+| Tabs UI | 12 | ✅ Cobertura completa |
+| Servicios Core con imports UI | 79 | ⚠️ Muchos sin estandarizar |
+| **Colores hex hardcodeados** | **334 (88 únicos)** | 🔴 Muy alto — prioridad FASE 2 |
+| **Import violations (directos)** | **53** | 🔴 Alto — migrar a `app.ui.components` |
+| **LabelFrame sin bootstyle/padding** | **99** | 🔴 Alto — estandarizar |
+| **Badges manuales (sin StatusBadge)** | **21** | 🟡 Medio — reemplazar |
+| **TOTAL ISSUES** | **507** | — |
+| **Compliance actual** | **58.5%** | 🔴 Bajo — objetivo FASE 8: >95% |
+
+### DÍA 2 — Síntesis y Plan de Acción
+
+#### Archivos con Mayor Densidad de Issues
+
+| Archivo | Issues | Prioridad |
+|---------|--------|-----------|
+| `gui_app.py` | 194 | 🔴 Crítica |
+| `app/ui/tabs/download_tab.py` | 48 | 🔴 Alta |
+| `app/ui/components/theme_editor.py` | 43 | 🔴 Alta |
+| `app/ui/tabs/monitor_tab.py` | 40 | 🔴 Alta |
+| `app/ui/components/duplicate_dialog.py` | 24 | 🟠 Media |
+| `app/core/ui_framework.py` | 21 | 🟠 Media |
+| `app/ui/components/ai_stats_panel.py` | 20 | 🟠 Media |
+| `app/ui/tabs/analyze_tab.py` | 14 | 🟡 Baja |
+| `app/ui/tabs/settings_tab.py` | 11 | 🟡 Baja |
+
+#### Top 10 Colores Hex Más Repetidos
+
+| Color | Usos | Token Sugerido |
+|-------|------|----------------|
+| `#f59e0b` (ámbar) | 28 | `COLORS.WARNING` |
+| `#10b981` (verde) | 23 | `COLORS.SUCCESS` |
+| `#64748b` (gris muted) | 21 | `COLORS.TEXT_MUTED` |
+| `#94a3b8` (gris claro) | 19 | `COLORS.TEXT_MUTED` |
+| `#3b82f6` (azul) | 16 | `COLORS.ACCENT_PRIMARY` |
+| `#1e293b` (azul oscuro) | 13 | `COLORS.BG_SECONDARY` |
+| `#ef4444` (rojo) | 12 | `COLORS.DANGER` |
+| `#ffffff` (blanco) | 10 | `COLORS.TEXT_INVERSE` |
+| `#0f172a` (fondo elevado) | 10 | `COLORS.BG_ELEVATED` |
+| `#8b5cf6` (púrpura) | 8 | `COLORS.PREMIUM` |
+
+#### Import Violations Detectadas (53 total)
+
+| Patrón | Archivos Afectados | Ejemplo |
+|--------|-------------------|---------|
+| `from app.core.design_system import ...` | 18 componentes | Debe ser `from app.ui.components import ...` |
+| `from app.core.stat_card import ...` | 1 archivo | Debe ser `from app.ui.components import MetricCard` |
+| `from app.ui.components.notifications import ...` | 3 servicios | Debe ser `from app.ui.components import NotificationManager` |
+| `from app.ui.components.tooltips import ...` | 2 tabs | Debe ser `from app.ui.components import ToolTip` |
+
+## Plan de Acción FASE 8 (FASES 2-5)
+
+| Fase | Prioridad | Enfoque | Archivos Clave |
+|------|-----------|---------|----------------|
+| **FASE 2** | 🔴 Crítica | Component Library Unificada + `apply_design_system()` | `__init__.py`, `design_system.py`, `gui_app.py`, `status_badge.py`, `filter_panel.py` |
+| **FASE 3** | 🟠 Esencial | Template + Checklist + Style Guide | `new_tab_template.py`, `UI_REVIEW_CHECKLIST.md`, `UI_STYLE_GUIDE.md` |
+| **FASE 4** | 🟡 Importante | Agents + Doc Updates | `.continue/prompts/`, `ANALISIS_EXPERTOS.md`, `CONTEXT.md` |
+| **FASE 5** | 🟢 Complementario | POC Dashboard Refactor | `app/ui/tabs/dashboard_tab.py` |
+
+### Métricas Objetivo Post-FASE 8
+
+| Métrica | Actual | Objetivo |
+|---------|--------|----------|
+| Compliance Design System | 58.5% | >95% |
+| Import violations | 53 | 0 |
+| Hex colors hardcodeados | 334 | <10 (solo en `status_badge.py` STYLES) |
+| LabelFrame estandarizados | 99/99 pendientes | 0 pendientes |
+| Componentes reutilizables | 15 | 17 (+StatusBadge, +FilterPanel) |
+| Documentación UI formal | 1 archivo | 3 archivos (+Checklist, +StyleGuide) |
+| Pre-commit hooks UI | 0 | 1 (`validate_ui_imports.py`) |
+
+### Nuevos Archivos Creados en FASE 1
+
+| Archivo | Propósito |
+|---------|-----------|
+| `scripts/ui_inventory.py` | Scanner automático de inventario UI |
+| `scripts/analysis_helpers.py` | Helper de análisis de reportes |
+| `reports/ui_inventory_report_latest.json` | Reporte JSON del inventario |
+
+### Commits de FASE 1
+
+```
+v3.8.0-dev
+└── chore: FASE 8.1 - UI inventory scanner + analysis report
+    ├── scripts/ui_inventory.py (scanner automatizado)
+    ├── scripts/analysis_helpers.py (helper de análisis)
+    ├── reports/ui_inventory_report_latest.json (reporte inicial)
+    └── ANALISIS_EXPERTOS.md (sección FASE 8 añadida)
+```
