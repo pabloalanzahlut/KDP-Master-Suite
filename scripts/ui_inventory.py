@@ -39,11 +39,18 @@ CORE_DIR = PROJECT_ROOT / "app" / "core"
 GUI_APP = PROJECT_ROOT / "gui_app.py"
 
 # Patrones de import prohibidos (import directo a sub-módulo en vez de __init__)
+# NOTA: Archivos dentro de IMPORT_EXEMPT_DIRS estan exentos por ser implementacion interna.
 FORBIDDEN_IMPORT_PATTERNS = [
     r"from app\.ui\.components\.(status_badge|filter_panel|empty_state|notifications|"
     r"tooltips|progress_panel|metadata_panel|virtual_treeview|focus_trap|"
     r"logging|global_progress_bar|checkbox_extensions|ai_stats_panel) import",
     r"from app\.core\.(stat_card|design_system) import (?!.*__all__)",
+]
+
+# Archivos exentos de validacion de imports (son implementacion interna de la libreria)
+IMPORT_EXEMPT_DIRS = [
+    "app/ui/components/",
+    "app/core/",
 ]
 
 # Patrones de hex color hardcodeados en UI
@@ -195,8 +202,10 @@ class UIInventoryScanner:
                 stripped = line.strip()
                 for pattern in FORBIDDEN_IMPORT_PATTERNS:
                     if re.search(pattern, stripped):
-                        # Saltar si el archivo es el __init__.py (es el punto de entrada)
+                        # Saltar si el archivo es __init__.py o esta en directorio exento
                         if "__init__.py" in rel_path:
+                            continue
+                        if any(rel_path.startswith(d) for d in IMPORT_EXEMPT_DIRS):
                             continue
                         violations.append(ImportViolation(
                             file_path=rel_path,

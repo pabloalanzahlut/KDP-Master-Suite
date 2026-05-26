@@ -91,12 +91,13 @@ def ui_safe(func):
 
 # ==================== INICIO MÓDULO: DISEÑO UI/UX PHASE 4 ====================
 try:
-    from app.core.design_system import design_tokens
+    from app.core.design_system import design_tokens, apply_design_system
     from app.core.stat_card import create_stat_card
     DESIGN_SYSTEM_AVAILABLE = True
 except ImportError:
     DESIGN_SYSTEM_AVAILABLE = False
     design_tokens = None
+    apply_design_system = None
     create_stat_card = None
 # ==================== FIN MÓDULO: DISEÑO UI/UX PHASE 4 ====================
 import re
@@ -3478,6 +3479,14 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             self.small_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["xs"])
             self.status_font = tkfont.Font(family="Arial", size=tokens["font_scale"]["xs"])
             self.mono_font = tkfont.Font(family="Courier", size=10)
+
+        # ===== FASE 8.2: APPLY DESIGN SYSTEM (baseline) - INICIO =====
+        if DESIGN_SYSTEM_AVAILABLE and apply_design_system is not None:
+            try:
+                apply_design_system(self.style, self.current_theme)
+            except Exception as e:
+                self.log(f"[DS] apply_design_system fallback: {e}")
+        # ===== FASE 8.2: APPLY DESIGN SYSTEM - FIN =====
 
         # Estilos base
         self.style.configure("TFrame", background=bg_color)

@@ -3,7 +3,10 @@ KDP Master Suite Design System - UI/UX Phase 4
 Centralized design tokens and UI standards for Elite Corporate interface
 """
 
-from typing import Dict, Any
+from dataclasses import dataclass
+from typing import Dict, Any, Optional
+import tkinter as tk
+import ttkbootstrap as ttk
 
 
 class DesignTokens:
@@ -250,3 +253,137 @@ def get_spacing(key: str) -> int:
 def get_color(key: str) -> str:
     """Función de conveniencia para obtener color estándar."""
     return design_tokens.get_color(key)
+
+
+# ===== FASE 8.2: DESIGN SYSTEM GOVERNANCE - DATACLASS TOKENS - INICIO =====
+
+DESIGN_SYSTEM_VERSION = "1.0.0"
+"""
+Version del Design System.
+Major: breaking changes (renombrar/quitar tokens)
+Minor: nuevos componentes/tokens
+Patch: fixes de contraste/spacing
+"""
+
+
+@dataclass(frozen=True)
+class ColorPalette:
+    """Paleta oficial de colores - unica fuente de verdad para valores hex."""
+    BG_PRIMARY: str = "#0a0e1a"
+    BG_SECONDARY: str = "#1e293b"
+    BG_TERTIARY: str = "#334155"
+    BG_ELEVATED: str = "#0f172a"
+    ACCENT_PRIMARY: str = "#3b82f6"
+    ACCENT_HOVER: str = "#2563eb"
+    ACCENT_LIGHT: str = "#60a5fa"
+    SUCCESS: str = "#10b981"
+    SUCCESS_HOVER: str = "#059669"
+    WARNING: str = "#f59e0b"
+    WARNING_HOVER: str = "#d97706"
+    DANGER: str = "#ef4444"
+    DANGER_HOVER: str = "#dc2626"
+    INFO: str = "#06b6d4"
+    PREMIUM: str = "#a855f7"
+    TEXT_PRIMARY: str = "#f1f5f9"
+    TEXT_SECONDARY: str = "#cbd5e1"
+    TEXT_MUTED: str = "#94a3b8"
+    TEXT_INVERSE: str = "#ffffff"
+    BORDER_LIGHT: str = "#334155"
+    BORDER_MEDIUM: str = "#475569"
+    BORDER_FOCUS: str = "#3b82f6"
+
+
+@dataclass(frozen=True)
+class Spacing:
+    """Sistema de espaciado basado en 4px (multiplico de 4)."""
+    XXS: int = 2
+    XS: int = 4
+    SM: int = 8
+    MD: int = 16
+    LG: int = 24
+    XL: int = 32
+    XXL: int = 48
+
+
+@dataclass(frozen=True)
+class BorderRadius:
+    """Radios consistentes en toda la app."""
+    SM: int = 4
+    MD: int = 8
+    LG: int = 12
+    XL: int = 16
+    FULL: int = 999
+
+
+@dataclass(frozen=True)
+class Typography:
+    """Jerarquia tipografica oficial."""
+    FAMILY: str = "Segoe UI"
+    FAMILY_MONO: str = "Consolas"
+    SIZE_XS: int = 9
+    SIZE_SM: int = 10
+    SIZE_MD: int = 12
+    SIZE_LG: int = 14
+    SIZE_XL: int = 18
+    SIZE_2XL: int = 22
+    SIZE_3XL: int = 28
+    SIZE_4XL: int = 36
+
+
+# Instancias singleton de las dataclasses
+COLORS = ColorPalette()
+SPACE = Spacing()
+RADIUS = BorderRadius()
+FONT = Typography()
+
+
+def get_design_system_info() -> Dict[str, Any]:
+    """Retorna informacion del Design System para auditoria."""
+    return {
+        "version": DESIGN_SYSTEM_VERSION,
+        "tokens": {
+            "colors": len(COLORS.__dataclass_fields__),
+            "spacing": len(SPACE.__dataclass_fields__),
+            "radius": len(RADIUS.__dataclass_fields__),
+            "typography": len(FONT.__dataclass_fields__),
+        },
+    }
+
+
+def apply_design_system(style: ttk.Style, theme: str = "darkly") -> None:
+    """
+    Aplica TODOS los tokens al ttk.Style global.
+    Llamar UNA SOLA VEZ desde TranscriptionProcessorApp.configure_styles().
+
+    Args:
+        style: Instancia de ttk.Style de la aplicacion
+        theme: Nombre del tema ttkbootstrap ("darkly", "litera", etc.)
+    """
+    is_dark = theme in ("darkly", "cyborg", "dark", "teal_dark")
+    bg = COLORS.BG_PRIMARY if is_dark else "#f8fafc"
+    bg_secondary = COLORS.BG_SECONDARY if is_dark else "#ffffff"
+    bg_tertiary = COLORS.BG_TERTIARY if is_dark else "#e2e8f0"
+    fg = COLORS.TEXT_PRIMARY if is_dark else "#0f172a"
+    fg_secondary = COLORS.TEXT_SECONDARY if is_dark else "#475569"
+    fg_muted = COLORS.TEXT_MUTED if is_dark else "#64748b"
+    accent = COLORS.ACCENT_PRIMARY
+
+    style.configure(".", background=bg, foreground=fg)
+    style.configure("TFrame", background=bg)
+    style.configure("Card.TFrame", background=bg_secondary, relief="solid", borderwidth=1)
+    style.configure("Elevated.TFrame", background=COLORS.BG_ELEVATED, relief="solid", borderwidth=1)
+    style.configure("TLabel", font=(FONT.FAMILY, FONT.SIZE_MD), background=bg)
+    style.configure("H1.TLabel", font=(FONT.FAMILY, FONT.SIZE_2XL, "bold"), background=bg)
+    style.configure("H2.TLabel", font=(FONT.FAMILY, FONT.SIZE_XL, "bold"), background=bg)
+    style.configure("Muted.TLabel", foreground=fg_muted, font=(FONT.FAMILY, FONT.SIZE_SM), background=bg)
+    style.configure("TLabelframe", background=bg_secondary, borderwidth=1, relief="solid")
+    style.configure("TLabelframe.Label", font=(FONT.FAMILY, FONT.SIZE_LG, "bold"),
+                    foreground=accent, background=bg_secondary)
+    style.configure("Treeview", background=bg_secondary, fieldbackground=bg_secondary,
+                    foreground=fg, rowheight=35, font=(FONT.FAMILY, FONT.SIZE_SM))
+    style.configure("Treeview.Heading", font=(FONT.FAMILY, FONT.SIZE_SM, "bold"),
+                    background=bg_tertiary, foreground=fg)
+    style.map("Treeview", background=[("selected", accent)],
+              foreground=[("selected", COLORS.TEXT_INVERSE)])
+
+# ===== FASE 8.2: DESIGN SYSTEM GOVERNANCE - DATACLASS TOKENS - FIN =====
