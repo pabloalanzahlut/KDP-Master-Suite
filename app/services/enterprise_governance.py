@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 from collections import defaultdict, deque
+from app.services.base_service import ServiceFactory
 
 logger = logging.getLogger(__name__)
 
@@ -409,4 +410,7 @@ class EnterpriseGovernance:
 
 
 def create_enterprise_governance() -> EnterpriseGovernance:
-    return EnterpriseGovernance()
+    engine = EnterpriseGovernance()
+    if ServiceFactory is not None:
+        ServiceFactory.register("EnterpriseGovernance", EnterpriseGovernance)
+    return engine

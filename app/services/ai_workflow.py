@@ -23,6 +23,7 @@ from typing import Dict, Any, Optional, List, Tuple
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from collections import defaultdict, Counter
+from app.services.base_service import ServiceFactory
 
 logger = logging.getLogger(__name__)
 
@@ -1059,4 +1060,7 @@ class AIWorkflow:
 
 
 def create_ai_workflow() -> AIWorkflow:
-    return AIWorkflow()
+    engine = AIWorkflow()
+    if ServiceFactory is not None:
+        ServiceFactory.register("AIWorkflow", AIWorkflow)
+    return engine

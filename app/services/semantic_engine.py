@@ -31,6 +31,7 @@ try:
 except ImportError:
     requests = None
 
+from app.services.base_service import ServiceFactory
 
 # ---------------------------------------------------------------------------
 # Cliente Ollama Local
@@ -1273,4 +1274,7 @@ class SyncSuccessPredictor:
 
 def create_semantic_engine(ollama_base_url: str = "http://localhost:11434",
                            ollama_model: str = "qwen2.5:7b") -> SemanticEngine:
-    return SemanticEngine(ollama_base_url, ollama_model)
+    engine = SemanticEngine(ollama_base_url, ollama_model)
+    if ServiceFactory is not None:
+        ServiceFactory.register("SemanticEngine", SemanticEngine)
+    return engine
