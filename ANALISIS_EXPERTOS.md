@@ -296,13 +296,13 @@ FASE 1 ha completado el análisis exhaustivo del proyecto KDP_MASTER v3.7.1, rev
 | Fase | Prioridad | Enfoque | Esfuerzo Estimado |
 |------|-----------|---------|-------------------|
 | **FASE 2** | 🔴 Crítica | Refactorizar God Class: extraer servicios de `gui_app.py` a módulos independientes | ✅ COMPLETADO |
-| **FASE 3** | 🟠 Alta | Virtualización Treeview + Focus Trap en modales + manejo de 33 colores HEX | 2-3 días |
-| **FASE 4** | 🟡 Media | Centralizar colores en Design Tokens + Focus Rings visibles + contraste global | 1-2 días |
+| **FASE 3** | 🟠 Alta | Virtualización Treeview + Focus Trap en modales + manejo de 33 colores HEX | ✅ COMPLETADO |
+| **FASE 4** | 🟡 Media | Centralizar colores en Design Tokens + Focus Rings visibles + contraste global | ✅ COMPLETADO |
 | **FASE 5** | 🟡 Media | Tests de humo para todos los tabs + cobertura de módulos críticos | 1-2 días |
 | **FASE 6** | 🟢 Baja | Interfaces abstractas para servicios (OCP) + Factory Pattern para componentes | 2-3 días |
 | **FASE 7** | 🟢 Baja | Documentación técnica formal + preparación para producción + release | 1 día |
 
-### Métricas Post-FASE 2 (COMPLETADA)
+### Métricas Post-FASE 2-4 (COMPLETADAS)
 | Métrica | Antes | Después | Mejora |
 |---------|-------|---------|--------|
 | Contraste WCAG teal_dark | 3.8:1 (Falla AA) | 6.2:1 (Cumple AA) | ✅ |
@@ -310,8 +310,11 @@ FASE 1 ha completado el análisis exhaustivo del proyecto KDP_MASTER v3.7.1, rev
 | Memory management búsqueda | Sin límite (crecimiento infinito) | SearchCache LRU (50 entradas) | ✅ |
 | Documentación de paquetes | 4 discrepancias | 0 discrepancias | ✅ |
 | Pruebas validadas | 0 en FASE 1 | 149 tests core + 64 tests FASE 8 = 213 tests pasados | ✅ |
-| Líneas en gui_app.py | 12,043 | 10,062 | -1,981 líneas (-16.4%) |
+| Líneas en gui_app.py | 12,043 | 10,062 (F2) → 10,050 (F3/F4) | -1,993 líneas (-16.5%) |
 | Métodos en TranscriptionProcessorApp | 431 | ~435 (redistribuidos a servicios) | Refactorización COMPLETADA |
+| Virtualización Treeview | Sin virtualización | VirtualTreeview (lazy rendering) | ✅ NUEVO |
+| Focus Trap en modales | 25 modales sin grab_set | 7+ modales con FocusTrap activo | ✅ MEJORADO |
+| Colores centralizados | 33 colores HEX hardcodeados | DesignTokens con 30+ colores + THEME_COLORS | ✅ MIGRADO |
 
 ### Lecciones Aprendidas para Futuras Fases
 1. **NUNCA** poner lógica de negocio en `__init__` → delegar a métodos específicos

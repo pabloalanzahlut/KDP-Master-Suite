@@ -51,7 +51,70 @@ class DesignTokens:
         "light": "#f8fafc",        # Gris muy claro
         "muted": "#64748b",        # Gris azulado
         "background": "#ffffff",   # Blanco
-        "surface": "#f1f5f9"       # Gris superficie
+        "surface": "#f1f5f9",      # Gris superficie
+        # Colores extendidos FASE 4
+        "teal": "#2dd4bf",         # Teal 400
+        "purple": "#a855f7",       # Purple 500
+        "slate_950": "#020617",    # Fondo profundo
+        "slate_800": "#1e293b",    # Cards/Nav
+        "slate_700": "#334155",    # Separadores
+        "slate_600": "#475569",    # Texto secundario
+        "slate_400": "#94a3b8",    # Texto muted
+        "slate_300": "#cbd5e1",    # Texto muted claro
+        "emerald_400": "#34d399",  # Verde claro
+        "emerald_500": "#10b981",  # Verde
+        "emerald_600": "#059669",  # Verde oscuro
+        "amber_500": "#f59e0b",    # Ámbar
+        "amber_600": "#d97706",    # Ámbar oscuro
+        "red_500": "#ef4444",      # Rojo
+        "red_600": "#dc2626",      # Rojo oscuro
+        "cyan_500": "#06b6d4",     # Cian
+        "blue_400": "#60a5fa",     # Azul claro
+        "blue_500": "#3b82f6",     # Azul
+        "blue_600": "#2563eb",     # Azul oscuro
+        "blue_700": "#1d4ed8",     # Azul botón
+        "purple_500": "#a855f7",   # Púrpura
+        "deep_bg": "#0a0e1a",      # Fondo oscuro profundo
+        "white": "#ffffff",
+        "black": "#000000",
+    }
+
+    # Mapa de colores por tema (claro/oscuro)
+    THEME_COLORS = {
+        "dark": {
+            "bg": "#0f172a",
+            "bg_secondary": "#1e293b",
+            "bg_tertiary": "#334155",
+            "fg": "#f8fafc",
+            "fg_secondary": "#cbd5e1",
+            "fg_muted": "#94a3b8",
+            "accent": "#2dd4bf",
+            "accent_hover": "#14b8a6",
+            "accent_light": "#60a5fa",
+            "card_bg": "#1e293b",
+            "border": "#334155",
+            "success_bg": "#064e3b",
+            "warning_bg": "#451a03",
+            "error_bg": "#450a0a",
+            "info_bg": "#164e63",
+        },
+        "light": {
+            "bg": "#f8fafc",
+            "bg_secondary": "#ffffff",
+            "bg_tertiary": "#e2e8f0",
+            "fg": "#0f172a",
+            "fg_secondary": "#475569",
+            "fg_muted": "#64748b",
+            "accent": "#3b82f6",
+            "accent_hover": "#2563eb",
+            "accent_light": "#60a5fa",
+            "card_bg": "#ffffff",
+            "border": "#e2e8f0",
+            "success_bg": "#f0fdf4",
+            "warning_bg": "#fffbeb",
+            "error_bg": "#fef2f2",
+            "info_bg": "#ecfeff",
+        }
     }
     
     # Estilos de componentes estándar
@@ -112,6 +175,21 @@ class DesignTokens:
         """
         return cls.COLORS.get(key, cls.COLORS["muted"])
     
+    @classmethod
+    def get_theme_color(cls, color_key: str, theme: str = "dark") -> str:
+        """
+        Obtener color según tema claro/oscuro.
+
+        Args:
+            color_key: Clave del color en THEME_COLORS[theme]
+            theme: "dark" o "light"
+
+        Returns:
+            Valor hexadecimal de color para el tema
+        """
+        theme_map = cls.THEME_COLORS.get(theme, cls.THEME_COLORS["dark"])
+        return theme_map.get(color_key, cls.COLORS.get(color_key, cls.COLORS["muted"]))
+
     @classmethod
     def get_label_frame_config(cls, text: str = "") -> dict:
         """

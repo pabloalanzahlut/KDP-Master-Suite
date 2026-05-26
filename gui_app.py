@@ -22,6 +22,18 @@ except ImportError:
     psutil = None
 import secrets
 
+try:
+    from app.ui.components.focus_trap import FocusTrap
+    _FOCUS_TRAP_AVAILABLE = True
+except ImportError:
+    _FOCUS_TRAP_AVAILABLE = False
+
+try:
+    from app.ui.components.virtual_treeview import VirtualTreeview
+    _VIRTUAL_TREEVIEW_AVAILABLE = True
+except ImportError:
+    _VIRTUAL_TREEVIEW_AVAILABLE = False
+
 import uuid # Importar el módulo uuid
 # ==================== [FIX-ENCODING-APP] INICIO: UTF-8 GLOBAL ====================
 from app.core.encoding_fix import apply_encoding_fix, setup_project_root
@@ -744,8 +756,12 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
             "Legal": "\u2696\ufe0f", "Fórmulas": "\U0001f522"
         }
         self.DOC_TYPE_COLORS = {
-            "Tutorial": "#3b82f6", "Artículo": "#10b981", "Investigación": "#8b5cf6",
-            "Lista": "#f59e0b", "Legal": "#ef4444", "Fórmulas": "#06b6d4"
+            "Tutorial": design_tokens.get_color("primary") if DESIGN_SYSTEM_AVAILABLE else "#3b82f6",
+            "Artículo": design_tokens.get_color("success") if DESIGN_SYSTEM_AVAILABLE else "#10b981",
+            "Investigación": design_tokens.get_color("purple") if DESIGN_SYSTEM_AVAILABLE else "#8b5cf6",
+            "Lista": design_tokens.get_color("warning") if DESIGN_SYSTEM_AVAILABLE else "#f59e0b",
+            "Legal": design_tokens.get_color("error") if DESIGN_SYSTEM_AVAILABLE else "#ef4444",
+            "Fórmulas": design_tokens.get_color("info") if DESIGN_SYSTEM_AVAILABLE else "#06b6d4"
         }
         self.DOC_TYPES = list(self.DOC_TYPE_ICONS.keys())
         self.DOC_TYPES_WITH_ALL = ["Todos"] + self.DOC_TYPES
@@ -1340,8 +1356,19 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         """Actualiza el widget de la UI con los datos preparados (Main Thread)."""
         if not hasattr(self, 'tree') or not self.tree: return
         for item in self.tree.get_children(): self.tree.delete(item)
-        for row in data: self.tree.insert("", tk.END, values=row)
-        self.status_var.set(f"Sincronizado: {len(data)} archivos detectados.")
+        # Virtualización: si hay más de 500 archivos, usar VirtualTreeview
+        if len(data) > 500 and _VIRTUAL_TREEVIEW_AVAILABLE:
+            vt_data = []
+            for i, row in enumerate(data):
+                iid = f"file_{i}"
+                vt_data.append((iid, row))
+            self._file_virtual = VirtualTreeview(self.tree, row_height=32)
+            self._file_virtual.set_data(vt_data)
+            self._file_virtual.render()
+            self.status_var.set(f"Sincronizado: {len(data)} archivos (virtualizado).")
+        else:
+            for row in data: self.tree.insert("", tk.END, values=row)
+            self.status_var.set(f"Sincronizado: {len(data)} archivos detectados.")
     # --- FIN FUNCIONALIDAD US-OPT-001 ---
         # ==================== INICIO MÓDULO: AUTO-INICIO DE SERVICES ====================
         # Automatizaciones al inicio - 0 CLICS REQUERIDOS
@@ -2947,16 +2974,16 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         tab_main = ttk.Frame(nb, )
         nb.add(tab_main, text=" 👑 Identidad ")
         
-        ttk.Label(tab_main, text="KDP Master Suite v3.4.7", font=("Segoe UI", 16, "bold"), foreground="#3b82f6").pack(pady=5)
+        ttk.Label(tab_main, text="KDP Master Suite v3.4.7", font=("Segoe UI", 16, "bold"), foreground=self._get_color("primary")).pack(pady=5)
         ttk.Label(tab_main, text="Elite Enterprise Platinum Edition", font=("Segoe UI", 10, "italic")).pack()
         
         stats_frame = ttk.LabelFrame(tab_main, text=" Impacto del Sistema ", )
         stats_frame.pack(fill=tk.X, pady=15)
         
         metrics = [
-            (f"📂 Videos Procesados: {stats.get('total_videos', 0)}", "#10b981"),
-            (f"🧠 Conocimiento Indexado: {stats.get('completed', 0)} entradas", "#a855f7"),
-            (f"💾 Almacenamiento Gestionado: {disk_used // (2**30)} GB", "#f59e0b")
+            (f"📂 Videos Procesados: {stats.get('total_videos', 0)}", self._get_color("success")),
+            (f"🧠 Conocimiento Indexado: {stats.get('completed', 0)} entradas", design_tokens.get_color("purple_500") if DESIGN_SYSTEM_AVAILABLE else "#a855f7"),
+            (f"💾 Almacenamiento Gestionado: {disk_used // (2**30)} GB", self._get_color("warning"))
         ]
         for text, color in metrics:
             ttk.Label(stats_frame, text=text, foreground=color, font=("Segoe UI", 10, "bold")).pack(anchor=tk.W, pady=2)
@@ -3379,38 +3406,58 @@ class TranscriptionProcessorApp(DownloadMixin, ProcessingMixin, MonitorMixin, Se
         is_dark = self.current_theme in ["darkly", "cyborg", "dark", "teal_dark"]
         is_teal = self.current_theme == "teal_dark"
         
-        # Colores de fondo con más profundidad
-        if is_teal:
-            bg_color = "#0f172a"  # Slate 950 (Fondo profundo)
-            bg_secondary = "#1e293b"  # Slate 800 (Cards y Nav)
-            bg_tertiary = "#334155"  # Slate 700 (Separadores)
-            accent_color = "#2dd4bf"  # Teal 400 (Acento principal)
-            fg_color = "#f8fafc"
+        # Colores de fondo con más profundidad (FASE 4: centralizados en Design Tokens)
+        if DESIGN_SYSTEM_AVAILABLE:
+            bg_color = design_tokens.get_theme_color("bg", "dark" if is_dark else "light")
+            bg_secondary = design_tokens.get_theme_color("bg_secondary", "dark" if is_dark else "light")
+            bg_tertiary = design_tokens.get_theme_color("bg_tertiary", "dark" if is_dark else "light")
+            accent_color = design_tokens.get_theme_color("accent", "dark" if is_dark else "light")
+            fg_color = design_tokens.get_theme_color("fg", "dark" if is_dark else "light")
+            fg_secondary = design_tokens.get_theme_color("fg_secondary", "dark" if is_dark else "light")
+            fg_muted = design_tokens.get_theme_color("fg_muted", "dark" if is_dark else "light")
+            if is_teal:
+                accent_color = design_tokens.get_color("teal")
+                fg_color = design_tokens.get_color("light")
+                fg_muted = design_tokens.get_color("slate_300")
         else:
-            bg_color = "#0a0e1a" if is_dark else "#f8fafc"
-            bg_secondary = "#1e293b" if is_dark else "#ffffff"
-            bg_tertiary = "#334155" if is_dark else "#e2e8f0"
-            accent_color = "#3b82f6"
-            fg_color = "#f1f5f9" if is_dark else "#0f172a"
-        
-        fg_secondary = "#cbd5e1" if is_dark else "#475569"
-        fg_muted = "#cbd5e1" if (is_dark and is_teal) else "#94a3b8" if is_dark else "#64748b"
+            if is_teal:
+                bg_color = "#0f172a"
+                bg_secondary = "#1e293b"
+                bg_tertiary = "#334155"
+                accent_color = "#2dd4bf"
+                fg_color = "#f8fafc"
+            else:
+                bg_color = "#0a0e1a" if is_dark else "#f8fafc"
+                bg_secondary = "#1e293b" if is_dark else "#ffffff"
+                bg_tertiary = "#334155" if is_dark else "#e2e8f0"
+                accent_color = "#3b82f6"
+                fg_color = "#f1f5f9" if is_dark else "#0f172a"
+            fg_secondary = "#cbd5e1" if is_dark else "#475569"
+            fg_muted = "#cbd5e1" if (is_dark and is_teal) else "#94a3b8" if is_dark else "#64748b"
         
 
-        accent_hover = "#2563eb" if not is_teal else "#14b8a6"
-        accent_light = "#60a5fa"  # Blue 400 - Variante clara
-        
-        success_color = "#10b981"  # Emerald 500
-        success_hover = "#059669"  # Emerald 600
-        
-        warning_color = "#f59e0b"  # Amber 500
-        warning_hover = "#d97706"  # Amber 600
-        
-        danger_color = "#ef4444"  # Red 500
-        danger_hover = "#dc2626"  # Red 600
-        
-        info_color = "#06b6d4"  # Cyan 500
-        purple_color = "#a855f7"  # Purple 500
+        if DESIGN_SYSTEM_AVAILABLE:
+            accent_hover = design_tokens.get_color("accent_hover") if not is_teal else design_tokens.get_color("teal")
+            accent_light = design_tokens.get_color("blue_400")
+            success_color = design_tokens.get_color("emerald_500")
+            success_hover = design_tokens.get_color("emerald_600")
+            warning_color = design_tokens.get_color("amber_500")
+            warning_hover = design_tokens.get_color("amber_600")
+            danger_color = design_tokens.get_color("red_500")
+            danger_hover = design_tokens.get_color("red_600")
+            info_color = design_tokens.get_color("cyan_500")
+            purple_color = design_tokens.get_color("purple_500")
+        else:
+            accent_hover = "#2563eb" if not is_teal else "#14b8a6"
+            accent_light = "#60a5fa"
+            success_color = "#10b981"
+            success_hover = "#059669"
+            warning_color = "#f59e0b"
+            warning_hover = "#d97706"
+            danger_color = "#ef4444"
+            danger_hover = "#dc2626"
+            info_color = "#06b6d4"
+            purple_color = "#a855f7"
         
         self.root.configure(bg=bg_color)
         
@@ -6104,8 +6151,8 @@ Descripción: {video.get('description', '')[:800]}
         elapsed = time.time() - self.metrics["start_time"]
         avg = elapsed / max(1, self.metrics["processed"])
         
-        # Color de salud según umbral de 8s
-        health_color = "#10b981" if avg < 8 else "#f59e0b" if avg < 10 else "#ef4444"
+        # Color de salud según umbral de 8s (FASE 4: Design Tokens)
+        health_color = self._get_color("success") if avg < 8 else self._get_color("warning") if avg < 10 else self._get_color("error")
         
         # Actualizar Widget (Sidebar/Status)
         tasks = self.worker_pool.active_tasks if self.worker_pool else 0
@@ -6122,19 +6169,54 @@ Descripción: {video.get('description', '')[:800]}
         except Exception:
             return "#f8fafc"
 
-    def _apply_zebra_striping(self, tree, even_color="#f1f5f9", odd_color="#ffffff"):
+    def _get_color(self, color_key: str, theme: str = None) -> str:
+        """
+        Obtiene color estandarizado usando Design Tokens con fallback al color_key literal.
+        Si no est\u00e1 disponible DesignTokens, devuelve el valor por defecto.
+        """
+        if DESIGN_SYSTEM_AVAILABLE:
+            return design_tokens.get_color(color_key)
+        return design_tokens.COLORS.get(color_key, color_key) if DESIGN_SYSTEM_AVAILABLE else color_key
+
+    def _get_theme_color(self, color_key: str) -> str:
+        """
+        Obtiene color seg\u00fan tema actual usando Design Tokens extendido.
+        """
+        theme = getattr(self, 'current_theme', 'dark')
+        if DESIGN_SYSTEM_AVAILABLE:
+            return design_tokens.get_theme_color(color_key, theme)
+        return design_tokens.COLORS.get(color_key, "#94a3b8") if DESIGN_SYSTEM_AVAILABLE else "#94a3b8"
+
+    def _setup_focus_trap(self, win: tk.Toplevel, close_on_escape: bool = True):
+        """
+        Configura focus trap para una ventana Toplevel.
+        Atrapa Tab/Shift+Tab dentro de la ventana y cierra con Escape.
+        """
+        if not _FOCUS_TRAP_AVAILABLE:
+            win.transient(self.root)
+            win.grab_set()
+            return
+        trap = FocusTrap(win, close_on_escape=close_on_escape)
+        trap.activate()
+
+    def _apply_zebra_striping(self, tree, even_color=None, odd_color=None):
         """Aplica zebra striping a un Treeview existente."""
+        if even_color is None:
+            even_color = design_tokens.get_color("surface") if DESIGN_SYSTEM_AVAILABLE else "#f1f5f9"
+        if odd_color is None:
+            odd_color = design_tokens.get_color("background") if DESIGN_SYSTEM_AVAILABLE else "#ffffff"
+        selected_bg = design_tokens.get_color("primary") if DESIGN_SYSTEM_AVAILABLE else "#3b82f6"
         style = ttk.Style()
         style.configure("Zebra.Treeview", rowheight=30)
         style.map("Zebra.Treeview",
-                  background=[("selected", style.lookup("Treeview", "background", ["selected"]) or "#3b82f6")])
+                  background=[("selected", selected_bg)])
         tree.configure(style="Zebra.Treeview")
         for i, item in enumerate(tree.get_children()):
             tag = "even" if i % 2 == 0 else "odd"
             tree.item(item, tags=(tag,))
         tree.tag_configure("even", background=even_color)
         tree.tag_configure("odd", background=odd_color)
-        tree.tag_configure("selected", background="#3b82f6", foreground="white")
+        tree.tag_configure("selected", background=selected_bg, foreground="white")
 
     def start_observability(self):
         """Inicia el ciclo de monitoreo en tiempo real."""
@@ -6643,6 +6725,7 @@ Descripción: {video.get('description', '')[:800]}
             ttk.Button(win, text="Guardar Cambios", command=save, bootstyle="success").pack(pady=10)
         
         ttk.Button(win, text="Cancelar", command=win.destroy, bootstyle="secondary").pack(pady=5)
+        self._setup_focus_trap(win)
 
     # ===== MÉTODOS DEL MONITOR DE CANALES =====
     
@@ -7586,14 +7669,19 @@ Descripción: {video.get('description', '')[:800]}
             ttk.Label(parent, text=label, font=("Segoe UI", 10)).grid(row=row, column=0, sticky=tk.W, pady=5)
             ttk.Label(parent, text=value, font=("Segoe UI", 10, "bold"), foreground=color).grid(row=row, column=1, sticky=tk.E, pady=5)
 
-        add_row(g, 0, "Canales Registrados:", stats.get('total_channels', 0), "#3b82f6")
-        add_row(g, 1, "Videos Procesados:", stats.get('total_videos', 0), "#10b981")
-        add_row(g, 2, "Videos con Error:", stats.get('failed_videos', 0), "#ef4444")
-        add_row(g, 2, "Errores de Metadata:", stats.get('metadata_errors', 0), "#ef4444") # Módulo 44
-        add_row(g, 3, "Última Sincronización:", stats.get('last_check', 'Nunca'), "#06b6d4")
+        primary_color = self._get_color("primary")
+        success_color = self._get_color("success")
+        error_color = self._get_color("error")
+        info_color = self._get_color("info")
+        add_row(g, 0, "Canales Registrados:", stats.get('total_channels', 0), primary_color)
+        add_row(g, 1, "Videos Procesados:", stats.get('total_videos', 0), success_color)
+        add_row(g, 2, "Videos con Error:", stats.get('failed_videos', 0), error_color)
+        add_row(g, 2, "Errores de Metadata:", stats.get('metadata_errors', 0), error_color)
+        add_row(g, 3, "Última Sincronización:", stats.get('last_check', 'Nunca'), info_color)
         
         ttk.Separator(main, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=20)
         ttk.Button(main, text="Cerrar", command=win.destroy).pack(pady=10)
+        self._setup_focus_trap(win)
     # ==================== FIN MÓDULO: SHOW_MONITOR_STATS (FIX-009) ====================
 
     def setup_schedule_tab(self):
@@ -8027,6 +8115,7 @@ Descripción: {video.get('description', '')[:800]}
             ttk.Label(win, text=f"Error cargando panel: {e}", 
                      foreground="red").pack(pady=20)
             self.logger.error(f"Error cargando ExportSettingsTab: {e}")
+        self._setup_focus_trap(win)
 
     def _save_all_settings(self):
         """Guarda todas las variables de la pestaña en config.json."""
@@ -8179,6 +8268,7 @@ Descripción: {video.get('description', '')[:800]}
         sb.pack(side=tk.RIGHT, fill=tk.Y)
         tree.configure(yscrollcommand=sb.set)
         
+        self._setup_focus_trap(win)
         self.log("[HISTORY] Cargando historial de notificaciones desde persistencia...")
         # Aquí se cargaría de self.db_manager.get_notification_history()
     # --- FIN FUNCIONALIDAD ---
@@ -8500,6 +8590,7 @@ Descripción: {video.get('description', '')[:800]}
         
         ttk.Button(btn_frame, text="✏️ Editar Seleccionado", command=edit_binding).pack(side=tk.LEFT)
         ttk.Button(btn_frame, text="Listo", command=editor.destroy).pack(side=tk.RIGHT)
+        self._setup_focus_trap(editor)
 
     def export_ui_config(self):
         """Exporta la configuración actual de UI (temas, atajos) a un archivo ZIP."""
@@ -8905,6 +8996,7 @@ Descripción: {video.get('description', '')[:800]}
         ttk.Button(btn_frame, text="✅ Fusionar Contenido", command=execute_merge,
                   style="Success.TButton").pack(side=tk.RIGHT, padx=5)
         ttk.Button(btn_frame, text="🔄 Actualizar Stats", command=load_stats).pack(side=tk.RIGHT, padx=5)
+        self._setup_focus_trap(win)
 
     def show_video_tracker_stats(self):
         """Muestra estadísticas del tracker JSON de videos procesados."""
@@ -8983,25 +9075,7 @@ Descripción: {video.get('description', '')[:800]}
                 h.get('duplicate_channels', 0),
                 h.get('failed_channels', 0)
             ))
-
-
-
-
-    def generate_category_report(self):
-        if not generate_category_report: return
-        try:
-            self.status_var.set("Generando reporte de categorías...")
-            self.root.update()
-            success, msg = generate_category_report.generate_report()
-            if success:
-                messagebox.showinfo("Éxito", msg)
-                self.open_folder(os.path.dirname(msg))
-            else:
-                messagebox.showerror("Error", msg)
-        except Exception as e:
-            messagebox.showerror("Error", f"Fallo al generar el reporte: {e}")
-        finally:
-            self.status_var.set("Listo")
+        self._setup_focus_trap(win)
 
     def configure_ai(self):
         """Abre una ventana para configurar el proveedor de IA y auto-start (F1-CRITICO-1)."""
@@ -10114,11 +10188,14 @@ Descripción: {video.get('description', '')[:800]}
         if self.db_manager and hasattr(self.db_manager, 'db_path') and os.path.exists(self.db_manager.db_path):
             db_size = os.path.getsize(self.db_manager.db_path) / (1024 * 1024)
 
-        _make_metric_card(metrics_frame, "CPU", f"{cpu:.0f}%", "#3b82f6")
-        _make_metric_card(metrics_frame, "RAM", f"{ram:.0f}%", "#10b981")
-        _make_metric_card(metrics_frame, "DB", f"{db_size:.1f} MB", "#8b5cf6")
+        primary_color = self._get_color("primary")
+        success_color = self._get_color("success")
+        warning_color = self._get_color("warning")
+        _make_metric_card(metrics_frame, "CPU", f"{cpu:.0f}%", primary_color)
+        _make_metric_card(metrics_frame, "RAM", f"{ram:.0f}%", success_color)
+        _make_metric_card(metrics_frame, "DB", f"{db_size:.1f} MB", design_tokens.get_color("purple_500") if DESIGN_SYSTEM_AVAILABLE else "#8b5cf6")
         queue_count = len(getattr(self, 'download_queue', []))
-        _make_metric_card(metrics_frame, "Cola", str(queue_count), "#f59e0b")
+        _make_metric_card(metrics_frame, "Cola", str(queue_count), warning_color)
 
         # --- SERVER STATUS + CONTROL ---
         server_frame = ttk.LabelFrame(frame, text=" 🌐 Servidor Web Remoto ", padding=12)
@@ -10128,13 +10205,15 @@ Descripción: {video.get('description', '')[:800]}
         row1 = ttk.Frame(server_frame)
         row1.pack(fill=tk.X, pady=(0, 8))
         ttk.Label(row1, text="URL:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(0, 8))
+        primary_color = self._get_color("primary")
+        muted_color = self._get_color("muted")
         url_label = ttk.Label(row1, text="http://localhost:7000", font=("Consolas", 13, "bold"), 
-                             foreground="#3b82f6", cursor="hand2")
+                             foreground=primary_color, cursor="hand2")
         url_label.pack(side=tk.LEFT)
         url_label.bind("<Button-1>", lambda e: self.open_url(
             f"http://127.0.0.1:{self.settings.get('dashboard', {}).get('port', 7000)}"))
 
-        status_lbl = ttk.Label(row1, text="⚫ Detenido", font=("Segoe UI", 10), foreground="#94a3b8")
+        status_lbl = ttk.Label(row1, text="⚫ Detenido", font=("Segoe UI", 10), foreground=muted_color)
         status_lbl.pack(side=tk.RIGHT, padx=5)
 
         # Fila: Botón de control
@@ -10147,6 +10226,8 @@ Descripción: {video.get('description', '')[:800]}
                   command=lambda: self.open_url(f"http://127.0.0.1:{self.settings.get('dashboard', {}).get('port', 7000)}"),
                   bootstyle="secondary-outline").pack(side=tk.LEFT)
 
+        success_color_hex = self._get_color("success")
+        muted_color_hex = self._get_color("muted")
         # Lógica toggle
         def toggle_server():
             is_running = getattr(self, 'dashboard_active', False)
@@ -10154,7 +10235,7 @@ Descripción: {video.get('description', '')[:800]}
                 success, msg = self.start_dashboard_server()
                 if success:
                     btn_server.config(text="⏹️ Detener Servidor Web", bootstyle="danger")
-                    status_lbl.config(text=f"🟢 {msg}", foreground="#10b981")
+                    status_lbl.config(text=f"🟢 {msg}", foreground=success_color_hex)
                     url_label.config(text=msg)
                     import threading
                     threading.Timer(1.5, lambda: self.open_url(msg)).start()
@@ -10163,7 +10244,7 @@ Descripción: {video.get('description', '')[:800]}
             else:
                 self.stop_dashboard_server()
                 btn_server.config(text="▶️ Iniciar Servidor Web", bootstyle="success")
-                status_lbl.config(text="⚫ Detenido", foreground="#94a3b8")
+                status_lbl.config(text="⚫ Detenido", foreground=muted_color_hex)
                 url_label.config(text="http://localhost:7000")
 
         btn_server.config(command=toggle_server)
