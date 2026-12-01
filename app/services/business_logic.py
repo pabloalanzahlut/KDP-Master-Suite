@@ -18,6 +18,7 @@ from typing import Dict, Any, Optional, List, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from app.services.base_service import ServiceFactory
 
 logger = logging.getLogger(__name__)
 
@@ -155,4 +156,6 @@ class BusinessLogic:
 def create_business_logic() -> BusinessLogic:
     bl = BusinessLogic()
     bl.add_default_rules()
+    if ServiceFactory is not None:
+        ServiceFactory.register("BusinessLogic", BusinessLogic)
     return bl

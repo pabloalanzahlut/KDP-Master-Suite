@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from collections import defaultdict, Counter
 
+from app.services.base_service import ServiceFactory
+
 logger = logging.getLogger(__name__)
 
 
@@ -1246,4 +1248,7 @@ class AIGovernance:
 
 
 def create_ai_governance() -> AIGovernance:
-    return AIGovernance()
+    engine = AIGovernance()
+    if ServiceFactory is not None:
+        ServiceFactory.register("AIGovernance", AIGovernance)
+    return engine

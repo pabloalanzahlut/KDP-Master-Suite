@@ -206,6 +206,46 @@ Cualquier cambio en el sistema de diseño debe:
 3. Incluir pruebas de regresión exhaustivas
 4. Documentar los cambios en esta guía
 
+---
+
+## FASE 8 — Design System Governance (v3.8.0)
+
+### Novedades
+
+| Componente | Descripcion | Archivo |
+|------------|-------------|---------|
+| **New import pattern** | Punto de entrada unico `from app.ui.components import ...` | `app/ui/components/__init__.py` |
+| **COLORS/SPACE/FONT tokens** | Dataclasses frozen con todos los tokens planos | `app/core/design_system.py` |
+| **apply_design_system()** | Funcion centralizada que configura estilos base | `app/core/design_system.py` |
+| **DESIGN_SYSTEM_VERSION** | Version semantica del Design System (1.0.0) | `app/core/design_system.py` |
+| **StatusBadge** | Pill de estado con 6 variantes semanticas | `app/ui/components/status_badge.py` |
+| **FilterPanel** | Panel de filtros colapsable | `app/ui/components/filter_panel.py` |
+| **Template de pestana** | Boilerplate oficial para nuevas pestanas | `app/ui/templates/new_tab_template.py` |
+| **UI Review Checklist** | Checklist obligatorio para PRs de UI | `docs/UI_REVIEW_CHECKLIST.md` |
+| **UI Style Guide** | Guia visual completa (colores, espaciado, componentes) | `docs/UI_STYLE_GUIDE.md` |
+
+### Nuevo Patron de Import (OBLIGATORIO desde FASE 8.3)
+
+```python
+# ✅ CORRECTO: import unificado
+from app.ui.components import COLORS, SPACE, FONT, MetricCard, StatusBadge
+
+# ❌ INCORRECTO: import directo a sub-modulo
+from app.core.design_system import COLORS  # NO
+from app.ui.components.status_badge import StatusBadge  # NO
+from app.core.stat_card import create_stat_card  # NO
+```
+
+### Checklist para Nuevos Modulos UI
+
+1. Copiar `app/ui/templates/new_tab_template.py`
+2. Renombrar `setup_new_tab` a `setup_nombre_funcionalidad`
+3. Importar solo desde `app.ui.components`
+4. Usar tokens `COLORS.*`, `SPACE.*`, `FONT.*`
+5. Usar componentes (`MetricCard`, `StatusBadge`, `FilterPanel`, etc.)
+6. Pasar `docs/UI_REVIEW_CHECKLIST.md`
+7. Ejecutar `python scripts/ui_inventory.py --check-only`
+
 ## Conclusión
 
 La implementación UI/UX-Phase 4 establece una base sólida para una interfaz de usuario consistente, moderna y alineada con los estándares Elite Corporate. Al centralizar el sistema de diseño y estandarizar los componentes, se facilita el mantenimiento, se mejora la experiencia de usuario y se asegura la coherencia visual en toda la aplicación KDP_MASTER.

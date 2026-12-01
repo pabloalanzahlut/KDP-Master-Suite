@@ -37,6 +37,7 @@ try:
 except ImportError:
     Fernet = None
 
+from app.services.base_service import ServiceFactory
 
 # ---------------------------------------------------------------------------
 # Módulo 41: Validador de Integridad con Checksums (SHA-256)
@@ -686,4 +687,7 @@ class DataPersistence:
 
 
 def create_data_persistence(db_path: str = "data/kdp_master.db") -> DataPersistence:
-    return DataPersistence(db_path)
+    engine = DataPersistence(db_path)
+    if ServiceFactory is not None:
+        ServiceFactory.register("DataPersistence", DataPersistence)
+    return engine

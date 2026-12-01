@@ -1,0 +1,3926 @@
+{
+  "scan_date": "2026-05-26T10:53:39.699345",
+  "project_version": "3.8.0-dev",
+  "summary": {
+    "total_files_scanned": 82,
+    "components_count": 15,
+    "tabs_count": 12,
+    "services_count": 79,
+    "hex_colors_found": 334,
+    "unique_hex_colors": 88,
+    "import_violations_found": 53,
+    "labelframe_issues": 99,
+    "manual_badges_found": 21,
+    "total_issues": 507,
+    "compliance_pct": 58.5
+  },
+  "hex_colors": [
+    {
+      "hex": "#3b82f6",
+      "file": "app\\core\\stat_card.py",
+      "line": 84,
+      "context": "\"canales\": (\"#3b82f6\", \"Total de canales monitorizados\"),"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\core\\stat_card.py",
+      "line": 85,
+      "context": "\"activos\": (\"#10b981\", \"Canales actualmente activos\"),"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\core\\stat_card.py",
+      "line": 86,
+      "context": "\"pendientes\": (\"#f59e0b\", \"Videos pendientes de procesamiento\"),"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\core\\stat_card.py",
+      "line": 87,
+      "context": "\"errores\": (\"#ef4444\", \"Errores encontrados en metadata\"),"
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "app\\core\\stat_card.py",
+      "line": 88,
+      "context": "\"verificacion\": (\"#06b6d4\", \"Última verificación completada\"),"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\core\\stat_card.py",
+      "line": 89,
+      "context": "\"descargas\": (\"#8b5cf6\", \"Descargas completadas hoy\"),"
+    },
+    {
+      "hex": "#14b8a6",
+      "file": "app\\core\\stat_card.py",
+      "line": 90,
+      "context": "\"procesados\": (\"#14b8a6\", \"Videos procesados exitosamente\"),"
+    },
+    {
+      "hex": "#6366f1",
+      "file": "app\\core\\stat_card.py",
+      "line": 91,
+      "context": "\"kb\": (\"#6366f1\", \"Entradas en base de conocimiento\")"
+    },
+    {
+      "hex": "#0a0e1a",
+      "file": "app\\core\\ui_framework.py",
+      "line": 22,
+      "context": "\"bg_primary\": \"#0a0e1a\","
+    },
+    {
+      "hex": "#1e293b",
+      "file": "app\\core\\ui_framework.py",
+      "line": 23,
+      "context": "\"bg_secondary\": \"#1e293b\","
+    },
+    {
+      "hex": "#334155",
+      "file": "app\\core\\ui_framework.py",
+      "line": 24,
+      "context": "\"bg_tertiary\": \"#334155\","
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "app\\core\\ui_framework.py",
+      "line": 25,
+      "context": "\"fg_primary\": \"#f1f5f9\","
+    },
+    {
+      "hex": "#cbd5e1",
+      "file": "app\\core\\ui_framework.py",
+      "line": 26,
+      "context": "\"fg_secondary\": \"#cbd5e1\","
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\core\\ui_framework.py",
+      "line": 27,
+      "context": "\"accent\": \"#3b82f6\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\core\\ui_framework.py",
+      "line": 28,
+      "context": "\"success\": \"#10b981\","
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\core\\ui_framework.py",
+      "line": 29,
+      "context": "\"warning\": \"#f59e0b\","
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\core\\ui_framework.py",
+      "line": 30,
+      "context": "\"danger\": \"#ef4444\","
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "app\\core\\ui_framework.py",
+      "line": 31,
+      "context": "\"info\": \"#06b6d4\""
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "app\\core\\ui_framework.py",
+      "line": 34,
+      "context": "\"bg_primary\": \"#f8fafc\","
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\core\\ui_framework.py",
+      "line": 35,
+      "context": "\"bg_secondary\": \"#ffffff\","
+    },
+    {
+      "hex": "#e2e8f0",
+      "file": "app\\core\\ui_framework.py",
+      "line": 36,
+      "context": "\"bg_tertiary\": \"#e2e8f0\","
+    },
+    {
+      "hex": "#0f172a",
+      "file": "app\\core\\ui_framework.py",
+      "line": 37,
+      "context": "\"fg_primary\": \"#0f172a\","
+    },
+    {
+      "hex": "#475569",
+      "file": "app\\core\\ui_framework.py",
+      "line": 38,
+      "context": "\"fg_secondary\": \"#475569\","
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\core\\ui_framework.py",
+      "line": 39,
+      "context": "\"accent\": \"#3b82f6\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\core\\ui_framework.py",
+      "line": 40,
+      "context": "\"success\": \"#10b981\","
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\core\\ui_framework.py",
+      "line": 41,
+      "context": "\"warning\": \"#f59e0b\","
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\core\\ui_framework.py",
+      "line": 42,
+      "context": "\"danger\": \"#ef4444\","
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "app\\core\\ui_framework.py",
+      "line": 43,
+      "context": "\"info\": \"#06b6d4\""
+    },
+    {
+      "hex": "#000000",
+      "file": "app\\core\\ui_framework.py",
+      "line": 92,
+      "context": "return self.colors.get(name, \"#000000\")"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 31,
+      "context": "self.configure(bg='#1e1e1e')"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 33,
+      "context": "title_frame = tk.Frame(self, bg='#1e1e1e')"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 41,
+      "context": "bg='#1e1e1e'"
+    },
+    {
+      "hex": "#2d2d2d",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 49,
+      "context": "bg='#2d2d2d',"
+    },
+    {
+      "hex": "#3d3d3d",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 58,
+      "context": "separator = tk.Frame(self, height=1, bg='#3d3d3d')"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 61,
+      "context": "content_frame = tk.Frame(self, bg='#1e1e1e')"
+    },
+    {
+      "hex": "#888888",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 82,
+      "context": "fg='#888888',"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 83,
+      "context": "bg='#1e1e1e',"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 93,
+      "context": "bg='#1e1e1e',"
+    },
+    {
+      "hex": "#888888",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 104,
+      "context": "fg='#888888',"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 105,
+      "context": "bg='#1e1e1e',"
+    },
+    {
+      "hex": "#2d2d2d",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 114,
+      "context": "bg='#2d2d2d',"
+    },
+    {
+      "hex": "#00ff00",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 115,
+      "context": "fg='#00ff00',"
+    },
+    {
+      "hex": "#3d3d3d",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 118,
+      "context": "selectbackground='#3d3d3d'"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 122,
+      "context": "actions_frame = tk.Frame(self, bg='#1e1e1e')"
+    },
+    {
+      "hex": "#1a5f1a",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 129,
+      "context": "bg='#1a5f1a',"
+    },
+    {
+      "hex": "#5f1a1a",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 143,
+      "context": "bg='#5f1a1a',"
+    },
+    {
+      "hex": "#888888",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 161,
+      "context": "self._update_label('ollama_status', '⭕ No configurado', '#888888')"
+    },
+    {
+      "hex": "#00ff00",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 166,
+      "context": "self._update_label('ollama_status', '🟢 Conectado', '#00ff00')"
+    },
+    {
+      "hex": "#ff6b6b",
+      "file": "app\\ui\\components\\ai_stats_panel.py",
+      "line": 168,
+      "context": "self._update_label('ollama_status', '🔴 Desconectado (fallback)', '#ff6b6b')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 63,
+      "context": "main_frame = tk.Frame(self.dialog, bg='#1e1e2e', padx=get_spacing(\"xl\"), pady=ge"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 67,
+      "context": "header_frame = tk.Frame(main_frame, bg='#1e1e2e')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 77,
+      "context": "bg='#1e1e2e', fg='white')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 94,
+      "context": "type_frame = tk.Frame(main_frame, bg='#1e1e2e')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 98,
+      "context": "font=get_font(\"m\"), bg='#1e1e2e', fg='#a0a0a0')"
+    },
+    {
+      "hex": "#a0a0a0",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 98,
+      "context": "font=get_font(\"m\"), bg='#1e1e2e', fg='#a0a0a0')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 108,
+      "context": "font=get_font(\"l\", \"bold\"), bg='#1e1e2e', fg='white')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 112,
+      "context": "button_frame = tk.Frame(main_frame, bg='#1e1e2e')"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 138,
+      "context": "bg='#8b5cf6', fg='white', **btn_style,"
+    },
+    {
+      "hex": "#6b7280",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 144,
+      "context": "bg='#6b7280', fg='white', **btn_style,"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 151,
+      "context": "variable=remember_var, bg='#1e1e2e', fg='#a0a0a0',"
+    },
+    {
+      "hex": "#a0a0a0",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 151,
+      "context": "variable=remember_var, bg='#1e1e2e', fg='#a0a0a0',"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 152,
+      "context": "selectcolor='#1e1e2e', activebackground='#1e1e2e')"
+    },
+    {
+      "hex": "#1e1e2e",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 152,
+      "context": "selectcolor='#1e1e2e', activebackground='#1e1e2e')"
+    },
+    {
+      "hex": "#2d2d3d",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 160,
+      "context": "frame = tk.Frame(parent, bg='#2d2d3d', padx=get_spacing(\"m\"), pady=get_spacing(\""
+    },
+    {
+      "hex": "#2d2d3d",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 163,
+      "context": "bg='#2d2d3d', fg=color)"
+    },
+    {
+      "hex": "#2d2d3d",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 168,
+      "context": "row = tk.Frame(frame, bg='#2d2d3d')"
+    },
+    {
+      "hex": "#2d2d3d",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 172,
+      "context": "bg='#2d2d3d', fg='#a0a0a0')"
+    },
+    {
+      "hex": "#a0a0a0",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 172,
+      "context": "bg='#2d2d3d', fg='#a0a0a0')"
+    },
+    {
+      "hex": "#2d2d3d",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 176,
+      "context": "bg='#2d2d3d', fg='white')"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 231,
+      "context": "frame = tk.Frame(notification, bg='#f59e0b', padx=get_spacing(\"l\"), pady=get_spa"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 236,
+      "context": "bg='#f59e0b', fg='white')"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 244,
+      "context": "bg='#f59e0b', fg='white', font=get_font(\"s\"),"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\components\\notifications.py",
+      "line": 40,
+      "context": "'success': {'bg': '#10b981', 'fg': 'white', 'icon': '✓'},"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\ui\\components\\notifications.py",
+      "line": 41,
+      "context": "'error': {'bg': '#ef4444', 'fg': 'white', 'icon': '✕'},"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\components\\notifications.py",
+      "line": 42,
+      "context": "'warning': {'bg': '#f59e0b', 'fg': 'white', 'icon': '⚠'},"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\components\\notifications.py",
+      "line": 43,
+      "context": "'info': {'bg': '#3b82f6', 'fg': 'white', 'icon': 'ℹ'}"
+    },
+    {
+      "hex": "#2b2b2b",
+      "file": "app\\ui\\components\\progress_panel.py",
+      "line": 201,
+      "context": "canvas = tk.Canvas(self, highlightthickness=0, bg='#2b2b2b')"
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 63,
+      "context": "bg_color = \"#1e1e1e\" if is_dark else \"#f5f5f5\""
+    },
+    {
+      "hex": "#f5f5f5",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 63,
+      "context": "bg_color = \"#1e1e1e\" if is_dark else \"#f5f5f5\""
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 64,
+      "context": "fg_color = \"#ffffff\" if is_dark else \"#1e1e1e\""
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 64,
+      "context": "fg_color = \"#ffffff\" if is_dark else \"#1e1e1e\""
+    },
+    {
+      "hex": "#1e1e1e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 71,
+      "context": "self.editor_bg = \"#1e1e1e\""
+    },
+    {
+      "hex": "#d4d4d4",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 72,
+      "context": "self.editor_fg = \"#d4d4d4\""
+    },
+    {
+      "hex": "#ff6b6b",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 73,
+      "context": "self.editor_error_fg = \"#ff6b6b\""
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 74,
+      "context": "self.editor_valid_fg = \"#10b981\""
+    },
+    {
+      "hex": "#252526",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 128,
+      "context": "bg=\"#252526\","
+    },
+    {
+      "hex": "#cccccc",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 129,
+      "context": "fg=\"#cccccc\","
+    },
+    {
+      "hex": "#3c3c3c",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 130,
+      "context": "selectbackground=\"#3c3c3c\","
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 131,
+      "context": "selectforeground=\"#ffffff\","
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 162,
+      "context": "insertbackground=\"#ffffff\","
+    },
+    {
+      "hex": "#264f78",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 163,
+      "context": "selectbackground=\"#264f78\","
+    },
+    {
+      "hex": "#666666",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 208,
+      "context": "foreground=\"#666666\""
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 225,
+      "context": "\"colors\": {\"accent\": \"#8b5cf6\", \"bg_secondary\": \"#1e1e3f\"},"
+    },
+    {
+      "hex": "#1e1e3f",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 225,
+      "context": "\"colors\": {\"accent\": \"#8b5cf6\", \"bg_secondary\": \"#1e1e3f\"},"
+    },
+    {
+      "hex": "#6366f1",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 231,
+      "context": "\"colors\": {\"accent\": \"#6366f1\", \"bg_secondary\": \"#f0f4ff\"},"
+    },
+    {
+      "hex": "#f0f4ff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 231,
+      "context": "\"colors\": {\"accent\": \"#6366f1\", \"bg_secondary\": \"#f0f4ff\"},"
+    },
+    {
+      "hex": "#a855f7",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 237,
+      "context": "\"colors\": {\"accent\": \"#a855f7\", \"bg_secondary\": \"#1e1b4b\", \"info\": \"#c084fc\"},"
+    },
+    {
+      "hex": "#1e1b4b",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 237,
+      "context": "\"colors\": {\"accent\": \"#a855f7\", \"bg_secondary\": \"#1e1b4b\", \"info\": \"#c084fc\"},"
+    },
+    {
+      "hex": "#c084fc",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 237,
+      "context": "\"colors\": {\"accent\": \"#a855f7\", \"bg_secondary\": \"#1e1b4b\", \"info\": \"#c084fc\"},"
+    },
+    {
+      "hex": "#0ea5e9",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 243,
+      "context": "\"colors\": {\"accent\": \"#0ea5e9\", \"bg_secondary\": \"#0c4a6e\", \"info\": \"#38bdf8\"},"
+    },
+    {
+      "hex": "#0c4a6e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 243,
+      "context": "\"colors\": {\"accent\": \"#0ea5e9\", \"bg_secondary\": \"#0c4a6e\", \"info\": \"#38bdf8\"},"
+    },
+    {
+      "hex": "#38bdf8",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 243,
+      "context": "\"colors\": {\"accent\": \"#0ea5e9\", \"bg_secondary\": \"#0c4a6e\", \"info\": \"#38bdf8\"},"
+    },
+    {
+      "hex": "#22c55e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 249,
+      "context": "\"colors\": {\"accent\": \"#22c55e\", \"bg_secondary\": \"#14532d\", \"success\": \"#4ade80\"}"
+    },
+    {
+      "hex": "#14532d",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 249,
+      "context": "\"colors\": {\"accent\": \"#22c55e\", \"bg_secondary\": \"#14532d\", \"success\": \"#4ade80\"}"
+    },
+    {
+      "hex": "#4ade80",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 249,
+      "context": "\"colors\": {\"accent\": \"#22c55e\", \"bg_secondary\": \"#14532d\", \"success\": \"#4ade80\"}"
+    },
+    {
+      "hex": "#f97316",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 255,
+      "context": "\"colors\": {\"accent\": \"#f97316\", \"bg_secondary\": \"#7c2d12\", \"warning\": \"#fb923c\"}"
+    },
+    {
+      "hex": "#7c2d12",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 255,
+      "context": "\"colors\": {\"accent\": \"#f97316\", \"bg_secondary\": \"#7c2d12\", \"warning\": \"#fb923c\"}"
+    },
+    {
+      "hex": "#fb923c",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 255,
+      "context": "\"colors\": {\"accent\": \"#f97316\", \"bg_secondary\": \"#7c2d12\", \"warning\": \"#fb923c\"}"
+    },
+    {
+      "hex": "#f43f5e",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 261,
+      "context": "\"colors\": {\"accent\": \"#f43f5e\", \"bg_secondary\": \"#881337\", \"danger\": \"#fb7185\"},"
+    },
+    {
+      "hex": "#881337",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 261,
+      "context": "\"colors\": {\"accent\": \"#f43f5e\", \"bg_secondary\": \"#881337\", \"danger\": \"#fb7185\"},"
+    },
+    {
+      "hex": "#fb7185",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 261,
+      "context": "\"colors\": {\"accent\": \"#f43f5e\", \"bg_secondary\": \"#881337\", \"danger\": \"#fb7185\"},"
+    },
+    {
+      "hex": "#18181b",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 267,
+      "context": "\"colors\": {\"accent\": \"#18181b\", \"bg_secondary\": \"#ffffff\"},"
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 267,
+      "context": "\"colors\": {\"accent\": \"#18181b\", \"bg_secondary\": \"#ffffff\"},"
+    },
+    {
+      "hex": "#1e40af",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 273,
+      "context": "\"colors\": {\"accent\": \"#1e40af\", \"bg_secondary\": \"#eff6ff\", \"info\": \"#3b82f6\"},"
+    },
+    {
+      "hex": "#eff6ff",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 273,
+      "context": "\"colors\": {\"accent\": \"#1e40af\", \"bg_secondary\": \"#eff6ff\", \"info\": \"#3b82f6\"},"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 273,
+      "context": "\"colors\": {\"accent\": \"#1e40af\", \"bg_secondary\": \"#eff6ff\", \"info\": \"#3b82f6\"},"
+    },
+    {
+      "hex": "#888888",
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 529,
+      "context": "color = \"#888888\""
+    },
+    {
+      "hex": "#ffffe0",
+      "file": "app\\ui\\components\\tooltips.py",
+      "line": 38,
+      "context": "bg_color = \"#ffffe0\""
+    },
+    {
+      "hex": "#000000",
+      "file": "app\\ui\\components\\tooltips.py",
+      "line": 39,
+      "context": "fg_color = \"#000000\""
+    },
+    {
+      "hex": "#f5f5f5",
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 84,
+      "context": "wrap=tk.WORD, state=tk.DISABLED, bg=\"#f5f5f5\")"
+    },
+    {
+      "hex": "#f0f0f0",
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 93,
+      "context": "wrap=tk.WORD, state=tk.DISABLED, bg=\"#f0f0f0\")"
+    },
+    {
+      "hex": "#f9f9f9",
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 142,
+      "context": "state=tk.DISABLED, bg=\"#f9f9f9\")"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 89,
+      "context": "self.result_keywords_lbl = ttk.Label(result_grid, text=\"--\", font=get_font(\"s\"),"
+    },
+    {
+      "hex": "#000000",
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 195,
+      "context": "self.result_action_lbl.config(foreground=color_map.get(score_result.recommended_"
+    },
+    {
+      "hex": "#000000",
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 219,
+      "context": "self.result_action_lbl.config(text=\"--\", foreground=\"#000000\")"
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 510,
+      "context": "bar_canvas = tk.Canvas(row_frame, height=20, width=300, bg=\"#f1f5f9\", highlightt"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 107,
+      "context": "font=get_font(\"m\", \"bold\"), foreground=\"#8b5cf6\""
+    },
+    {
+      "hex": "#334155",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 85,
+      "context": "self.drop_frame.config(bg=\"#334155\" if self.current_theme == \"dark\" else \"#e0f2f"
+    },
+    {
+      "hex": "#e0f2fe",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 85,
+      "context": "self.drop_frame.config(bg=\"#334155\" if self.current_theme == \"dark\" else \"#e0f2f"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 96,
+      "context": "self.drop_frame.config(bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#f8faf"
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 96,
+      "context": "self.drop_frame.config(bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#f8faf"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 354,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 362,
+      "context": "bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#ffffff\","
+    },
+    {
+      "hex": "#ffffff",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 362,
+      "context": "bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#ffffff\","
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 363,
+      "context": "fg=\"#f1f5f9\" if self.current_theme == \"dark\" else \"#0f172a\","
+    },
+    {
+      "hex": "#0f172a",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 363,
+      "context": "fg=\"#f1f5f9\" if self.current_theme == \"dark\" else \"#0f172a\","
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 364,
+      "context": "selectbackground=\"#3b82f6\","
+    },
+    {
+      "hex": "#334155",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 368,
+      "context": "highlightbackground=\"#334155\" if self.current_theme == \"dark\" else \"#e2e8f0\","
+    },
+    {
+      "hex": "#e2e8f0",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 368,
+      "context": "highlightbackground=\"#334155\" if self.current_theme == \"dark\" else \"#e2e8f0\","
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 411,
+      "context": "foreground=\"#3b82f6\""
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 418,
+      "context": "foreground=\"#8b5cf6\""
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 425,
+      "context": "foreground=\"#10b981\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 435,
+      "context": "fg=\"#94a3b8\","
+    },
+    {
+      "hex": "#1e293b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 436,
+      "context": "bg=\"#1e293b\""
+    },
+    {
+      "hex": "#22c55e",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 446,
+      "context": "self.queue_intel_status.config(text=f\"✅ Coordinator inicializado - {total_module"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 448,
+      "context": "self.queue_intel_status.config(text=f\"⚠️ Coordinator no disponible: {str(e)[:50]"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1413,
+      "context": "self.cc_indicator_label.config(foreground=\"#ef4444\")"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1419,
+      "context": "self.cc_indicator_label.config(foreground=\"#f59e0b\")"
+    },
+    {
+      "hex": "#22c55e",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1427,
+      "context": "self.cc_indicator_label.config(foreground=\"#22c55e\")"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1430,
+      "context": "self.cc_indicator_label.config(foreground=\"#94a3b8\")"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1443,
+      "context": "self.root.after(0, lambda: self.cc_indicator_label.config(foreground=\"#f59e0b\"))"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 197,
+      "context": "self.active_profile_label = ttk.Label(profiles_frame, text=\"\", font=(\"Segoe UI\","
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 266,
+      "context": "self.stat_channels = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bold\""
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 271,
+      "context": "self.stat_total_videos = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"b"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 276,
+      "context": "self.stat_pending = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bold\")"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 281,
+      "context": "self.stat_completed = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bold"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 286,
+      "context": "self.stat_failed = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bold\"),"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 291,
+      "context": "self.stat_duplicates = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bol"
+    },
+    {
+      "hex": "#8b5cf6",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 296,
+      "context": "self.stat_duplicate_rate = ttk.Label(stats_grid, text=\"0%\", font=(\"Segoe UI\", 9,"
+    },
+    {
+      "hex": "#0a0e1a",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 358,
+      "context": "bg=\"#0a0e1a\" if self.current_theme == \"dark\" else \"#f8fafc\","
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 358,
+      "context": "bg=\"#0a0e1a\" if self.current_theme == \"dark\" else \"#f8fafc\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 359,
+      "context": "fg=\"#10b981\" if self.current_theme == \"dark\" else \"#1e293b\","
+    },
+    {
+      "hex": "#1e293b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 359,
+      "context": "fg=\"#10b981\" if self.current_theme == \"dark\" else \"#1e293b\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 885,
+      "context": "self.monitor_status_label.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 898,
+      "context": "self.monitor_status_label.config(text=\"⚫ Detenido\", foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 947,
+      "context": "self.monitor_status_label.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 951,
+      "context": "self.monitor_status_label.config(text=\"⚫ Detenido\", foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 971,
+      "context": "\"info\": \"#10b981\","
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 972,
+      "context": "\"warning\": \"#f59e0b\","
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 973,
+      "context": "\"error\": \"#ef4444\""
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 1122,
+      "context": "status_color = \"#10b981\""
+    },
+    {
+      "hex": "#ef4444",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 1125,
+      "context": "status_color = \"#ef4444\""
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 1224,
+      "context": "self.active_profile_label.config(text=f\"⭐ Perfil activo: {profile['name']}\", for"
+    },
+    {
+      "hex": "#64748b",
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 1226,
+      "context": "self.active_profile_label.config(text=f\"Perfil: {profile['name']} (inactivo)\", f"
+    },
+    {
+      "hex": "#2d1f4a",
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 216,
+      "context": "self.search_tree.tag_configure(\"investigacion\", background=\"#2d1f4a\", foreground"
+    },
+    {
+      "hex": "#a78bfa",
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 216,
+      "context": "self.search_tree.tag_configure(\"investigacion\", background=\"#2d1f4a\", foreground"
+    },
+    {
+      "hex": "#0f172a",
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 223,
+      "context": "self.search_tree.tag_configure(\"evenrow\", background=\"#0f172a\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 22,
+      "context": "super().__init__(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 46,
+      "context": "section = ctk.CTkFrame(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 151,
+      "context": "section = ctk.CTkFrame(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 218,
+      "context": "section = ctk.CTkFrame(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 387,
+      "context": "section = ctk.CTkFrame(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 550,
+      "context": "section = ctk.CTkFrame(parent, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 563,
+      "context": "btn_frame = ctk.CTkFrame(section, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#2B2B2B",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 578,
+      "context": "btn_frame2 = ctk.CTkFrame(section, fg_color=\"#2B2B2B\")"
+    },
+    {
+      "hex": "#10b981",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 662,
+      "context": "fg_color=\"#10b981\","
+    },
+    {
+      "hex": "#059669",
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 663,
+      "context": "hover_color=\"#059669\""
+    },
+    {
+      "hex": "#1a1a2e",
+      "file": "gui_app.py",
+      "line": 511,
+      "context": "self.window.configure(bg=\"#1a1a2e\")"
+    },
+    {
+      "hex": "#1a1a2e",
+      "file": "gui_app.py",
+      "line": 521,
+      "context": "bg=\"#1a1a2e\","
+    },
+    {
+      "hex": "#00d4ff",
+      "file": "gui_app.py",
+      "line": 522,
+      "context": "fg=\"#00d4ff\""
+    },
+    {
+      "hex": "#1a1a2e",
+      "file": "gui_app.py",
+      "line": 530,
+      "context": "bg=\"#1a1a2e\","
+    },
+    {
+      "hex": "#888888",
+      "file": "gui_app.py",
+      "line": 531,
+      "context": "fg=\"#888888\""
+    },
+    {
+      "hex": "#1a1a2e",
+      "file": "gui_app.py",
+      "line": 539,
+      "context": "bg=\"#1a1a2e\","
+    },
+    {
+      "hex": "#aaaaaa",
+      "file": "gui_app.py",
+      "line": 540,
+      "context": "fg=\"#aaaaaa\""
+    },
+    {
+      "hex": "#1a1a2e",
+      "file": "gui_app.py",
+      "line": 555,
+      "context": "bg=\"#1a1a2e\","
+    },
+    {
+      "hex": "#00d4ff",
+      "file": "gui_app.py",
+      "line": 556,
+      "context": "fg=\"#00d4ff\""
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 3020,
+      "context": "ai_output = scrolledtext.ScrolledText(tab_ai, wrap=tk.WORD, font=(\"Segoe UI\", 10"
+    },
+    {
+      "hex": "#38bdf8",
+      "file": "gui_app.py",
+      "line": 3020,
+      "context": "ai_output = scrolledtext.ScrolledText(tab_ai, wrap=tk.WORD, font=(\"Segoe UI\", 10"
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 3424,
+      "context": "bg_color = \"#0f172a\""
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 3425,
+      "context": "bg_secondary = \"#1e293b\""
+    },
+    {
+      "hex": "#334155",
+      "file": "gui_app.py",
+      "line": 3426,
+      "context": "bg_tertiary = \"#334155\""
+    },
+    {
+      "hex": "#2dd4bf",
+      "file": "gui_app.py",
+      "line": 3427,
+      "context": "accent_color = \"#2dd4bf\""
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 3428,
+      "context": "fg_color = \"#f8fafc\""
+    },
+    {
+      "hex": "#0a0e1a",
+      "file": "gui_app.py",
+      "line": 3430,
+      "context": "bg_color = \"#0a0e1a\" if is_dark else \"#f8fafc\""
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 3430,
+      "context": "bg_color = \"#0a0e1a\" if is_dark else \"#f8fafc\""
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 3431,
+      "context": "bg_secondary = \"#1e293b\" if is_dark else \"#ffffff\""
+    },
+    {
+      "hex": "#ffffff",
+      "file": "gui_app.py",
+      "line": 3431,
+      "context": "bg_secondary = \"#1e293b\" if is_dark else \"#ffffff\""
+    },
+    {
+      "hex": "#334155",
+      "file": "gui_app.py",
+      "line": 3432,
+      "context": "bg_tertiary = \"#334155\" if is_dark else \"#e2e8f0\""
+    },
+    {
+      "hex": "#e2e8f0",
+      "file": "gui_app.py",
+      "line": 3432,
+      "context": "bg_tertiary = \"#334155\" if is_dark else \"#e2e8f0\""
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 3433,
+      "context": "accent_color = \"#3b82f6\""
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "gui_app.py",
+      "line": 3434,
+      "context": "fg_color = \"#f1f5f9\" if is_dark else \"#0f172a\""
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 3434,
+      "context": "fg_color = \"#f1f5f9\" if is_dark else \"#0f172a\""
+    },
+    {
+      "hex": "#cbd5e1",
+      "file": "gui_app.py",
+      "line": 3435,
+      "context": "fg_secondary = \"#cbd5e1\" if is_dark else \"#475569\""
+    },
+    {
+      "hex": "#475569",
+      "file": "gui_app.py",
+      "line": 3435,
+      "context": "fg_secondary = \"#cbd5e1\" if is_dark else \"#475569\""
+    },
+    {
+      "hex": "#cbd5e1",
+      "file": "gui_app.py",
+      "line": 3436,
+      "context": "fg_muted = \"#cbd5e1\" if (is_dark and is_teal) else \"#94a3b8\" if is_dark else \"#6"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 3436,
+      "context": "fg_muted = \"#cbd5e1\" if (is_dark and is_teal) else \"#94a3b8\" if is_dark else \"#6"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 3436,
+      "context": "fg_muted = \"#cbd5e1\" if (is_dark and is_teal) else \"#94a3b8\" if is_dark else \"#6"
+    },
+    {
+      "hex": "#2563eb",
+      "file": "gui_app.py",
+      "line": 3451,
+      "context": "accent_hover = \"#2563eb\" if not is_teal else \"#14b8a6\""
+    },
+    {
+      "hex": "#14b8a6",
+      "file": "gui_app.py",
+      "line": 3451,
+      "context": "accent_hover = \"#2563eb\" if not is_teal else \"#14b8a6\""
+    },
+    {
+      "hex": "#60a5fa",
+      "file": "gui_app.py",
+      "line": 3452,
+      "context": "accent_light = \"#60a5fa\""
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 3453,
+      "context": "success_color = \"#10b981\""
+    },
+    {
+      "hex": "#059669",
+      "file": "gui_app.py",
+      "line": 3454,
+      "context": "success_hover = \"#059669\""
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 3455,
+      "context": "warning_color = \"#f59e0b\""
+    },
+    {
+      "hex": "#d97706",
+      "file": "gui_app.py",
+      "line": 3456,
+      "context": "warning_hover = \"#d97706\""
+    },
+    {
+      "hex": "#ef4444",
+      "file": "gui_app.py",
+      "line": 3457,
+      "context": "danger_color = \"#ef4444\""
+    },
+    {
+      "hex": "#dc2626",
+      "file": "gui_app.py",
+      "line": 3458,
+      "context": "danger_hover = \"#dc2626\""
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "gui_app.py",
+      "line": 3459,
+      "context": "info_color = \"#06b6d4\""
+    },
+    {
+      "hex": "#a855f7",
+      "file": "gui_app.py",
+      "line": 3460,
+      "context": "purple_color = \"#a855f7\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 3488,
+      "context": "self.style.configure(\"Nav.TLabel\", background=bg_secondary, foreground=\"#94a3b8\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 3903,
+      "context": "foreground=\"#94a3b8\""
+    },
+    {
+      "hex": "#020617",
+      "file": "gui_app.py",
+      "line": 4017,
+      "context": "bg=\"#020617\" if self.current_theme in [\"darkly\", \"cyborg\", \"dark\"] else \"#ffffff"
+    },
+    {
+      "hex": "#ffffff",
+      "file": "gui_app.py",
+      "line": 4017,
+      "context": "bg=\"#020617\" if self.current_theme in [\"darkly\", \"cyborg\", \"dark\"] else \"#ffffff"
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 4018,
+      "context": "fg=\"#10b981\" if self.current_theme in [\"darkly\", \"cyborg\", \"dark\"] else \"#1e293b"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 4018,
+      "context": "fg=\"#10b981\" if self.current_theme in [\"darkly\", \"cyborg\", \"dark\"] else \"#1e293b"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4043,
+      "context": "font=(\"Inter\", 9, \"bold\"), foreground=\"#f59e0b\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4048,
+      "context": "font=(\"Inter\", 9), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 4052,
+      "context": "self.progress_percent_label = ttk.Label(status_bar, text=\"0%\", font=(\"Inter\", 9,"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4058,
+      "context": "self.version_label = ttk.Label(status_bar, text=\"v3.4.6-ELITE\", font=(\"Inter\", 8"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4059,
+      "context": "self.version_label = ttk.Label(status_bar, text=\"v3.4.7-ELITE\", font=(\"Inter\", 8"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4068,
+      "context": "self.tcltk_label = ttk.Label(status_bar, text=tcltk_text, font=(\"Inter\", 8), for"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4080,
+      "context": "font=(\"Inter\", 8), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4084,
+      "context": "font=(\"Inter\", 8), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4088,
+      "context": "font=(\"Inter\", 8), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4092,
+      "context": "font=(\"Inter\", 8), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4096,
+      "context": "font=(\"Inter\", 8), foreground=\"#f59e0b\")"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "gui_app.py",
+      "line": 4100,
+      "context": "font=(\"Inter\", 8), foreground=\"#ef4444\")"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 4253,
+      "context": "bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#f0fdf4\","
+    },
+    {
+      "hex": "#f0fdf4",
+      "file": "gui_app.py",
+      "line": 4253,
+      "context": "bg=\"#1e293b\" if self.current_theme == \"dark\" else \"#f0fdf4\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 4254,
+      "context": "fg=\"#10b981\" if self.current_theme == \"dark\" else \"#166534\","
+    },
+    {
+      "hex": "#166534",
+      "file": "gui_app.py",
+      "line": 4254,
+      "context": "fg=\"#10b981\" if self.current_theme == \"dark\" else \"#166534\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 4256,
+      "context": "highlightbackground=\"#10b981\" if self.current_theme == \"dark\" else \"#22c55e\")"
+    },
+    {
+      "hex": "#22c55e",
+      "file": "gui_app.py",
+      "line": 4256,
+      "context": "highlightbackground=\"#10b981\" if self.current_theme == \"dark\" else \"#22c55e\")"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4267,
+      "context": "font=(\"Segoe UI\", 9, \"bold\"), foreground=\"#f59e0b\").pack(side=tk.RIGHT, padx=10)"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4454,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4460,
+      "context": "foreground=\"#f59e0b\", font=(\"Inter\", 11)).pack(pady=40)"
+    },
+    {
+      "hex": "#020617",
+      "file": "gui_app.py",
+      "line": 4488,
+      "context": "bg=\"#020617\" if self.current_theme == \"dark\" else \"white\","
+    },
+    {
+      "hex": "#34d399",
+      "file": "gui_app.py",
+      "line": 4489,
+      "context": "fg=\"#34d399\" if self.current_theme == \"dark\" else \"#1e293b\")"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 4489,
+      "context": "fg=\"#34d399\" if self.current_theme == \"dark\" else \"#1e293b\")"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 4523,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4572,
+      "context": "ttk.Label(title_frame, textvariable=self.search_stats_var, font=(\"Segoe UI\", 9),"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 4616,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4643,
+      "context": "ttk.Label(sidebar_frame, text=\"Desde (YYYY-MM)\", font=(\"Segoe UI\", 8), foregroun"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4645,
+      "context": "ttk.Label(sidebar_frame, text=\"Hasta (YYYY-MM)\", font=(\"Segoe UI\", 8), foregroun"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 4716,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 4719,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 4726,
+      "context": "font=(\"Segoe UI\", 9), bg=\"#f8fafc\", borderwidth=0, state=tk.DISABLED)"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 5423,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 5567,
+      "context": "bg=\"#f8fafc\", borderwidth=1, relief=tk.FLAT)"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 5583,
+      "context": "self.pending_stat_lbl = ttk.Label(footer, text=\"Consultando base de datos...\", f"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 5596,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 5605,
+      "context": "foreground=\"#f59e0b\", font=(\"Inter\", 11)).pack(pady=40)"
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 6170,
+      "context": "return \"#f8fafc\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 6188,
+      "context": "return design_tokens.COLORS.get(color_key, \"#94a3b8\") if DESIGN_SYSTEM_AVAILABLE"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 6188,
+      "context": "return design_tokens.COLORS.get(color_key, \"#94a3b8\") if DESIGN_SYSTEM_AVAILABLE"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 6738,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 6758,
+      "context": "\"#3b82f6\": \"primary\","
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 6759,
+      "context": "\"#10b981\": \"success\","
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 6760,
+      "context": "\"#f59e0b\": \"warning\","
+    },
+    {
+      "hex": "#ef4444",
+      "file": "gui_app.py",
+      "line": 6761,
+      "context": "\"#ef4444\": \"error\","
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "gui_app.py",
+      "line": 6762,
+      "context": "\"#06b6d4\": \"info\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 6775,
+      "context": "ttk.Label(header, text=title, font=(\"Segoe UI\", 9), foreground=\"#94a3b8\").pack(s"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 6785,
+      "context": "create_stat_card(stats_frame, \"Total Canales\", self.stat_total_channels, \"📺\", \"#"
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 6786,
+      "context": "create_stat_card(stats_frame, \"Activos\", self.stat_active_channels, \"✅\", \"#10b98"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 6787,
+      "context": "create_stat_card(stats_frame, \"Videos Pendientes\", self.stat_pending_videos, \"⏳\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 6793,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\").pack(padx=10, pady=(10, 5))"
+    },
+    {
+      "hex": "#06b6d4",
+      "file": "gui_app.py",
+      "line": 6795,
+      "context": "font=(\"Segoe UI\", 11, \"bold\"), foreground=\"#06b6d4\").pack(padx=10, pady=(0, 10))"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 6800,
+      "context": "ttk.Label(errors_frame, text=\"❌ Errores Metadata\", font=(\"Segoe UI\", 9), foregro"
+    },
+    {
+      "hex": "#ef4444",
+      "file": "gui_app.py",
+      "line": 6801,
+      "context": "ttk.Label(errors_frame, textvariable=self.stat_monitor_errors, font=(\"Segoe UI\","
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 7093,
+      "context": "ttk.Label(filter_panel, text=\"(Separadas por coma)\", font=(\"Segoe UI\", 8), foreg"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 7099,
+      "context": "ttk.Label(filter_panel, text=\"(Palabras que descartar automáticamente)\", font=(\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 7122,
+      "context": "font=(\"Segoe UI\", 8), foreground=\"#94a3b8\")"
+    },
+    {
+      "hex": "#a855f7",
+      "file": "gui_app.py",
+      "line": 7152,
+      "context": "color = \"#a855f7\" if self.current_theme == \"dark\" else \"#9333ea\""
+    },
+    {
+      "hex": "#9333ea",
+      "file": "gui_app.py",
+      "line": 7152,
+      "context": "color = \"#a855f7\" if self.current_theme == \"dark\" else \"#9333ea\""
+    },
+    {
+      "hex": "#4c1d95",
+      "file": "gui_app.py",
+      "line": 7178,
+      "context": "self.channel_drop_canvas.config(bg=\"#4c1d95\" if self.current_theme == \"dark\" els"
+    },
+    {
+      "hex": "#f3e8ff",
+      "file": "gui_app.py",
+      "line": 7178,
+      "context": "self.channel_drop_canvas.config(bg=\"#4c1d95\" if self.current_theme == \"dark\" els"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 7193,
+      "context": "self.channel_drop_canvas.config(bg=\"#1e293b\" if self.current_theme == \"dark\" els"
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 7193,
+      "context": "self.channel_drop_canvas.config(bg=\"#1e293b\" if self.current_theme == \"dark\" els"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 7693,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 7708,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 7716,
+      "context": "card_bg = \"#1e293b\" if is_dark else \"#ffffff\""
+    },
+    {
+      "hex": "#ffffff",
+      "file": "gui_app.py",
+      "line": 7716,
+      "context": "card_bg = \"#1e293b\" if is_dark else \"#ffffff\""
+    },
+    {
+      "hex": "#334155",
+      "file": "gui_app.py",
+      "line": 7717,
+      "context": "border_color = \"#334155\" if is_dark else \"#e2e8f0\""
+    },
+    {
+      "hex": "#e2e8f0",
+      "file": "gui_app.py",
+      "line": 7717,
+      "context": "border_color = \"#334155\" if is_dark else \"#e2e8f0\""
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "gui_app.py",
+      "line": 7718,
+      "context": "text_fg = \"#f1f5f9\" if is_dark else \"#0f172a\""
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 7718,
+      "context": "text_fg = \"#f1f5f9\" if is_dark else \"#0f172a\""
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 7719,
+      "context": "muted_fg = \"#94a3b8\" if is_dark else \"#64748b\""
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 7719,
+      "context": "muted_fg = \"#94a3b8\" if is_dark else \"#64748b\""
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 8879,
+      "context": "justify=tk.CENTER, foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#0a0e1a",
+      "file": "gui_app.py",
+      "line": 9597,
+      "context": "bg_color = \"#0a0e1a\" if theme == \"dark\" else \"#f8fafc\""
+    },
+    {
+      "hex": "#f8fafc",
+      "file": "gui_app.py",
+      "line": 9597,
+      "context": "bg_color = \"#0a0e1a\" if theme == \"dark\" else \"#f8fafc\""
+    },
+    {
+      "hex": "#f1f5f9",
+      "file": "gui_app.py",
+      "line": 9598,
+      "context": "fg_color = \"#f1f5f9\" if theme == \"dark\" else \"#0f172a\""
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 9598,
+      "context": "fg_color = \"#f1f5f9\" if theme == \"dark\" else \"#0f172a\""
+    },
+    {
+      "hex": "#60a5fa",
+      "file": "gui_app.py",
+      "line": 9604,
+      "context": "self.style.configure(\"Header.TLabel\", foreground=\"#60a5fa\" if theme == \"dark\" el"
+    },
+    {
+      "hex": "#2563eb",
+      "file": "gui_app.py",
+      "line": 9604,
+      "context": "self.style.configure(\"Header.TLabel\", foreground=\"#60a5fa\" if theme == \"dark\" el"
+    },
+    {
+      "hex": "#1c1c1c",
+      "file": "gui_app.py",
+      "line": 9780,
+      "context": "bg_color = \"#1c1c1c\" if theme == \"dark\" else \"#f0f0f0\""
+    },
+    {
+      "hex": "#f0f0f0",
+      "file": "gui_app.py",
+      "line": 9780,
+      "context": "bg_color = \"#1c1c1c\" if theme == \"dark\" else \"#f0f0f0\""
+    },
+    {
+      "hex": "#ffffff",
+      "file": "gui_app.py",
+      "line": 9781,
+      "context": "fg_color = \"#ffffff\" if theme == \"dark\" else \"#2c3e50\""
+    },
+    {
+      "hex": "#2c3e50",
+      "file": "gui_app.py",
+      "line": 9781,
+      "context": "fg_color = \"#ffffff\" if theme == \"dark\" else \"#2c3e50\""
+    },
+    {
+      "hex": "#3498db",
+      "file": "gui_app.py",
+      "line": 9785,
+      "context": "self.style.configure(\"Header.TLabel\", foreground=\"#3498db\" if theme == \"dark\" el"
+    },
+    {
+      "hex": "#2c3e50",
+      "file": "gui_app.py",
+      "line": 9785,
+      "context": "self.style.configure(\"Header.TLabel\", foreground=\"#3498db\" if theme == \"dark\" el"
+    },
+    {
+      "hex": "#f59e0b",
+      "file": "gui_app.py",
+      "line": 10155,
+      "context": "font=(\"Inter\", 11), foreground=\"#f59e0b\").pack(pady=40)"
+    },
+    {
+      "hex": "#94a3b8",
+      "file": "gui_app.py",
+      "line": 10170,
+      "context": "font=(\"Segoe UI\", 10), foreground=\"#94a3b8\").pack(side=tk.LEFT, padx=(12, 0))"
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 10261,
+      "context": "status_lbl.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 10516,
+      "context": "listbox = tk.Listbox(frame, font=(\"Segoe UI\", 10), selectbackground=\"#3b82f6\","
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 10532,
+      "context": "listbox.itemconfig(0, foreground=\"#64748b\")"
+    },
+    {
+      "hex": "#1e293b",
+      "file": "gui_app.py",
+      "line": 10615,
+      "context": "win.configure(bg=\"#1e293b\")"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 10644,
+      "context": "foreground=\"#3b82f6\").pack(anchor=tk.W, pady=(0, 5))"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 10650,
+      "context": "foreground=\"#64748b\").pack(anchor=tk.W)"
+    },
+    {
+      "hex": "#3b82f6",
+      "file": "gui_app.py",
+      "line": 10732,
+      "context": "foreground=\"#3b82f6\")"
+    },
+    {
+      "hex": "#64748b",
+      "file": "gui_app.py",
+      "line": 10735,
+      "context": "font=(\"Segoe UI\", 9), foreground=\"#64748b\").pack()"
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 10744,
+      "context": "bg=\"#0f172a\", fg=\"#10b981\", relief=tk.FLAT, borderwidth=0)"
+    },
+    {
+      "hex": "#10b981",
+      "file": "gui_app.py",
+      "line": 10744,
+      "context": "bg=\"#0f172a\", fg=\"#10b981\", relief=tk.FLAT, borderwidth=0)"
+    },
+    {
+      "hex": "#0f172a",
+      "file": "gui_app.py",
+      "line": 10754,
+      "context": "bg=\"#0f172a\", fg=\"#fbbf24\", relief=tk.FLAT, borderwidth=0)"
+    },
+    {
+      "hex": "#fbbf24",
+      "file": "gui_app.py",
+      "line": 10754,
+      "context": "bg=\"#0f172a\", fg=\"#fbbf24\", relief=tk.FLAT, borderwidth=0)"
+    }
+  ],
+  "import_violations": [
+    {
+      "file": "app\\core\\notification_router.py",
+      "line": 83,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\core\\stat_card.py",
+      "line": 9,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\services\\focus_ring.py",
+      "line": 12,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\services\\monitor_service.py",
+      "line": 33,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\services\\skeleton_loader.py",
+      "line": 13,
+      "import": "from app.core.design_system import design_tokens, get_spacing"
+    },
+    {
+      "file": "app\\services\\toast_queue_manager.py",
+      "line": 11,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\components\\cache_cleaner_modal.py",
+      "line": 17,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\checkbox_extensions.py",
+      "line": 12,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\duplicate_dialog.py",
+      "line": 12,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\empty_state.py",
+      "line": 12,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\components\\export_preview.py",
+      "line": 14,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\global_progress_bar.py",
+      "line": 16,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\logging.py",
+      "line": 11,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\components\\metadata_panel.py",
+      "line": 10,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\notifications.py",
+      "line": 5,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\components\\progress_panel.py",
+      "line": 3,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 14,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\components\\tooltips.py",
+      "line": 5,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 29,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 13,
+      "import": "from app.ui.components.tooltips import ToolTip"
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 16,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 15,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 19,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 19,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 20,
+      "import": "from app.ui.components.tooltips import ToolTip"
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 26,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 27,
+      "import": "from app.core.stat_card import create_stat_card"
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 18,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\idempotency_guard.py",
+      "line": 8,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 16,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 17,
+      "import": "from app.ui.components.tooltips import ToolTip"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 21,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 22,
+      "import": "from app.core.stat_card import create_stat_card"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 440,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 15,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 16,
+      "import": "from app.ui.components.tooltips import ToolTip"
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 17,
+      "import": "from app.ui.components.progress_panel import ProgressPanel, BatchProgressManager"
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 22,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 23,
+      "import": "from app.core.stat_card import create_stat_card"
+    },
+    {
+      "file": "app\\ui\\tabs\\review_queue.py",
+      "line": 14,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 16,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 673,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 16,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "app\\ui\\tabs\\settings_tab.py",
+      "line": 14,
+      "import": "from app.core.design_system import design_tokens, get_font, get_color, get_spacing"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 26,
+      "import": "from app.ui.components.focus_trap import FocusTrap"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 32,
+      "import": "from app.ui.components.virtual_treeview import VirtualTreeview"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 94,
+      "import": "from app.core.design_system import design_tokens"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 95,
+      "import": "from app.core.stat_card import create_stat_card"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 359,
+      "import": "from app.ui.components.empty_state import EmptyStateView"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 473,
+      "import": "from app.ui.components.logging import TextHandler"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 474,
+      "import": "from app.ui.components.tooltips import ToolTip"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 475,
+      "import": "from app.ui.components.notifications import ToastNotification"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 477,
+      "import": "from app.ui.components.metadata_panel import MetadataDashboard"
+    }
+  ],
+  "labelframe_audit": [
+    {
+      "file": "app\\core\\date_filter.py",
+      "line": 45,
+      "content": "label_frame = ttk.LabelFrame(self, text=\"📅 Filtrar por Fecha\", padding=5)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\core\\stat_card.py",
+      "line": 36,
+      "content": "card = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\components\\export_preview.py",
+      "line": 93,
+      "content": "self.detail_frame = ttk.LabelFrame(main_frame, text=\"📄 Detalle de Entrada\", padding=get_spacing(\"m\")",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\components\\metadata_panel.py",
+      "line": 181,
+      "content": "card = ttk.LabelFrame(stats_frame, text=label, padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 121,
+      "content": "list_frame = ttk.LabelFrame(parent, text=\"Temas Disponibles\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\components\\theme_editor.py",
+      "line": 148,
+      "content": "editor_frame = ttk.LabelFrame(parent, text=\"Editor JSON\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 67,
+      "content": "agent_frame = ttk.LabelFrame(left_panel, text=\"Seleccionar Agente\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 89,
+      "content": "template_frame = ttk.LabelFrame(left_panel, text=\"Plantilla\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 96,
+      "content": "history_frame = ttk.LabelFrame(left_panel, text=\"Estadisticas\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 109,
+      "content": "input_frame = ttk.LabelFrame(right_panel, text=\"Entrada\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\agents_tab.py",
+      "line": 128,
+      "content": "output_frame = ttk.LabelFrame(right_panel, text=\"Respuesta de la IA\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 38,
+      "content": "left_frame = ttk.LabelFrame(main_container, text=\" 🎯 Clasificación IA de Videos \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 61,
+      "content": "self.classify_result_frame = ttk.LabelFrame(left_frame, text=\" 📊 Resultado de Clasificación \", paddi",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 103,
+      "content": "categories_frame = ttk.LabelFrame(left_frame, text=\" 📋 Categorías KDP Disponibles \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 114,
+      "content": "right_frame = ttk.LabelFrame(main_container, text=\" 📊 Reporte de Integración \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 290,
+      "content": "curation_frame = ttk.LabelFrame(self.tab_analyze, text=\" 🎯 Panel de Curación Inteligente \", padding=",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 476,
+      "content": "stats_frame = ttk.LabelFrame(main_frame, text=\"📈 Estadísticas del Canal\", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 493,
+      "content": "dist_frame = ttk.LabelFrame(main_frame, text=\"📊 Distribución de Calidad\", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\analyze_tab.py",
+      "line": 520,
+      "content": "topics_frame = ttk.LabelFrame(main_frame, text=\"🏷️ Topics Detectados\", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 35,
+      "content": "embedded_frame = ttk.LabelFrame(frame, text=\" 🌐 Modo Embebido \", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 62,
+      "content": "elite_frame = ttk.LabelFrame(frame, text=\" 🏢 Filtros Elite Corporate \", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\dashboard_tab.py",
+      "line": 123,
+      "content": "info_frame = ttk.LabelFrame(frame, text=\" 🔌 Estado del Servidor \", padding=20)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 39,
+      "content": "drop_zone_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 286,
+      "content": "queue_frame = ttk.LabelFrame(bottom_container, text=\" 📝 Cola de Procesamiento por Lotes \", padding=1",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 397,
+      "content": "self.queue_intelligence_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 501,
+      "content": "params_frame = ttk.LabelFrame(bottom_container, text=\" ⚙️ Configuración de Descarga \", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 844,
+      "content": "stats_frame = ttk.LabelFrame(main_frame, text=\"📊 Deshacer/Rehacer\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 850,
+      "content": "queue_stats_frame = ttk.LabelFrame(main_frame, text=\"📦 Estado de la Cola\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 921,
+      "content": "summary_frame = ttk.LabelFrame(main_frame, text=\"📊 Resumen de la Cola\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 934,
+      "content": "impact_frame = ttk.LabelFrame(main_frame, text=\"💾 Impacto Estimado\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 944,
+      "content": "ai_frame = ttk.LabelFrame(main_frame, text=\"🤖 Análisis IA\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 972,
+      "content": "ai_frame = ttk.LabelFrame(main_frame, text=\"🤖 Análisis IA\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 976,
+      "content": "filter_frame = ttk.LabelFrame(main_frame, text=\"🎯 Seleccionar qué vaciar\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 994,
+      "content": "protect_frame = ttk.LabelFrame(main_frame, text=\"⭐ Protección\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1006,
+      "content": "options_frame = ttk.LabelFrame(main_frame, text=\"⚙️ Opciones Adicionales\", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1507,
+      "content": "info_frame = ttk.LabelFrame(main_frame, text=\" 📈 Estadísticas \", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1663,
+      "content": "limit_frame = ttk.LabelFrame(main_frame, text=\" 📊 Límite de Videos \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1674,
+      "content": "page_frame = ttk.LabelFrame(main_frame, text=\" 📄 Paginación \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1685,
+      "content": "dur_frame = ttk.LabelFrame(main_frame, text=\" ⏱️ Filtro de Duración \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 60,
+      "content": "options_frame = ttk.LabelFrame(container, text=\"⚙️ Opciones de Exportación\", padding=get_spacing(\"l\"",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 63,
+      "content": "scheduler_frame = ttk.LabelFrame(container, text=\"📊 Programación Automática\", padding=get_spacing(\"l",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 71,
+      "content": "format_frame = ttk.LabelFrame(parent, text=\"📋 Formato de Salida\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 86,
+      "content": "template_frame = ttk.LabelFrame(parent, text=\"📄 Plantilla\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 100,
+      "content": "filters_frame = ttk.LabelFrame(parent, text=\"🔍 Filtros Pre-Export\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 126,
+      "content": "limits_frame = ttk.LabelFrame(parent, text=\"📏 Límites\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 177,
+      "content": "status_frame = ttk.LabelFrame(parent, text=\"📊 Estado del Scheduler\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 260,
+      "content": "info_frame = ttk.LabelFrame(dialog, text=\"📊 Estadísticas\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\export_settings_tab.py",
+      "line": 272,
+      "content": "list_frame = ttk.LabelFrame(dialog, text=\"📝 Primeras Entradas\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 54,
+      "content": "left_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 138,
+      "content": "control_frame = ttk.LabelFrame(right_frame, text=\" 🎮 Control del Monitor \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 169,
+      "content": "profiles_frame = ttk.LabelFrame(right_frame, text=\" 📁 Perfiles de Filtros \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 203,
+      "content": "filter_frame = ttk.LabelFrame(right_frame, text=\" 🔤 Filtros de Palabras \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 257,
+      "content": "stats_frame = ttk.LabelFrame(right_frame, text=\" 📊 Estadísticas \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 303,
+      "content": "filter_frame = ttk.LabelFrame(right_frame, text=\" 🔍 Filtros de Duplicados \", padding=8)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 349,
+      "content": "log_frame = ttk.LabelFrame(right_frame, text=\" 📝 Log de Actividad \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 37,
+      "content": "paths_frame = ttk.LabelFrame(left_frame, text=\" 📂 Directorios de Trabajo \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 49,
+      "content": "list_frame = ttk.LabelFrame(left_frame, text=\" 📑 Repositorio de Archivos Detectados \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 99,
+      "content": "progress_section = ttk.LabelFrame(right_frame, text=\" 📊 Progreso del Batch \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 110,
+      "content": "action_panel = ttk.LabelFrame(right_frame, text=\" ⚡ Acciones del Sistema \", padding=15)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\process_tab.py",
+      "line": 119,
+      "content": "meta_frame = ttk.LabelFrame(right_frame, text=\" 🛡️ Metadatos e Inspección \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\review_queue.py",
+      "line": 64,
+      "content": "left_panel = ttk.LabelFrame(content_paned, text=\"📋 Elementos en Cola\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\review_queue.py",
+      "line": 69,
+      "content": "right_panel = ttk.LabelFrame(content_paned, text=\"📝 Detalle\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 75,
+      "content": "left_panel = ttk.LabelFrame(content_paned, text=\"🎯 Tareas Programadas\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 83,
+      "content": "stats_frame = ttk.LabelFrame(right_panel, text=\"📊 Estadísticas\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 87,
+      "content": "log_frame = ttk.LabelFrame(right_panel, text=\"🕐 Log de Ejecuciones\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 91,
+      "content": "config_frame = ttk.LabelFrame(right_panel, text=\"⚙️ Configuración\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 448,
+      "content": "days_frame = ttk.LabelFrame(dialog, text=\"📅 Días de la Semana\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 473,
+      "content": "options_frame = ttk.LabelFrame(dialog, text=\"Opciones\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\schedule_tab.py",
+      "line": 590,
+      "content": "days_frame = ttk.LabelFrame(dialog, text=\"📅 Días de la Semana\", padding=get_spacing(\"m\"))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 85,
+      "content": "date_frame = ttk.LabelFrame(sidebar, text=\"📅 FILTRO DE FECHA\", padding=get_spacing(\"m\"))  # - UI/UX ",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 106,
+      "content": "type_frame = ttk.LabelFrame(sidebar, text=\"📋 TIPO DE CONTENIDO\", padding=get_spacing(\"m\"))  # - UI/U",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 116,
+      "content": "status_frame = ttk.LabelFrame(sidebar, text=\"⚙️ ESTADO DE PROCESADO\", padding=get_spacing(\"m\"))  # -",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 125,
+      "content": "fields_frame = ttk.LabelFrame(sidebar, text=\"✓ CAMPOS A INCLUIR\", padding=get_spacing(\"m\"))  # - UI/",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "app\\ui\\tabs\\search_tab.py",
+      "line": 145,
+      "content": "order_frame = ttk.LabelFrame(sidebar, text=\"↕️ ORDEN CRONOLÓGICO\", padding=get_spacing(\"m\"))  # - UI",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 2980,
+      "content": "stats_frame = ttk.LabelFrame(tab_main, text=\" Impacto del Sistema \", )",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4008,
+      "content": "log_frame = ttk.LabelFrame(main_frame, text=\" Terminal de Operaciones en Tiempo Real \")",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4243,
+      "content": "self.new_videos_frame = ttk.LabelFrame(self.tab_download, text=\" 🔔 Videos Nuevos Detectados \")",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4484,
+      "content": "report_frame = ttk.LabelFrame(self.tab_analyze, text=\" 📊 Reporte de Integración Atmosférica \", )",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4624,
+      "content": "sidebar_frame = ttk.LabelFrame(main_container, text=\" Filtros \", padding=8, width=260)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4723,
+      "content": "self.search_detail_frame = ttk.LabelFrame(result_panel, text=\" Detalle del Documento \")",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5241,
+      "content": "frame = ttk.LabelFrame(scroll_frame, text=f\" {facet_type.upper()} \", padding=10)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5453,
+      "content": "date_lf = ttk.LabelFrame(filters_row, text=\"📅 Fecha\", padding=(6, 2))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5461,
+      "content": "val_lf = ttk.LabelFrame(filters_row, text=\"🛡️ Validación\", padding=(6, 2))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5470,
+      "content": "kdp_lf = ttk.LabelFrame(filters_row, text=\"🚀 KDP\", padding=(6, 2))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5481,
+      "content": "sel_lf = ttk.LabelFrame(filters_row, text=\"🧠 Selección\", padding=(6, 2))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5493,
+      "content": "thr_lf = ttk.LabelFrame(filters_row, text=\"⚡ Throttle\", padding=(6, 2))",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5541,
+      "content": "self.pending_preview_frame = ttk.LabelFrame(body_paned, text=\" 👁️ Vista Previa \", padding=8)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5561,
+      "content": "ai_frame = ttk.LabelFrame(self.pending_preview_frame, text=\" 🤖 IA (Ollama) \", padding=4)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6804,
+      "content": "drop_zone_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6902,
+      "content": "list_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6975,
+      "content": "control_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7058,
+      "content": "log_frame = ttk.LabelFrame(",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7081,
+      "content": "filter_panel = ttk.LabelFrame(right_panel, text=\" 🔍 Filtros por Palabras Clave \", )",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7900,
+      "content": "env_frame = ttk.LabelFrame(parent, text=\" 🌍 Configuración de Entorno (.env) \", ) # Feature 1: Panel ",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 8882,
+      "content": "stats_frame = ttk.LabelFrame(win, text=\" Estado Actual de Manuales \", )",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 8898,
+      "content": "input_frame = ttk.LabelFrame(win, text=\" Agregar Contenido Nuevo \", )",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 9092,
+      "content": "ollama_frame = ttk.LabelFrame(frame, text=\"🤖 Ollama Auto-Start\", padding=8)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 10177,
+      "content": "card = ttk.LabelFrame(parent, text=f\" {title} \", padding=(12, 8), width=200)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    },
+    {
+      "file": "gui_app.py",
+      "line": 10201,
+      "content": "server_frame = ttk.LabelFrame(frame, text=\" 🌐 Servidor Web Remoto \", padding=12)",
+      "missing_bootstyle": true,
+      "missing_padding": true
+    }
+  ],
+  "components_inventory": [
+    {
+      "name": "ai_stats_panel",
+      "path": "app\\ui\\components\\ai_stats_panel.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 226
+    },
+    {
+      "name": "cache_cleaner_modal",
+      "path": "app\\ui\\components\\cache_cleaner_modal.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 287
+    },
+    {
+      "name": "checkbox_extensions",
+      "path": "app\\ui\\components\\checkbox_extensions.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 317
+    },
+    {
+      "name": "duplicate_dialog",
+      "path": "app\\ui\\components\\duplicate_dialog.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 266
+    },
+    {
+      "name": "empty_state",
+      "path": "app\\ui\\components\\empty_state.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 237
+    },
+    {
+      "name": "export_preview",
+      "path": "app\\ui\\components\\export_preview.py",
+      "classes": 2,
+      "functions": 1,
+      "lines": 305
+    },
+    {
+      "name": "focus_trap",
+      "path": "app\\ui\\components\\focus_trap.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 79
+    },
+    {
+      "name": "global_progress_bar",
+      "path": "app\\ui\\components\\global_progress_bar.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 139
+    },
+    {
+      "name": "logging",
+      "path": "app\\ui\\components\\logging.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 87
+    },
+    {
+      "name": "metadata_panel",
+      "path": "app\\ui\\components\\metadata_panel.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 242
+    },
+    {
+      "name": "notifications",
+      "path": "app\\ui\\components\\notifications.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 89
+    },
+    {
+      "name": "progress_panel",
+      "path": "app\\ui\\components\\progress_panel.py",
+      "classes": 4,
+      "functions": 0,
+      "lines": 378
+    },
+    {
+      "name": "theme_editor",
+      "path": "app\\ui\\components\\theme_editor.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 544
+    },
+    {
+      "name": "tooltips",
+      "path": "app\\ui\\components\\tooltips.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 57
+    },
+    {
+      "name": "virtual_treeview",
+      "path": "app\\ui\\components\\virtual_treeview.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 120
+    }
+  ],
+  "services_inventory": [
+    {
+      "name": "advanced_analytics",
+      "path": "app\\services\\advanced_analytics.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 69,
+      "has_ui_import": false
+    },
+    {
+      "name": "advanced_preferences",
+      "path": "app\\services\\advanced_preferences.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 110,
+      "has_ui_import": false
+    },
+    {
+      "name": "ai_governance",
+      "path": "app\\services\\ai_governance.py",
+      "classes": 31,
+      "functions": 1,
+      "lines": 1255,
+      "has_ui_import": false
+    },
+    {
+      "name": "ai_workflow",
+      "path": "app\\services\\ai_workflow.py",
+      "classes": 22,
+      "functions": 1,
+      "lines": 1067,
+      "has_ui_import": false
+    },
+    {
+      "name": "animation_frame",
+      "path": "app\\services\\animation_frame.py",
+      "classes": 2,
+      "functions": 3,
+      "lines": 309,
+      "has_ui_import": false
+    },
+    {
+      "name": "audit_engine",
+      "path": "app\\services\\audit_engine.py",
+      "classes": 17,
+      "functions": 0,
+      "lines": 685,
+      "has_ui_import": false
+    },
+    {
+      "name": "auto_decision_engine",
+      "path": "app\\services\\auto_decision_engine.py",
+      "classes": 3,
+      "functions": 0,
+      "lines": 254,
+      "has_ui_import": false
+    },
+    {
+      "name": "backup_service",
+      "path": "app\\services\\backup_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 62,
+      "has_ui_import": false
+    },
+    {
+      "name": "base_service",
+      "path": "app\\services\\base_service.py",
+      "classes": 3,
+      "functions": 0,
+      "lines": 60,
+      "has_ui_import": false
+    },
+    {
+      "name": "batch_processor",
+      "path": "app\\services\\batch_processor.py",
+      "classes": 4,
+      "functions": 1,
+      "lines": 244,
+      "has_ui_import": false
+    },
+    {
+      "name": "business_logic",
+      "path": "app\\services\\business_logic.py",
+      "classes": 2,
+      "functions": 1,
+      "lines": 162,
+      "has_ui_import": false
+    },
+    {
+      "name": "channel_audit_service",
+      "path": "app\\services\\channel_audit_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 236,
+      "has_ui_import": true
+    },
+    {
+      "name": "channel_benchmark",
+      "path": "app\\services\\channel_benchmark.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 70,
+      "has_ui_import": false
+    },
+    {
+      "name": "channel_curation_engine",
+      "path": "app\\services\\channel_curation_engine.py",
+      "classes": 9,
+      "functions": 2,
+      "lines": 1426,
+      "has_ui_import": false
+    },
+    {
+      "name": "channel_evolution_analyzer",
+      "path": "app\\services\\channel_evolution_analyzer.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 187,
+      "has_ui_import": false
+    },
+    {
+      "name": "channel_recommender",
+      "path": "app\\services\\channel_recommender.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 147,
+      "has_ui_import": false
+    },
+    {
+      "name": "compression_optimizer",
+      "path": "app\\services\\compression_optimizer.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 61,
+      "has_ui_import": false
+    },
+    {
+      "name": "conditional_clear_by_size",
+      "path": "app\\services\\conditional_clear_by_size.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 287,
+      "has_ui_import": false
+    },
+    {
+      "name": "content_deletion_alert",
+      "path": "app\\services\\content_deletion_alert.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 117,
+      "has_ui_import": false
+    },
+    {
+      "name": "curation_metrics_service",
+      "path": "app\\services\\curation_metrics_service.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 229,
+      "has_ui_import": false
+    },
+    {
+      "name": "data_engine",
+      "path": "app\\services\\data_engine.py",
+      "classes": 23,
+      "functions": 1,
+      "lines": 786,
+      "has_ui_import": false
+    },
+    {
+      "name": "data_exporter",
+      "path": "app\\services\\data_exporter.py",
+      "classes": 1,
+      "functions": 2,
+      "lines": 119,
+      "has_ui_import": false
+    },
+    {
+      "name": "data_persistence",
+      "path": "app\\services\\data_persistence.py",
+      "classes": 22,
+      "functions": 1,
+      "lines": 694,
+      "has_ui_import": false
+    },
+    {
+      "name": "disaster_recovery",
+      "path": "app\\services\\disaster_recovery.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 93,
+      "has_ui_import": false
+    },
+    {
+      "name": "download_service",
+      "path": "app\\services\\download_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 1116,
+      "has_ui_import": false
+    },
+    {
+      "name": "duplicate_detector",
+      "path": "app\\services\\duplicate_detector.py",
+      "classes": 3,
+      "functions": 0,
+      "lines": 339,
+      "has_ui_import": false
+    },
+    {
+      "name": "duplicate_export_scheduler",
+      "path": "app\\services\\duplicate_export_scheduler.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 157,
+      "has_ui_import": false
+    },
+    {
+      "name": "elite_corporate_features",
+      "path": "app\\services\\elite_corporate_features.py",
+      "classes": 14,
+      "functions": 1,
+      "lines": 938,
+      "has_ui_import": false
+    },
+    {
+      "name": "enterprise_governance",
+      "path": "app\\services\\enterprise_governance.py",
+      "classes": 13,
+      "functions": 1,
+      "lines": 417,
+      "has_ui_import": false
+    },
+    {
+      "name": "error_handler_engine",
+      "path": "app\\services\\error_handler_engine.py",
+      "classes": 17,
+      "functions": 0,
+      "lines": 671,
+      "has_ui_import": false
+    },
+    {
+      "name": "error_mapper",
+      "path": "app\\services\\error_mapper.py",
+      "classes": 0,
+      "functions": 1,
+      "lines": 61,
+      "has_ui_import": false
+    },
+    {
+      "name": "export_audit",
+      "path": "app\\services\\export_audit.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 228,
+      "has_ui_import": false
+    },
+    {
+      "name": "failure_predictor",
+      "path": "app\\services\\failure_predictor.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 150,
+      "has_ui_import": false
+    },
+    {
+      "name": "file_indexer",
+      "path": "app\\services\\file_indexer.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 422,
+      "has_ui_import": false
+    },
+    {
+      "name": "focus_ring",
+      "path": "app\\services\\focus_ring.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 306,
+      "has_ui_import": false
+    },
+    {
+      "name": "fps_monitor",
+      "path": "app\\services\\fps_monitor.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 248,
+      "has_ui_import": false
+    },
+    {
+      "name": "gem_agent_service",
+      "path": "app\\services\\gem_agent_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 206,
+      "has_ui_import": false
+    },
+    {
+      "name": "ia_orchestrator",
+      "path": "app\\services\\ia_orchestrator.py",
+      "classes": 4,
+      "functions": 1,
+      "lines": 236,
+      "has_ui_import": false
+    },
+    {
+      "name": "kb_export_scheduler",
+      "path": "app\\services\\kb_export_scheduler.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 354,
+      "has_ui_import": false
+    },
+    {
+      "name": "kb_export_service",
+      "path": "app\\services\\kb_export_service.py",
+      "classes": 7,
+      "functions": 1,
+      "lines": 1105,
+      "has_ui_import": false
+    },
+    {
+      "name": "kb_exporter",
+      "path": "app\\services\\kb_exporter.py",
+      "classes": 4,
+      "functions": 1,
+      "lines": 853,
+      "has_ui_import": false
+    },
+    {
+      "name": "kdp_scoring_service",
+      "path": "app\\services\\kdp_scoring_service.py",
+      "classes": 3,
+      "functions": 1,
+      "lines": 480,
+      "has_ui_import": false
+    },
+    {
+      "name": "knowledge_integrator",
+      "path": "app\\services\\knowledge_integrator.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 771,
+      "has_ui_import": false
+    },
+    {
+      "name": "load_balancer",
+      "path": "app\\services\\load_balancer.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 161,
+      "has_ui_import": false
+    },
+    {
+      "name": "manual_content_merger",
+      "path": "app\\services\\manual_content_merger.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 347,
+      "has_ui_import": false
+    },
+    {
+      "name": "metadata_enricher",
+      "path": "app\\services\\metadata_enricher.py",
+      "classes": 2,
+      "functions": 1,
+      "lines": 255,
+      "has_ui_import": false
+    },
+    {
+      "name": "metadata_parser",
+      "path": "app\\services\\metadata_parser.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 241,
+      "has_ui_import": false
+    },
+    {
+      "name": "metrics_engine",
+      "path": "app\\services\\metrics_engine.py",
+      "classes": 17,
+      "functions": 0,
+      "lines": 676,
+      "has_ui_import": false
+    },
+    {
+      "name": "monitor_service",
+      "path": "app\\services\\monitor_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 1345,
+      "has_ui_import": true
+    },
+    {
+      "name": "partial_clear_strategy",
+      "path": "app\\services\\partial_clear_strategy.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 160,
+      "has_ui_import": false
+    },
+    {
+      "name": "pending_videos_service",
+      "path": "app\\services\\pending_videos_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 435,
+      "has_ui_import": false
+    },
+    {
+      "name": "processed_videos_tracker",
+      "path": "app\\services\\processed_videos_tracker.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 184,
+      "has_ui_import": false
+    },
+    {
+      "name": "processing_service",
+      "path": "app\\services\\processing_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 290,
+      "has_ui_import": false
+    },
+    {
+      "name": "protected_item_marker",
+      "path": "app\\services\\protected_item_marker.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 267,
+      "has_ui_import": false
+    },
+    {
+      "name": "quality_decline_detector",
+      "path": "app\\services\\quality_decline_detector.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 168,
+      "has_ui_import": false
+    },
+    {
+      "name": "queue_intelligence",
+      "path": "app\\services\\queue_intelligence.py",
+      "classes": 12,
+      "functions": 1,
+      "lines": 625,
+      "has_ui_import": false
+    },
+    {
+      "name": "queue_text_coordinator",
+      "path": "app\\services\\queue_text_coordinator.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 170,
+      "has_ui_import": false
+    },
+    {
+      "name": "queue_trash_bin",
+      "path": "app\\services\\queue_trash_bin.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 180,
+      "has_ui_import": false
+    },
+    {
+      "name": "recommendation_engine",
+      "path": "app\\services\\recommendation_engine.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 299,
+      "has_ui_import": false
+    },
+    {
+      "name": "retry_decorator",
+      "path": "app\\services\\retry_decorator.py",
+      "classes": 0,
+      "functions": 1,
+      "lines": 47,
+      "has_ui_import": false
+    },
+    {
+      "name": "roi_calculator",
+      "path": "app\\services\\roi_calculator.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 200,
+      "has_ui_import": false
+    },
+    {
+      "name": "saturation_detector",
+      "path": "app\\services\\saturation_detector.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 161,
+      "has_ui_import": false
+    },
+    {
+      "name": "search_engine_service",
+      "path": "app\\services\\search_engine_service.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 704,
+      "has_ui_import": false
+    },
+    {
+      "name": "selection_manager",
+      "path": "app\\services\\selection_manager.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 360,
+      "has_ui_import": false
+    },
+    {
+      "name": "semantic_engine",
+      "path": "app\\services\\semantic_engine.py",
+      "classes": 33,
+      "functions": 1,
+      "lines": 1281,
+      "has_ui_import": false
+    },
+    {
+      "name": "semantic_filter",
+      "path": "app\\services\\semantic_filter.py",
+      "classes": 4,
+      "functions": 1,
+      "lines": 323,
+      "has_ui_import": false
+    },
+    {
+      "name": "skeleton_loader",
+      "path": "app\\services\\skeleton_loader.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 133,
+      "has_ui_import": false
+    },
+    {
+      "name": "smart_scheduler",
+      "path": "app\\services\\smart_scheduler.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 127,
+      "has_ui_import": false
+    },
+    {
+      "name": "sync_engine",
+      "path": "app\\services\\sync_engine.py",
+      "classes": 18,
+      "functions": 0,
+      "lines": 755,
+      "has_ui_import": false
+    },
+    {
+      "name": "toast_queue_manager",
+      "path": "app\\services\\toast_queue_manager.py",
+      "classes": 1,
+      "functions": 0,
+      "lines": 108,
+      "has_ui_import": true
+    },
+    {
+      "name": "topic_grouper",
+      "path": "app\\services\\topic_grouper.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 249,
+      "has_ui_import": false
+    },
+    {
+      "name": "transcript_compressor",
+      "path": "app\\services\\transcript_compressor.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 64,
+      "has_ui_import": false
+    },
+    {
+      "name": "ui_batch_updater",
+      "path": "app\\services\\ui_batch_updater.py",
+      "classes": 2,
+      "functions": 0,
+      "lines": 195,
+      "has_ui_import": false
+    },
+    {
+      "name": "ui_deferred_manager",
+      "path": "app\\services\\ui_deferred_manager.py",
+      "classes": 3,
+      "functions": 0,
+      "lines": 202,
+      "has_ui_import": false
+    },
+    {
+      "name": "ui_effects",
+      "path": "app\\services\\ui_effects.py",
+      "classes": 4,
+      "functions": 0,
+      "lines": 363,
+      "has_ui_import": false
+    },
+    {
+      "name": "video_predictor",
+      "path": "app\\services\\video_predictor.py",
+      "classes": 1,
+      "functions": 1,
+      "lines": 100,
+      "has_ui_import": false
+    },
+    {
+      "name": "video_processor",
+      "path": "app\\services\\video_processor.py",
+      "classes": 2,
+      "functions": 2,
+      "lines": 136,
+      "has_ui_import": false
+    },
+    {
+      "name": "workflow_orchestrator",
+      "path": "app\\services\\workflow_orchestrator.py",
+      "classes": 21,
+      "functions": 1,
+      "lines": 621,
+      "has_ui_import": false
+    },
+    {
+      "name": "yt_dlp_errors",
+      "path": "app\\services\\yt_dlp_errors.py",
+      "classes": 9,
+      "functions": 1,
+      "lines": 84,
+      "has_ui_import": false
+    }
+  ],
+  "tab_inventory": [
+    {
+      "name": "agents_tab",
+      "path": "app\\ui\\tabs\\agents_tab.py",
+      "functions": 1,
+      "imports": 8,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "analyze_tab",
+      "path": "app\\ui\\tabs\\analyze_tab.py",
+      "functions": 2,
+      "imports": 13,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "dashboard_tab",
+      "path": "app\\ui\\tabs\\dashboard_tab.py",
+      "functions": 1,
+      "imports": 20,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "download_tab",
+      "path": "app\\ui\\tabs\\download_tab.py",
+      "functions": 1,
+      "imports": 35,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "export_settings_tab",
+      "path": "app\\ui\\tabs\\export_settings_tab.py",
+      "functions": 1,
+      "imports": 14,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "idempotency_guard",
+      "path": "app\\ui\\tabs\\idempotency_guard.py",
+      "functions": 0,
+      "imports": 1,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "monitor_tab",
+      "path": "app\\ui\\tabs\\monitor_tab.py",
+      "functions": 2,
+      "imports": 17,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "process_tab",
+      "path": "app\\ui\\tabs\\process_tab.py",
+      "functions": 1,
+      "imports": 15,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "review_queue",
+      "path": "app\\ui\\tabs\\review_queue.py",
+      "functions": 1,
+      "imports": 5,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "schedule_tab",
+      "path": "app\\ui\\tabs\\schedule_tab.py",
+      "functions": 2,
+      "imports": 13,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "search_tab",
+      "path": "app\\ui\\tabs\\search_tab.py",
+      "functions": 1,
+      "imports": 9,
+      "migrated_to_design_system": true
+    },
+    {
+      "name": "settings_tab",
+      "path": "app\\ui\\tabs\\settings_tab.py",
+      "functions": 0,
+      "imports": 14,
+      "migrated_to_design_system": true
+    }
+  ],
+  "manual_badges": [
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 354,
+      "content": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 425,
+      "content": "foreground=\"#10b981\""
+    },
+    {
+      "file": "app\\ui\\tabs\\download_tab.py",
+      "line": 1430,
+      "content": "self.cc_indicator_label.config(foreground=\"#94a3b8\")"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 197,
+      "content": "self.active_profile_label = ttk.Label(profiles_frame, text=\"\", font=(\"Segoe UI\", 8), foreground=\"#10"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 281,
+      "content": "self.stat_completed = ttk.Label(stats_grid, text=\"0\", font=(\"Segoe UI\", 9, \"bold\"), foreground=\"#10b"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 885,
+      "content": "self.monitor_status_label.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 947,
+      "content": "self.monitor_status_label.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    },
+    {
+      "file": "app\\ui\\tabs\\monitor_tab.py",
+      "line": 1224,
+      "content": "self.active_profile_label.config(text=f\"⭐ Perfil activo: {profile['name']}\", foreground=\"#10b981\")"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 3488,
+      "content": "self.style.configure(\"Nav.TLabel\", background=bg_secondary, foreground=\"#94a3b8\", font=(\"Segoe UI\", "
+    },
+    {
+      "file": "gui_app.py",
+      "line": 3903,
+      "content": "foreground=\"#94a3b8\""
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4616,
+      "content": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 4719,
+      "content": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\")"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 5583,
+      "content": "self.pending_stat_lbl = ttk.Label(footer, text=\"Consultando base de datos...\", foreground=\"#94a3b8\","
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6775,
+      "content": "ttk.Label(header, text=title, font=(\"Segoe UI\", 9), foreground=\"#94a3b8\").pack(side=tk.LEFT, padx=5)"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6793,
+      "content": "font=(\"Segoe UI\", 9), foreground=\"#94a3b8\").pack(padx=10, pady=(10, 5))"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 6800,
+      "content": "ttk.Label(errors_frame, text=\"❌ Errores Metadata\", font=(\"Segoe UI\", 9), foreground=\"#94a3b8\").pack("
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7093,
+      "content": "ttk.Label(filter_panel, text=\"(Separadas por coma)\", font=(\"Segoe UI\", 8), foreground=\"#94a3b8\").pac"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7099,
+      "content": "ttk.Label(filter_panel, text=\"(Palabras que descartar automáticamente)\", font=(\"Segoe UI\", 8), foreg"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 7122,
+      "content": "font=(\"Segoe UI\", 8), foreground=\"#94a3b8\")"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 10170,
+      "content": "font=(\"Segoe UI\", 10), foreground=\"#94a3b8\").pack(side=tk.LEFT, padx=(12, 0))"
+    },
+    {
+      "file": "gui_app.py",
+      "line": 10261,
+      "content": "status_lbl.config(text=\"🟢 Activo\", foreground=\"#10b981\")"
+    }
+  ],
+  "recommendations": [
+    "Migrar 334 colores hex hardcodeados a COLORS.* tokens.",
+    "Corregir 53 imports directos para usar app.ui.components.",
+    "Estandarizar 99 ttk.LabelFrame con bootstyle='light' y padding=SPACE.*.",
+    "Reemplazar 21 badges manuales por StatusBadge component.",
+    "Ejecutar `python scripts/ui_inventory.py --check-only` después de cada PR."
+  ]
+}

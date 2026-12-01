@@ -23,6 +23,8 @@ from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 
+from app.services.base_service import ServiceFactory
+
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -777,4 +779,7 @@ class DataEngine:
 
 
 def create_data_engine() -> DataEngine:
-    return DataEngine()
+    engine = DataEngine()
+    if ServiceFactory is not None:
+        ServiceFactory.register("DataEngine", DataEngine)
+    return engine

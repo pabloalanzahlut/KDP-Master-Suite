@@ -25,6 +25,7 @@ from collections import defaultdict, deque
 
 logger = logging.getLogger(__name__)
 
+from app.services.base_service import ServiceFactory
 
 # ---------------------------------------------------------------------------
 # Módulo 61: Control de Versiones de Lógica de Negocio
@@ -613,4 +614,7 @@ class WorkflowOrchestrator:
 
 
 def create_workflow_orchestrator() -> WorkflowOrchestrator:
-    return WorkflowOrchestrator()
+    engine = WorkflowOrchestrator()
+    if ServiceFactory is not None:
+        ServiceFactory.register("WorkflowOrchestrator", WorkflowOrchestrator)
+    return engine
